@@ -106,6 +106,7 @@
             android:layout_height="52dp"
             android:background="@drawable/bg_input"
             android:fontFamily="monospace"
+            android:hint="@string/hint_log_path"
             android:inputType="text"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
