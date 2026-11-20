@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Seráfico</string>
+    <string name="subtitle_active">%1$d em execução · %2$d scripts</string>
+    <string name="empty_state_title">Nenhum script ainda</string>
+    <string name="empty_state_subtitle">Toque em + para criar o primeiro</string>
+    <string name="run">Run</string>
+    <string name="running">Running</string>
+    <string name="stop">Stop</string>
+    <string name="log_empty">Nenhum log ainda</string>
+    <string name="add_script_title">Novo script</string>
+    <string name="label_name">Nome</string>
+    <string name="label_script">Conteúdo do script</string>
+    <string name="label_log_path">Arquivo .log</string>
+    <string name="save">Salvar</string>
+    <string name="hint_name">ex: backup-fotos</string>
+    <string name="hint_script">#!/data/data/com.termux/files/usr/bin/bash\necho "olá"</string>
+</resources>
