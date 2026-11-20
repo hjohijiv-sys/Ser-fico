@@ -3,6 +3,13 @@
 
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
+    <!-- Os .log precisam ficar em armazenamento compartilhado: o home do Termux
+         é privado ao próprio Termux e este app não consegue lê-lo diretamente. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     <!-- Visibilidade de pacote: precisamos enxergar o Termux para enviar comandos a ele -->
     <queries>
         <package android:name="com.termux" />
