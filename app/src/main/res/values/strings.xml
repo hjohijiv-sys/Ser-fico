@@ -11,8 +11,9 @@
     <string name="add_script_title">Novo script</string>
     <string name="label_name">Nome</string>
     <string name="label_script">Conteúdo do script</string>
-    <string name="label_log_path">Arquivo .log</string>
+    <string name="label_log_path">Arquivo .log (precisa ficar em /sdcard/…)</string>
     <string name="save">Salvar</string>
     <string name="hint_name">ex: backup-fotos</string>
     <string name="hint_script">#!/data/data/com.termux/files/usr/bin/bash\necho "olá"</string>
+    <string name="hint_log_path">/sdcard/Serafico/logs/nome.log</string>
 </resources>
