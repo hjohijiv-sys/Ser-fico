@@ -44,6 +44,9 @@
             android:text="@string/label_format" android:textColor="@color/text_secondary" android:textSize="13sp" />
         <Spinner android:id="@+id/spinner_format" android:layout_width="match_parent"
             android:layout_height="52dp" android:background="@drawable/bg_input"
+            android:popupBackground="@drawable/bg_spinner_popup"
+            android:dropDownWidth="match_parent" android:dropDownVerticalOffset="4dp"
+            android:spinnerMode="dropdown"
             android:paddingStart="12dp" android:paddingEnd="12dp" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="7dp" android:text="@string/format_help"
