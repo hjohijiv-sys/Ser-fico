@@ -52,6 +52,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         private String lastRawContent;
         private boolean hasRenderedContent;
         private String lastFileRevision;
+        private String lastActivitySnapshot;
         private long lastActivityAt;
 
         final Runnable refresh = new Runnable() {
@@ -109,6 +110,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             lastRawContent = null;
             hasRenderedContent = false;
             lastFileRevision = null;
+            lastActivitySnapshot = null;
             lastActivityAt = 0L;
         }
 
@@ -116,16 +118,20 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             String query = inputSearch.getText().toString();
             String content = LogTailer.search(itemView.getContext(), log.logUri, query, 100, 10000);
             String revision = LogTailer.fileRevision(itemView.getContext(), log.logUri);
+            String activitySnapshot = revision.isEmpty()
+                ? LogTailer.tail(itemView.getContext(), log.logUri, 60, 6000) : null;
             long now = System.currentTimeMillis();
 
             if (lastActivityAt == 0L) {
                 long modified = LogTailer.lastModified(itemView.getContext(), log.logUri);
                 lastActivityAt = modified > 0L && modified <= now ? modified : now;
                 lastFileRevision = revision;
+                lastActivitySnapshot = activitySnapshot;
             } else if ((!revision.isEmpty() && isAppendOrRewrite(lastFileRevision, revision)) ||
-                    (revision.isEmpty() && hasRenderedContent && !Objects.equals(content, lastRawContent))) {
+                    (revision.isEmpty() && !Objects.equals(activitySnapshot, lastActivitySnapshot))) {
                 lastActivityAt = now;
                 lastFileRevision = revision;
+                lastActivitySnapshot = activitySnapshot;
             } else if (!revision.isEmpty() && !Objects.equals(revision, lastFileRevision)) {
                 // A size decrease is a truncate/clean operation, not fresh script output.
                 lastFileRevision = revision;
