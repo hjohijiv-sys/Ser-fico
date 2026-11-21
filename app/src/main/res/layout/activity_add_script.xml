@@ -39,6 +39,15 @@
                 android:text="@string/hint_log_file" android:textColor="@color/text_secondary" android:textSize="14sp"
                 android:maxLines="1" android:ellipsize="middle" />
         </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:layout_marginBottom="8dp"
+            android:text="@string/label_format" android:textColor="@color/text_secondary" android:textSize="13sp" />
+        <Spinner android:id="@+id/spinner_format" android:layout_width="match_parent"
+            android:layout_height="52dp" android:background="@drawable/bg_input"
+            android:paddingStart="12dp" android:paddingEnd="12dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="7dp" android:text="@string/format_help"
+            android:textColor="@color/text_secondary" android:textSize="12sp" />
         <LinearLayout android:id="@+id/button_save" android:layout_width="match_parent"
             android:layout_height="54dp" android:layout_marginTop="28dp"
             android:background="@drawable/bg_pill_run" android:clickable="true" android:focusable="true"
