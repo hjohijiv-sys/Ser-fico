@@ -16,4 +16,7 @@
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#8E8E93</color>
     <color name="text_log">#D6D6D8</color>
+    <color name="state_label">#A5B6B1</color>
+    <color name="state_running">#C1D5BA</color>
+    <color name="state_dead">#C3654E</color>
 </resources>
