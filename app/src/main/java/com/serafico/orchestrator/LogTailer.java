@@ -93,7 +93,7 @@ public class LogTailer {
             int modifiedIndex = cursor.getColumnIndex(
                 android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
             if (modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)) modified = cursor.getLong(modifiedIndex);
-            return modified + ":" + size;
+            return modified < 0L && size < 0L ? "" : modified + ":" + size;
         } catch (Exception ignored) {
             return "";
         }
