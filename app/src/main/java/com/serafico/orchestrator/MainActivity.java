@@ -14,7 +14,7 @@ import android.widget.LinearLayout;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.activity.result.ActivityResultLauncher;
@@ -264,19 +264,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         return chip;
     }
 
-    private GradientDrawable createConfiguredTimeoutGradient(int index) {
-        // Rotate through the same warm, mist and teal accents shown in the UI reference.
-        final int[][] palettes = {
-            {0xFFF0785C, 0xFF41403B, 0xFF202526},
-            {0xFFB9D5CE, 0xFF41494A, 0xFF202526},
-            {0xFF00B5A5, 0xFF344644, 0xFF202526}
-        };
-        int[] colors = palettes[index % palettes.length];
-        GradientDrawable gradient = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, colors);
-        gradient.setCornerRadius(dp(12));
-        gradient.setStroke(dp(1), 0xFF343B3B);
-        return gradient;
+    private Drawable createConfiguredTimeoutGradient(int index) {
+        // Both configured-card accents use the layered corner fade from the supplied XML.
+        return new TimeoutGradientDrawable(getResources().getDisplayMetrics().density);
     }
 
     private void showTimeoutDialog(Script script) {
