@@ -43,7 +43,7 @@
                     android:layout_height="wrap_content" android:textSize="11sp"
                     android:textStyle="bold" tools:text="State: In execution" />
                 <com.serafico.orchestrator.EqualizerBarsView android:id="@+id/animation_state"
-                    android:layout_width="16dp" android:layout_height="12dp"
+                    android:layout_width="12dp" android:layout_height="9dp"
                     android:layout_marginStart="5dp" android:visibility="gone" /> 
             </LinearLayout>
         </LinearLayout>
