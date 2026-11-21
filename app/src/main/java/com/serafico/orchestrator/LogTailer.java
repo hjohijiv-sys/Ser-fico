@@ -80,6 +80,37 @@ public class LogTailer {
         }
     }
 
+
+    /** Returns a provider-backed revision token so appended log data can reset inactivity. */
+    public static String fileRevision(Context context, String uriString) {
+        try (Cursor cursor = context.getContentResolver().query(
+                Uri.parse(uriString), null, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) return "";
+            long size = -1L;
+            long modified = -1L;
+            int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
+            if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex);
+            int modifiedIndex = cursor.getColumnIndex(
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+            if (modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)) modified = cursor.getLong(modifiedIndex);
+            return modified + ":" + size;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    public static long lastModified(Context context, String uriString) {
+        try (Cursor cursor = context.getContentResolver().query(
+                Uri.parse(uriString), null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(
+                    android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                if (index >= 0 && !cursor.isNull(index)) return cursor.getLong(index);
+            }
+        } catch (Exception ignored) {}
+        return 0L;
+    }
+
     public static String displayName(Context context, Uri uri) {
         try (Cursor c = context.getContentResolver().query(uri, null, null, null, null)) {
             if (c != null && c.moveToFirst()) {
