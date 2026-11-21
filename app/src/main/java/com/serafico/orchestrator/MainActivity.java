@@ -6,6 +6,10 @@ import android.widget.Toast;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Button;
+import android.graphics.Typeface;
+import androidx.core.content.ContextCompat;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -81,15 +85,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     @Override public void onClean(Script script) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.clean_log_title)
             .setMessage(getString(R.string.clean_log_message, script.name))
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.clean, (dialog, which) -> {
+            .setPositiveButton(R.string.clean, (d, which) -> {
                 boolean ok = LogTailer.clear(this, script.logUri);
                 Toast.makeText(this, ok ? R.string.clean_success : R.string.clean_failed, Toast.LENGTH_SHORT).show();
                 adapter.notifyDataSetChanged();
-            }).show();
+            }).create();
+        styleConfirmationDialog(dialog);
+        dialog.show();
     }
 
     private void confirmCleanAll() {
@@ -97,16 +103,47 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             Toast.makeText(this, R.string.no_logs_to_clean, Toast.LENGTH_SHORT).show();
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.clean_all_title)
             .setMessage(R.string.clean_all_message)
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.clean_all, (dialog, which) -> {
+            .setPositiveButton(R.string.clean_all, (d, which) -> {
                 int cleared = 0;
                 for (Script script : scripts) if (LogTailer.clear(this, script.logUri)) cleared++;
                 adapter.notifyDataSetChanged();
                 Toast.makeText(this, getString(R.string.clean_all_result, cleared, scripts.size()), Toast.LENGTH_LONG).show();
-            }).show();
+            }).create();
+        styleConfirmationDialog(dialog);
+        dialog.show();
+    }
+
+
+    private void styleConfirmationDialog(AlertDialog dialog) {
+        dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(
+                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+            }
+            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            TextView message = dialog.findViewById(android.R.id.message);
+            int primary = ContextCompat.getColor(this, R.color.text_primary);
+            int secondary = ContextCompat.getColor(this, R.color.text_secondary);
+            int accent = ContextCompat.getColor(this, R.color.accent_orange);
+            if (title != null) {
+                title.setTextColor(primary);
+                title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            }
+            if (message != null) message.setTextColor(secondary);
+            Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            for (Button button : new Button[]{negative, positive}) {
+                if (button != null) {
+                    button.setTextColor(accent);
+                    button.setAllCaps(false);
+                    button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                }
+            }
+        });
     }
 
     private void refreshUi() {
