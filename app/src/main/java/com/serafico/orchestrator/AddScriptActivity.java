@@ -70,6 +70,7 @@ public class AddScriptActivity extends AppCompatActivity {
             }
             ((TextView) findViewById(R.id.text_screen_title)).setText(R.string.edit_log_title);
             ((TextView) findViewById(R.id.button_save_label)).setText(R.string.save_changes);
+            findViewById(R.id.text_edit_permission_hint).setVisibility(android.view.View.VISIBLE);
         }
 
         findViewById(R.id.button_close).setOnClickListener(v -> finish());
