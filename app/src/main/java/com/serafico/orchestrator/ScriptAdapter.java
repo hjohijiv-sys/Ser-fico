@@ -27,7 +27,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     @Override public int getItemCount() { return scripts.size(); }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView textName, textStatus, textLog, buttonRemove;
+        final TextView textName, textStatus, textFormat, textLog, buttonRemove;
         final ScrollView scrollLog;
         final Runnable refresh = new Runnable() {
             @Override public void run() {
@@ -41,6 +41,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             super(item);
             textName = item.findViewById(R.id.text_name);
             textStatus = item.findViewById(R.id.text_status);
+            textFormat = item.findViewById(R.id.text_format);
             textLog = item.findViewById(R.id.text_log);
             buttonRemove = item.findViewById(R.id.button_remove);
             scrollLog = item.findViewById(R.id.scroll_log);
@@ -52,6 +53,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         void bind(Script log) {
             textName.setText(log.name);
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
+            textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
             buttonRemove.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) listener.onRemove(scripts.get(pos), pos);
@@ -62,12 +64,13 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         }
         private void refreshLog(Script log) {
             String content = LogTailer.tail(itemView.getContext(), log.logUri, 60, 6000);
-            CharSequence next = content == null ? itemView.getContext().getString(R.string.log_empty) : content;
-            if (next.toString().contentEquals(textLog.getText())) return;
+            String next = content == null ? itemView.getContext().getString(R.string.log_empty) : content;
+            if (next.equals(textLog.getText().toString())) return;
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
-            textLog.setText(AnsiLogFormatter.format(next.toString(), ContextCompat.getColor(itemView.getContext(), R.color.text_log)));
+            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.text_log);
+            textLog.setText(LogFormatRenderer.render(next, log.format, defaultColor));
             textLog.post(() -> {
                 int minHeight = dp(110);
                 int maxHeight = dp(230);
