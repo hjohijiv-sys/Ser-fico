@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Serafico</string>
+    <string name="edit_log_title">Edit Log</string>
+    <string name="edit">Edit</string>
+    <string name="clean">Clean</string>
+    <string name="clean_all">Clean all logs</string>
+    <string name="search_logs">Search within this log…</string>
+    <string name="search_no_results">No matching log entries</string>
+    <string name="clean_log_title">Clear log contents?</string>
+    <string name="clean_log_message">This will permanently empty “%1$s”.</string>
+    <string name="clean_all_title">Clear all log contents?</string>
+    <string name="clean_all_message">This will permanently empty every configured log file. This action cannot be undone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="clean_success">Log file cleared.</string>
+    <string name="clean_failed">Could not clear this file. It may not have write permission.</string>
+    <string name="no_logs_to_clean">There are no configured logs.</string>
+    <string name="clean_all_result">Cleared %1$d of %2$d log files. Files without write permission were skipped.</string>
+
     <string name="title_logs">Logs</string>
     <string name="subtitle_logs">%1$d log files</string>
     <string name="empty_state_title">No logs yet</string>
