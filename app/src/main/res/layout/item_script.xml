@@ -30,14 +30,16 @@
             android:paddingEnd="12dp" android:background="@drawable/bg_pill_run"
             android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
             android:text="@string/remove" android:textColor="@color/text_primary"
-            android:textSize="13sp" android:textStyle="bold" />
+            android:textSize="13sp" android:textStyle="bold" android:drawableStart="@drawable/ic_trash"
+            android:drawablePadding="6dp" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/button_edit" android:layout_width="0dp" android:layout_height="34dp"
-            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_input"
+        <TextView android:id="@+id/button_edit" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_pill_run"
             android:clickable="true" android:focusable="true" android:text="@string/edit"
-            android:textColor="@color/text_primary" android:textSize="12sp" />
+            android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold"
+            android:drawableStart="@drawable/ic_edit" android:drawablePadding="6dp" />
         <TextView android:id="@+id/button_clean" android:layout_width="0dp" android:layout_height="34dp"
             android:layout_weight="1" android:layout_marginStart="8dp" android:gravity="center"
             android:background="@drawable/bg_input" android:clickable="true" android:focusable="true"
