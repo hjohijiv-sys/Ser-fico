@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Seráfico</string>
+    <string name="title_logs">Logs</string>
     <string name="subtitle_logs">%1$d arquivos de log</string>
     <string name="empty_state_title">Nenhum log ainda</string>
     <string name="empty_state_subtitle">Toque em + para adicionar um arquivo .log</string>

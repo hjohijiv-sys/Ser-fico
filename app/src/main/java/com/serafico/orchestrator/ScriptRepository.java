@@ -2,36 +2,30 @@ package com.serafico.orchestrator;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Persistência simples (SharedPreferences) da lista de scripts cadastrados. */
+/** Persistência local das fontes de log configuradas. */
 public class ScriptRepository {
-
-    private static final String PREFS = "serafico_scripts";
+    private static final String PREFS = "serafico_log_viewer";
     private static final String KEY_LIST = "list";
     private static final String SEP = "\u0002";
-
     private final SharedPreferences prefs;
 
     public ScriptRepository(Context context) {
-        prefs = context.getApplicationContext()
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
-
     public List<Script> loadAll() {
         List<Script> result = new ArrayList<>();
         String raw = prefs.getString(KEY_LIST, "");
         if (raw.isEmpty()) return result;
         for (String line : raw.split(SEP)) {
-            Script s = Script.deserialize(line);
-            if (s != null) result.add(s);
+            Script item = Script.deserialize(line);
+            if (item != null) result.add(item);
         }
         return result;
     }
-
     public void saveAll(List<Script> scripts) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < scripts.size(); i++) {
@@ -40,8 +34,5 @@ public class ScriptRepository {
         }
         prefs.edit().putString(KEY_LIST, sb.toString()).apply();
     }
-
-    public static String newId() {
-        return UUID.randomUUID().toString().substring(0, 8);
-    }
+    public static String newId() { return UUID.randomUUID().toString().substring(0, 8); }
 }
