@@ -16,8 +16,7 @@ import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
-import android.text.style.ForegroundColorSpan;
-import com.airbnb.lottie.LottieAnimationView;
+
 import android.graphics.Typeface;
 import java.util.Locale;
 import androidx.annotation.NonNull;
@@ -48,7 +47,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textFormat, textLog, textState;
-        final LottieAnimationView stateAnimation;
+        final EqualizerBarsView stateAnimation;
         final View buttonRemove, buttonEdit, buttonClean;
         final EditText inputSearch;
         final ScrollView scrollLog;
@@ -229,8 +228,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textState.setText(styled);
 
             if (alive) {
-                stateAnimation.setVisibility(View.VISIBLE);
-                if (!stateAnimation.isAnimating()) stateAnimation.playAnimation();
+                stateAnimation.startAnimating();
             } else {
                 stopStateAnimation();
             }
@@ -238,9 +236,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
         private void stopStateAnimation() {
             if (stateAnimation != null) {
-                stateAnimation.cancelAnimation();
-                stateAnimation.setProgress(0f);
-                stateAnimation.setVisibility(View.GONE);
+                stateAnimation.stopAnimating();
             }
         }
 
