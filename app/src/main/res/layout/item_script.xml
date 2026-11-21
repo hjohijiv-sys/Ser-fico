@@ -16,14 +16,26 @@
                 android:layout_height="wrap_content" android:textColor="@color/text_primary"
                 android:textSize="17sp" android:textStyle="bold" android:maxLines="1"
                 android:ellipsize="end" tools:text="backup-photos" />
-            <TextView android:id="@+id/text_status" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                android:textColor="@color/text_secondary" android:textSize="12sp"
-                android:maxLines="1" android:ellipsize="middle" tools:text="backup-photos.log" />
-            <TextView android:id="@+id/text_format" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="3dp"
-                android:textColor="@color/text_secondary" android:textSize="11sp"
-                tools:text="Format: ANSI" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/text_status" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:textColor="@color/text_secondary" android:textSize="12sp"
+                    android:maxLines="1" android:ellipsize="middle" tools:text="backup-photos.log" />
+                <ImageView android:layout_width="14dp" android:layout_height="14dp"
+                    android:layout_marginStart="5dp" android:src="@drawable/ic_file_small"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="3dp" android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/text_format" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_secondary" android:textSize="11sp"
+                    tools:text="Format: ANSI" />
+                <ImageView android:layout_width="14dp" android:layout_height="14dp"
+                    android:layout_marginStart="5dp" android:src="@drawable/ic_code_small"
+                    android:contentDescription="@null" />
+            </LinearLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/button_remove" android:layout_width="wrap_content"
             android:layout_height="36dp" android:minWidth="112dp" android:gravity="center"
