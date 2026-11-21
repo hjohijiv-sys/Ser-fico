@@ -11,7 +11,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
-/** Cadastro de um nome e de um arquivo .log existente. */
+/** Adds a display name and an existing .log file. */
 public class AddScriptActivity extends AppCompatActivity {
     public static final String EXTRA_RESULT_NAME = "result_name";
     public static final String EXTRA_RESULT_LOG_URI = "result_log_uri";
@@ -26,7 +26,7 @@ public class AddScriptActivity extends AppCompatActivity {
             if (uri == null) return;
             String name = LogTailer.displayName(this, uri);
             if (name == null || !name.toLowerCase().endsWith(".log")) {
-                Toast.makeText(this, "Selecione um arquivo .log", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.error_log_file, Toast.LENGTH_SHORT).show();
                 return;
             }
             int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -54,8 +54,8 @@ public class AddScriptActivity extends AppCompatActivity {
 
     private void save() {
         String name = inputName.getText().toString().trim();
-        if (name.isEmpty()) { Toast.makeText(this, "Dê um nome para identificar o log", Toast.LENGTH_SHORT).show(); return; }
-        if (selectedUri == null) { Toast.makeText(this, "Anexe um arquivo .log", Toast.LENGTH_SHORT).show(); return; }
+        if (name.isEmpty()) { Toast.makeText(this, R.string.error_name_required, Toast.LENGTH_SHORT).show(); return; }
+        if (selectedUri == null) { Toast.makeText(this, R.string.error_file_required, Toast.LENGTH_SHORT).show(); return; }
         Intent data = new Intent();
         data.putExtra(EXTRA_RESULT_NAME, name);
         data.putExtra(EXTRA_RESULT_LOG_URI, selectedUri.toString());
