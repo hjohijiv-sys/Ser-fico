@@ -29,6 +29,18 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             String uri = data.getStringExtra(AddScriptActivity.EXTRA_RESULT_LOG_URI);
             String format = data.getStringExtra(AddScriptActivity.EXTRA_RESULT_FORMAT);
             if (name == null || uri == null) return;
+            String editId = data.getStringExtra(AddScriptActivity.EXTRA_EDIT_ID);
+            if (editId != null) {
+                for (int i = 0; i < scripts.size(); i++) {
+                    if (editId.equals(scripts.get(i).id)) {
+                        scripts.set(i, new Script(editId, name, uri, format));
+                        repository.saveAll(scripts);
+                        adapter.notifyItemChanged(i);
+                        refreshUi();
+                        return;
+                    }
+                }
+            }
             scripts.add(0, new Script(ScriptRepository.newId(), name, uri, format));
             repository.saveAll(scripts);
             adapter.notifyItemInserted(0);
@@ -46,6 +58,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
+        findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
     }
