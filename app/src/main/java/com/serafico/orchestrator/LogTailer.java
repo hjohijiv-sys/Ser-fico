@@ -9,7 +9,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayDeque;
 
-/** Lê somente o trecho final do documento .log selecionado via Storage Access Framework. */
+/** Reads the selected .log document through the Storage Access Framework. */
 public class LogTailer {
     public static String tail(Context context, String uriString, int maxLines, int maxChars) {
         try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(uriString));
@@ -34,7 +34,7 @@ public class LogTailer {
             }
             return out.toString();
         } catch (Exception e) {
-            return "(não foi possível ler o arquivo: " + e.getMessage() + ")";
+            return "(Unable to read file: " + e.getMessage() + ")";
         }
     }
 
