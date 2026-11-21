@@ -44,13 +44,15 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView textName, textStatus, textFormat, textLog;
+        final TextView textName, textStatus, textFormat, textLog, textState;
         final View buttonRemove, buttonEdit, buttonClean;
         final EditText inputSearch;
         final ScrollView scrollLog;
         private TextWatcher searchWatcher;
         private String lastRawContent;
         private boolean hasRenderedContent;
+        private String lastFileRevision;
+        private long lastActivityAt;
 
         final Runnable refresh = new Runnable() {
             @Override public void run() {
@@ -67,6 +69,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textStatus = item.findViewById(R.id.text_status);
             textFormat = item.findViewById(R.id.text_format);
             textLog = item.findViewById(R.id.text_log);
+            textState = item.findViewById(R.id.text_state);
             buttonRemove = item.findViewById(R.id.button_remove);
             buttonEdit = item.findViewById(R.id.button_edit);
             buttonClean = item.findViewById(R.id.button_clean);
@@ -105,14 +108,29 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         private void resetRenderedContent() {
             lastRawContent = null;
             hasRenderedContent = false;
+            lastFileRevision = null;
+            lastActivityAt = 0L;
         }
 
         private void refreshLog(Script log) {
             String query = inputSearch.getText().toString();
             String content = LogTailer.search(itemView.getContext(), log.logUri, query, 100, 10000);
+            String revision = LogTailer.fileRevision(itemView.getContext(), log.logUri);
+            long now = System.currentTimeMillis();
 
-            // Compare the source bytes/text, not the formatted TextView. Rendered Markdown
-            // and pretty-printed JSON naturally differ from their raw source representation.
+            if (lastActivityAt == 0L) {
+                long modified = LogTailer.lastModified(itemView.getContext(), log.logUri);
+                lastActivityAt = modified > 0L && modified <= now ? modified : now;
+                lastFileRevision = revision;
+            } else if ((!revision.isEmpty() && !Objects.equals(revision, lastFileRevision)) ||
+                    (revision.isEmpty() && hasRenderedContent && !Objects.equals(content, lastRawContent))) {
+                lastActivityAt = now;
+                lastFileRevision = revision;
+            }
+            updateExecutionState(log, now);
+
+            // Compare source content, not the formatted TextView. Markdown and JSON
+            // rendering may change presentation without changing the underlying file.
             if (hasRenderedContent && Objects.equals(content, lastRawContent)) return;
             lastRawContent = content;
             hasRenderedContent = true;
@@ -156,6 +174,22 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 scrollLog.setLayoutParams(params);
                 if (wasAtBottom) scrollLog.post(() -> scrollLog.fullScroll(View.FOCUS_DOWN));
             });
+        }
+
+
+        private void updateExecutionState(Script log, long now) {
+            if (log.inactivityTimeoutMinutes <= 0) {
+                textState.setText(itemView.getContext().getString(R.string.state_not_configured));
+                textState.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.text_secondary));
+                return;
+            }
+            long timeoutMs = log.inactivityTimeoutMinutes * 60_000L;
+            boolean alive = now - lastActivityAt < timeoutMs;
+            textState.setText(alive
+                ? itemView.getContext().getString(R.string.state_in_execution)
+                : itemView.getContext().getString(R.string.state_dead));
+            textState.setTextColor(ContextCompat.getColor(itemView.getContext(),
+                alive ? R.color.accent_green : R.color.accent_red));
         }
 
         private int dp(int value) {
