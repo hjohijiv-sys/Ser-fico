@@ -37,7 +37,8 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView textName, textStatus, textFormat, textLog, buttonRemove, buttonEdit, buttonClean;
+        final TextView textName, textStatus, textFormat, textLog;
+        final View buttonRemove, buttonEdit, buttonClean;
         final EditText inputSearch;
         final ScrollView scrollLog;
         private TextWatcher searchWatcher;
