@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seráfico</string>
+    <string name="app_name">Serafico</string>
     <string name="title_logs">Logs</string>
-    <string name="subtitle_logs">%1$d arquivos de log</string>
-    <string name="empty_state_title">Nenhum log ainda</string>
-    <string name="empty_state_subtitle">Toque em + para adicionar um arquivo .log</string>
-    <string name="log_empty">Nenhum log ainda</string>
-    <string name="add_log_title">Adicionar log</string>
-    <string name="label_name">Nome de identificação</string>
-    <string name="label_log_file">Arquivo .log</string>
-    <string name="hint_name">ex: backup-fotos</string>
-    <string name="hint_log_file">Selecionar arquivo .log</string>
-    <string name="save">Adicionar</string>
-    <string name="remove">Remover</string>
+    <string name="subtitle_logs">%1$d log files</string>
+    <string name="empty_state_title">No logs yet</string>
+    <string name="empty_state_subtitle">Tap + to add a .log file</string>
+    <string name="log_empty">No log entries yet</string>
+    <string name="add_log_title">Add Log</string>
+    <string name="label_name">Display name</string>
+    <string name="label_log_file">Log file (.log)</string>
+    <string name="hint_name">e.g. photo-backup</string>
+    <string name="hint_log_file">Choose a .log file</string>
+    <string name="save">Add Log</string>
+    <string name="remove">Remove</string>
+    <string name="error_log_file">Please choose a .log file.</string>
+    <string name="error_name_required">Enter a name for this log.</string>
+    <string name="error_file_required">Attach a .log file first.</string>
 </resources>
