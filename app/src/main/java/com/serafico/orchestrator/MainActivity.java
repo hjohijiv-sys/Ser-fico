@@ -77,6 +77,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
+        findViewById(R.id.button_gradient_studio).setOnClickListener(v ->
+            startActivity(new Intent(this, GradientStudioActivity.class)));
         scripts.addAll(repository.loadAll());
         refreshUi();
     }
