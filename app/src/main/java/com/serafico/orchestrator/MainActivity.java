@@ -25,8 +25,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             Intent data = result.getData();
             String name = data.getStringExtra(AddScriptActivity.EXTRA_RESULT_NAME);
             String uri = data.getStringExtra(AddScriptActivity.EXTRA_RESULT_LOG_URI);
+            String format = data.getStringExtra(AddScriptActivity.EXTRA_RESULT_FORMAT);
             if (name == null || uri == null) return;
-            scripts.add(0, new Script(ScriptRepository.newId(), name, uri));
+            scripts.add(0, new Script(ScriptRepository.newId(), name, uri, format));
             repository.saveAll(scripts);
             adapter.notifyItemInserted(0);
             refreshUi();
