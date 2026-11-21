@@ -3,8 +3,10 @@ package com.serafico.orchestrator;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -25,6 +27,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textLog, buttonRemove;
+        final ScrollView scrollLog;
         final Runnable refresh = new Runnable() {
             @Override public void run() {
                 int pos = getBindingAdapterPosition();
@@ -39,6 +42,11 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textStatus = item.findViewById(R.id.text_status);
             textLog = item.findViewById(R.id.text_log);
             buttonRemove = item.findViewById(R.id.button_remove);
+            scrollLog = item.findViewById(R.id.scroll_log);
+            scrollLog.setOnTouchListener((view, event) -> {
+                ViewParentRequest.disallow(view, event);
+                return false;
+            });
         }
         void bind(Script log) {
             textName.setText(log.name);
@@ -53,7 +61,37 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         }
         private void refreshLog(Script log) {
             String content = LogTailer.tail(itemView.getContext(), log.logUri, 60, 6000);
-            textLog.setText(content == null ? itemView.getContext().getString(R.string.log_empty) : content);
+            CharSequence next = content == null ? itemView.getContext().getString(R.string.log_empty) : content;
+            if (next.toString().contentEquals(textLog.getText())) return;
+
+            boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
+                scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
+            textLog.setText(next);
+            textLog.post(() -> {
+                int minHeight = dp(110);
+                int maxHeight = dp(230);
+                int contentHeight = textLog.getLineCount() * textLog.getLineHeight()
+                    + textLog.getPaddingTop() + textLog.getPaddingBottom() + dp(20);
+                ViewGroup.LayoutParams params = scrollLog.getLayoutParams();
+                params.height = Math.min(maxHeight, Math.max(minHeight, contentHeight));
+                scrollLog.setLayoutParams(params);
+                if (wasAtBottom) scrollLog.post(() -> scrollLog.fullScroll(View.FOCUS_DOWN));
+            });
+        }
+        private int dp(int value) {
+            return (int) (value * itemView.getResources().getDisplayMetrics().density + 0.5f);
+        }
+    }
+
+    private static class ViewParentRequest {
+        static void disallow(View view, MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN ||
+                event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP ||
+                event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(false);
+            }
         }
     }
 }
