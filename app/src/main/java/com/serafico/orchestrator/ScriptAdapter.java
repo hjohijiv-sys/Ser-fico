@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
+import java.util.Objects;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
     public interface Listener { void onRemove(Script script, int position); }
@@ -26,9 +27,18 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     @Override public void onBindViewHolder(@NonNull ViewHolder holder, int position) { holder.bind(scripts.get(position)); }
     @Override public int getItemCount() { return scripts.size(); }
 
+    @Override public void onViewRecycled(@NonNull ViewHolder holder) {
+        handler.removeCallbacks(holder.refresh);
+        holder.resetRenderedContent();
+        super.onViewRecycled(holder);
+    }
+
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textFormat, textLog, buttonRemove;
         final ScrollView scrollLog;
+        private String lastRawContent;
+        private boolean hasRenderedContent;
+
         final Runnable refresh = new Runnable() {
             @Override public void run() {
                 int pos = getBindingAdapterPosition();
@@ -37,6 +47,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 handler.postDelayed(this, 2000);
             }
         };
+
         ViewHolder(@NonNull View item) {
             super(item);
             textName = item.findViewById(R.id.text_name);
@@ -50,7 +61,10 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 return false;
             });
         }
+
         void bind(Script log) {
+            handler.removeCallbacks(refresh);
+            resetRenderedContent();
             textName.setText(log.name);
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
             textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
@@ -58,14 +72,27 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) listener.onRemove(scripts.get(pos), pos);
             });
-            handler.removeCallbacks(refresh);
             refreshLog(log);
             handler.postDelayed(refresh, 2000);
         }
+
+        private void resetRenderedContent() {
+            lastRawContent = null;
+            hasRenderedContent = false;
+        }
+
         private void refreshLog(Script log) {
             String content = LogTailer.tail(itemView.getContext(), log.logUri, 60, 6000);
-            String next = content == null ? itemView.getContext().getString(R.string.log_empty) : content;
-            if (next.equals(textLog.getText().toString())) return;
+
+            // Compare the source bytes/text, not the formatted TextView. Rendered Markdown
+            // and pretty-printed JSON naturally differ from their raw source representation.
+            if (hasRenderedContent && Objects.equals(content, lastRawContent)) return;
+            lastRawContent = content;
+            hasRenderedContent = true;
+
+            String next = content == null
+                ? itemView.getContext().getString(R.string.log_empty)
+                : content;
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
@@ -82,6 +109,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 if (wasAtBottom) scrollLog.post(() -> scrollLog.fullScroll(View.FOCUS_DOWN));
             });
         }
+
         private int dp(int value) {
             return (int) (value * itemView.getResources().getDisplayMetrics().density + 0.5f);
         }
