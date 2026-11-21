@@ -25,6 +25,7 @@
     <string name="timeout_minutes_hint">Inactivity time (minutes)</string>
     <string name="timeout_invalid">Enter a valid number of minutes greater than zero.</string>
     <string name="timeout_saved">Inactivity timeout saved.</string>
+    <string name="save_timeout">Save</string>
     <string name="timeout_minutes_value">%1$d min</string>
     <string name="state_not_configured">State: Not configured</string>
     <string name="state_in_execution">State: In execution</string>
