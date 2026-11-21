@@ -9,6 +9,9 @@
     <string name="add_log_title">Add Log</string>
     <string name="label_name">Display name</string>
     <string name="label_log_file">Log file (.log)</string>
+    <string name="label_format">Log format</string>
+    <string name="label_format_value">Format: %1$s</string>
+    <string name="format_help">Choose how the content should be interpreted. Plain text is recommended when unsure.</string>
     <string name="hint_name">e.g. photo-backup</string>
     <string name="hint_log_file">Choose a .log file</string>
     <string name="save">Add Log</string>
@@ -16,4 +19,11 @@
     <string name="error_log_file">Please choose a .log file.</string>
     <string name="error_name_required">Enter a name for this log.</string>
     <string name="error_file_required">Attach a .log file first.</string>
+    <string-array name="log_formats">
+        <item>Plain text</item>
+        <item>ANSI</item>
+        <item>HTML</item>
+        <item>Markdown</item>
+        <item>JSON</item>
+    </string-array>
 </resources>
