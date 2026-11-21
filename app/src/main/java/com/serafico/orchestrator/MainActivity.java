@@ -329,7 +329,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setView(content)
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.save, null)
+            .setPositiveButton(R.string.save_timeout, null)
             .create();
         dialog.setOnShowListener(ignored -> {
             if (dialog.getWindow() != null) {
