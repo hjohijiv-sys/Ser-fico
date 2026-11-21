@@ -7,6 +7,10 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.view.Gravity;
+import android.util.TypedValue;
 import android.graphics.Typeface;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -86,7 +90,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     @Override public void onClean(Script script) {
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.clean_log_title)
+            .setCustomTitle(makeConfirmationTitle(getString(R.string.clean_log_title), 0xFFE7C66A))
             .setMessage(getString(R.string.clean_log_message, script.name))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.clean, (d, which) -> {
@@ -104,7 +108,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             return;
         }
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.clean_all_title)
+            .setCustomTitle(makeConfirmationTitle(getString(R.string.clean_all_title), 0xFFE56A60))
             .setMessage(R.string.clean_all_message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.clean_all, (d, which) -> {
@@ -117,6 +121,35 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         dialog.show();
     }
 
+
+
+    private View makeConfirmationTitle(String title, int iconColor) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int horizontal = dp(24);
+        int vertical = dp(20);
+        row.setPadding(horizontal, vertical, horizontal, dp(8));
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_alert_triangle);
+        icon.setColorFilter(iconColor);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(22), dp(22));
+        iconParams.setMarginEnd(dp(12));
+        row.addView(icon, iconParams);
+
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        return row;
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
 
     private void styleConfirmationDialog(AlertDialog dialog) {
         dialog.setOnShowListener(ignored -> {
