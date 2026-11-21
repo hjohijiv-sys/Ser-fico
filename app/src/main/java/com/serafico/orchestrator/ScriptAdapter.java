@@ -11,6 +11,13 @@ import android.widget.TextView;
 import android.widget.EditText;
 import android.text.TextWatcher;
 import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.graphics.Typeface;
+import java.util.Locale;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -118,7 +125,27 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
             int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.text_log);
-            textLog.setText(LogFormatRenderer.render(next, log.format, defaultColor));
+            CharSequence rendered = LogFormatRenderer.render(next, log.format, defaultColor);
+            String term = query.trim();
+            if (!term.isEmpty() && content != null) {
+                SpannableString highlighted = new SpannableString(rendered);
+                String haystack = rendered.toString().toLowerCase(Locale.ROOT);
+                String needle = term.toLowerCase(Locale.ROOT);
+                int index = 0;
+                while ((index = haystack.indexOf(needle, index)) >= 0) {
+                    int end = index + needle.length();
+                    highlighted.setSpan(new BackgroundColorSpan(0xFF66521A), index, end,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    highlighted.setSpan(new ForegroundColorSpan(0xFFFFE7A3), index, end,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    highlighted.setSpan(new StyleSpan(Typeface.BOLD), index, end,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    index = end;
+                }
+                textLog.setText(highlighted);
+            } else {
+                textLog.setText(rendered);
+            }
             textLog.post(() -> {
                 int minHeight = dp(110);
                 int maxHeight = dp(230);
