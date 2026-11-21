@@ -265,7 +265,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void showTimeoutDialog(Script script) {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(22), dp(10), dp(22), dp(4));
+        content.setPadding(dp(22), dp(16), dp(22), dp(4));
 
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
