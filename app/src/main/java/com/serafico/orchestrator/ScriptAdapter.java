@@ -8,6 +8,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.text.TextWatcher;
+import android.text.Editable;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -15,7 +18,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
-    public interface Listener { void onRemove(Script script, int position); }
+    public interface Listener { void onRemove(Script script, int position); void onEdit(Script script); void onClean(Script script); }
     private final List<Script> scripts;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -34,7 +37,8 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView textName, textStatus, textFormat, textLog, buttonRemove;
+        final TextView textName, textStatus, textFormat, textLog, buttonRemove, buttonEdit, buttonClean;
+        final EditText inputSearch;
         final ScrollView scrollLog;
         private String lastRawContent;
         private boolean hasRenderedContent;
@@ -55,6 +59,9 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textFormat = item.findViewById(R.id.text_format);
             textLog = item.findViewById(R.id.text_log);
             buttonRemove = item.findViewById(R.id.button_remove);
+            buttonEdit = item.findViewById(R.id.button_edit);
+            buttonClean = item.findViewById(R.id.button_clean);
+            inputSearch = item.findViewById(R.id.input_search);
             scrollLog = item.findViewById(R.id.scroll_log);
             scrollLog.setOnTouchListener((view, event) -> {
                 ViewParentRequest.disallow(view, event);
@@ -68,9 +75,17 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textName.setText(log.name);
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
             textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
+            inputSearch.setText("");
+            buttonEdit.setOnClickListener(v -> listener.onEdit(log));
+            buttonClean.setOnClickListener(v -> listener.onClean(log));
             buttonRemove.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) listener.onRemove(scripts.get(pos), pos);
+            });
+            inputSearch.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) { refreshLog(log); }
+                @Override public void afterTextChanged(Editable e) {}
             });
             refreshLog(log);
             handler.postDelayed(refresh, 2000);
@@ -82,7 +97,8 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         }
 
         private void refreshLog(Script log) {
-            String content = LogTailer.tail(itemView.getContext(), log.logUri, 60, 6000);
+            String query = inputSearch.getText().toString();
+            String content = LogTailer.search(itemView.getContext(), log.logUri, query, 100, 10000);
 
             // Compare the source bytes/text, not the formatted TextView. Rendered Markdown
             // and pretty-printed JSON naturally differ from their raw source representation.
@@ -91,7 +107,8 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             hasRenderedContent = true;
 
             String next = content == null
-                ? itemView.getContext().getString(R.string.log_empty)
+                ? (query.trim().isEmpty() ? itemView.getContext().getString(R.string.log_empty)
+                    : itemView.getContext().getString(R.string.search_no_results))
                 : content;
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
