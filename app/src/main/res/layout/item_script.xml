@@ -36,6 +36,10 @@
                     android:layout_marginStart="5dp" android:src="@drawable/ic_code_small"
                     android:contentDescription="@null" />
             </LinearLayout>
+            <TextView android:id="@+id/text_state" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary" android:textSize="11sp"
+                android:textStyle="bold" tools:text="State: In execution" />
         </LinearLayout>
         <LinearLayout android:id="@+id/button_remove" android:layout_width="wrap_content"
             android:layout_height="36dp" android:minWidth="112dp" android:gravity="center"
