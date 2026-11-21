@@ -122,9 +122,12 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 long modified = LogTailer.lastModified(itemView.getContext(), log.logUri);
                 lastActivityAt = modified > 0L && modified <= now ? modified : now;
                 lastFileRevision = revision;
-            } else if ((!revision.isEmpty() && !Objects.equals(revision, lastFileRevision)) ||
+            } else if ((!revision.isEmpty() && isAppendOrRewrite(lastFileRevision, revision)) ||
                     (revision.isEmpty() && hasRenderedContent && !Objects.equals(content, lastRawContent))) {
                 lastActivityAt = now;
+                lastFileRevision = revision;
+            } else if (!revision.isEmpty() && !Objects.equals(revision, lastFileRevision)) {
+                // A size decrease is a truncate/clean operation, not fresh script output.
                 lastFileRevision = revision;
             }
             updateExecutionState(log, now);
@@ -176,6 +179,22 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             });
         }
 
+
+
+        private boolean isAppendOrRewrite(String previous, String current) {
+            if (previous == null || previous.isEmpty()) return false;
+            try {
+                String[] oldParts = previous.split(":", -1);
+                String[] newParts = current.split(":", -1);
+                long oldModified = Long.parseLong(oldParts[0]);
+                long oldSize = Long.parseLong(oldParts[1]);
+                long newModified = Long.parseLong(newParts[0]);
+                long newSize = Long.parseLong(newParts[1]);
+                return newSize > oldSize || (newSize == oldSize && newModified > oldModified);
+            } catch (Exception ignored) {
+                return !Objects.equals(previous, current);
+            }
+        }
 
         private void updateExecutionState(Script log, long now) {
             if (log.inactivityTimeoutMinutes <= 0) {
