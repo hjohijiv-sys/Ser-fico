@@ -70,6 +70,45 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         refreshUi();
     }
 
+
+    @Override public void onEdit(Script script) {
+        Intent intent = new Intent(this, AddScriptActivity.class);
+        intent.putExtra(AddScriptActivity.EXTRA_EDIT_ID, script.id);
+        intent.putExtra(AddScriptActivity.EXTRA_INITIAL_NAME, script.name);
+        intent.putExtra(AddScriptActivity.EXTRA_INITIAL_URI, script.logUri);
+        intent.putExtra(AddScriptActivity.EXTRA_INITIAL_FORMAT, script.format);
+        addLogLauncher.launch(intent);
+    }
+
+    @Override public void onClean(Script script) {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.clean_log_title)
+            .setMessage(getString(R.string.clean_log_message, script.name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.clean, (dialog, which) -> {
+                boolean ok = LogTailer.clear(this, script.logUri);
+                Toast.makeText(this, ok ? R.string.clean_success : R.string.clean_failed, Toast.LENGTH_SHORT).show();
+                adapter.notifyDataSetChanged();
+            }).show();
+    }
+
+    private void confirmCleanAll() {
+        if (scripts.isEmpty()) {
+            Toast.makeText(this, R.string.no_logs_to_clean, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.clean_all_title)
+            .setMessage(R.string.clean_all_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.clean_all, (dialog, which) -> {
+                int cleared = 0;
+                for (Script script : scripts) if (LogTailer.clear(this, script.logUri)) cleared++;
+                adapter.notifyDataSetChanged();
+                Toast.makeText(this, getString(R.string.clean_all_result, cleared, scripts.size()), Toast.LENGTH_LONG).show();
+            }).show();
+    }
+
     private void refreshUi() {
         textSubtitle.setText(getString(R.string.subtitle_logs, scripts.size()));
         layoutEmpty.setVisibility(scripts.isEmpty() ? View.VISIBLE : View.GONE);
