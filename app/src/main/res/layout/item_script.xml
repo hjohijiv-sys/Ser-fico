@@ -20,6 +20,10 @@
                 android:layout_height="wrap_content" android:layout_marginTop="2dp"
                 android:textColor="@color/text_secondary" android:textSize="12sp"
                 android:maxLines="1" android:ellipsize="middle" tools:text="backup-photos.log" />
+            <TextView android:id="@+id/text_format" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="3dp"
+                android:textColor="@color/text_secondary" android:textSize="11sp"
+                tools:text="Format: ANSI" />
         </LinearLayout>
         <TextView android:id="@+id/button_remove" android:layout_width="wrap_content"
             android:layout_height="36dp" android:gravity="center" android:paddingStart="12dp"
