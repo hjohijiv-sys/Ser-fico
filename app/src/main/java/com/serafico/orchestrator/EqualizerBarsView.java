@@ -34,8 +34,9 @@ public final class EqualizerBarsView extends View {
         super(context, attrs, defStyleAttr);
         paint.setColor(ContextCompat.getColor(context, R.color.state_running));
         paint.setStyle(Paint.Style.FILL);
+        paint.setAlpha(190);
         animator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
-        animator.setDuration(900L);
+        animator.setDuration(1200L);
         animator.setRepeatCount(ValueAnimator.INFINITE);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(value -> {
@@ -62,14 +63,14 @@ public final class EqualizerBarsView extends View {
         float height = getHeight();
         if (width <= 0f || height <= 0f) return;
 
-        final int count = 4;
-        float barWidth = Math.min(dp(3f), width / 7f);
+        final int count = 3;
+        float barWidth = Math.min(dp(2f), width / 7f);
         float gap = (width - count * barWidth) / (count - 1);
         float radius = barWidth / 2f;
         for (int i = 0; i < count; i++) {
             // Offset each bar in phase so the movement reads as a flowing equalizer.
-            float wave = (float) ((Math.sin(phase + i * 0.95f) + 1d) * 0.5d);
-            float barHeight = height * (0.28f + 0.68f * wave);
+            float wave = (float) ((Math.sin(phase + i * 1.15f) + 1d) * 0.5d);
+            float barHeight = height * (0.30f + 0.48f * wave);
             float left = i * (barWidth + gap);
             float top = (height - barHeight) / 2f;
             bar.set(left, top, left + barWidth, top + barHeight);
