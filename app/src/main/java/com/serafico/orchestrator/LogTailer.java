@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.provider.OpenableColumns;
 import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayDeque;
 
@@ -35,6 +36,47 @@ public class LogTailer {
             return out.toString();
         } catch (Exception e) {
             return "(Unable to read file: " + e.getMessage() + ")";
+        }
+    }
+
+
+    public static boolean clear(Context context, String uriString) {
+        try (OutputStream out = context.getContentResolver().openOutputStream(Uri.parse(uriString), "wt")) {
+            if (out == null) return false;
+            out.flush();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static String search(Context context, String uriString, String query, int maxLines, int maxChars) {
+        if (query == null || query.trim().isEmpty()) return tail(context, uriString, 60, 6000);
+        try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(uriString));
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
+            if (in == null) return null;
+            ArrayDeque<String> matches = new ArrayDeque<>();
+            String line;
+            int chars = 0;
+            String needle = query.toLowerCase(java.util.Locale.ROOT);
+            while ((line = reader.readLine()) != null) {
+                if (line.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                    matches.addLast(line);
+                    chars += line.length() + 1;
+                    while (matches.size() > maxLines || chars > maxChars) {
+                        chars -= matches.removeFirst().length() + 1;
+                    }
+                }
+            }
+            if (matches.isEmpty()) return null;
+            StringBuilder out = new StringBuilder();
+            for (String item : matches) {
+                if (out.length() > 0) out.append('\n');
+                out.append(item);
+            }
+            return out.toString();
+        } catch (Exception e) {
+            return "(Unable to search file: " + e.getMessage() + ")";
         }
     }
 
