@@ -18,8 +18,9 @@
         <TextView android:id="@+id/button_clean_all" android:layout_width="wrap_content"
             android:layout_height="34dp" android:layout_marginTop="12dp"
             android:paddingStart="14dp" android:paddingEnd="14dp" android:gravity="center"
-            android:background="@drawable/bg_input" android:clickable="true" android:focusable="true"
-            android:text="@string/clean_all" android:textColor="@color/text_primary" android:textSize="12sp" />
+            android:background="@drawable/bg_pill_run" android:clickable="true" android:focusable="true"
+            android:text="@string/clean_all" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold"
+            android:drawableStart="@drawable/ic_trash_x" android:drawablePadding="7dp" />
     </LinearLayout>
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
