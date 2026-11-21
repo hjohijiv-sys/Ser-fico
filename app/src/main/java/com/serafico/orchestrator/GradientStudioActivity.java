@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -84,7 +85,7 @@ public class GradientStudioActivity extends AppCompatActivity {
     private class PreviewDrawable extends Drawable{
         Paint p=new Paint(3);RectF r=new RectF();
         public void draw(Canvas c){android.graphics.Rect b=getBounds();r.set(b.left,b.top,b.right,b.bottom);float rad=dp(18);p.setStyle(Paint.Style.FILL);p.setShader(null);p.setColor(0xFF1E2121);c.drawRoundRect(r,rad,rad,p);
-            if(fill>0){double a=Math.toRadians(angle);float dx=(float)Math.cos(a),dy=(float)Math.sin(a);float length=(float)Math.hypot(r.width(),r.height())*fill/100f;float cx=r.left,cy=r.top;int alpha=Math.round(255f*fade/100f);int color=(gradientColor&0x00FFFFFF)|(alpha<<24);p.setShader(new LinearGradient(cx,cy,cx+dx*length,cy+dy*length,color,0x00000000,Shader.TileMode.CLAMP));c.save();c.clipRoundRect(r,rad,rad);c.drawRoundRect(r,rad,rad,p);c.restore();p.setShader(null);}
+            if(fill>0){double a=Math.toRadians(angle);float dx=(float)Math.cos(a),dy=(float)Math.sin(a);float length=(float)Math.hypot(r.width(),r.height())*fill/100f;float cx=r.left,cy=r.top;int alpha=Math.round(255f*fade/100f);int color=(gradientColor&0x00FFFFFF)|(alpha<<24);p.setShader(new LinearGradient(cx,cy,cx+dx*length,cy+dy*length,color,0x00000000,Shader.TileMode.CLAMP));c.save();Path clip=new Path();clip.addRoundRect(r,rad,rad,Path.Direction.CW);c.clipPath(clip);c.drawRoundRect(r,rad,rad,p);c.restore();p.setShader(null);}
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(strokeWidth));p.setColor(strokeColor);c.drawRoundRect(r,rad,rad,p);p.setStyle(Paint.Style.FILL);
         }
         public void setAlpha(int a){} public void setColorFilter(android.graphics.ColorFilter f){} public int getOpacity(){return -3;}
