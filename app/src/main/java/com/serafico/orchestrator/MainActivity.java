@@ -9,7 +9,6 @@ import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.text.InputType;
-import android.graphics.Color;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.view.Gravity;
@@ -333,7 +332,19 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setPositiveButton(R.string.save, null)
             .create();
         dialog.setOnShowListener(ignored -> {
-            styleConfirmationDialog(dialog);
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(
+                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+            }
+            for (Button button : new Button[]{
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE),
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)}) {
+                if (button != null) {
+                    button.setTextColor(ContextCompat.getColor(this, R.color.accent_orange));
+                    button.setAllCaps(false);
+                    button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                }
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String raw = minutes.getText().toString().trim();
                 int value;
