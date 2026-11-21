@@ -49,12 +49,12 @@ public class GradientStudioActivity extends AppCompatActivity {
         addColorField("Gradient color",gradientColor,false);
         addSeek("Shape coverage",0,100,fill,"%",v->{fill=v;updatePreview();});
         LinearLayout actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setPadding(0,dp(20),0,0);
-        Button reset=button("Reset"); reset.setOnClickListener(v->{strokeWidth=1;strokeColor=Color.parseColor("#536C6C");angle=135;fade=70;fill=35;gradientColor=Color.parseColor("#E76F51");recreate();});
+        Button reset=button("Reset"); reset.setOnClickListener(v->{strokeWidth=1;strokeColor=Color.parseColor("#536C6C");angle=135;fade=70;fill=35;gradientColor=Color.parseColor("#E76F51");restartStudioActivity();});
         Button export=button("Export specifications"); export.setOnClickListener(v->exportJson());
         actions.addView(reset,new LinearLayout.LayoutParams(0,dp(48),1));
         LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,dp(48),1);ep.setMarginStart(dp(10));actions.addView(export,ep);root.addView(actions);
     }
-    private void recreate(){ Intent i=getIntent();finish();startActivity(i); }
+    private void restartStudioActivity(){ Intent i=getIntent();finish();startActivity(i); }
     private void section(String s){TextView t=label(s,12,true);t.setTextColor(0xFFA5B6B1);t.setPadding(0,dp(10),0,dp(8));root.addView(t);}
     private TextView label(String s,int size,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private void addSeek(String name,int min,int max,int value,String unit,java.util.function.IntConsumer changed){
