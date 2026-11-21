@@ -28,6 +28,46 @@
         </LinearLayout>
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/timeout_section" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginEnd="20dp"
+        android:layout_marginBottom="12dp" android:orientation="vertical"
+        android:background="@drawable/bg_card" android:padding="14dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="@string/death_timeout_title"
+                android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+            <ImageView android:layout_width="18dp" android:layout_height="18dp"
+                android:src="@drawable/ic_clock_small" android:contentDescription="@null"
+                app:tint="#AEB8B5" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="15dp" android:layout_height="15dp"
+                android:src="@drawable/ic_file_small" android:contentDescription="@null"
+                app:tint="#8E9692" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="7dp" android:text="@string/available_scripts"
+                android:textColor="@color/text_secondary" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:scrollbars="none">
+            <LinearLayout android:id="@+id/container_available_scripts" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="horizontal" />
+        </HorizontalScrollView>
+        <LinearLayout android:id="@+id/configured_timeouts_section" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="@string/configured_timeouts"
+                android:textColor="@color/text_secondary" android:textSize="12sp" android:textStyle="bold" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:scrollbars="none">
+                <LinearLayout android:id="@+id/container_configured_timeouts" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+    </LinearLayout>
+
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/recycler_scripts"
             android:layout_width="match_parent" android:layout_height="match_parent"
