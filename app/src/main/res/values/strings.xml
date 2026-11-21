@@ -17,6 +17,18 @@
     <string name="no_logs_to_clean">There are no configured logs.</string>
     <string name="clean_all_result">Cleared %1$d of %2$d log files. Files without write permission were skipped.</string>
 
+    <string name="death_timeout_title">Set inactivity timeout</string>
+    <string name="available_scripts">Available scripts</string>
+    <string name="configured_timeouts">Configured timeouts</string>
+    <string name="timeout_dialog_title">When should this script be considered dead?</string>
+    <string name="timeout_dialog_message">The state changes to Dead after this much time without new log data.</string>
+    <string name="timeout_minutes_hint">Inactivity time (minutes)</string>
+    <string name="timeout_invalid">Enter a valid number of minutes greater than zero.</string>
+    <string name="timeout_saved">Inactivity timeout saved.</string>
+    <string name="timeout_minutes_value">%1$d min</string>
+    <string name="state_not_configured">State: Not configured</string>
+    <string name="state_in_execution">State: In execution</string>
+    <string name="state_dead">State: Dead</string>
     <string name="title_logs">Logs</string>
     <string name="subtitle_logs">%1$d log files</string>
     <string name="empty_state_title">No logs yet</string>
