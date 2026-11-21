@@ -32,6 +32,7 @@
     <string name="hint_log_file">Choose a .log file</string>
     <string name="save">Add Log</string>
     <string name="save_changes">Save Changes</string>
+    <string name="edit_write_permission_hint">For older entries, reselect the same file here to grant permission to clear its contents.</string>
     <string name="remove">Remove</string>
     <string name="error_log_file">Please choose a .log file.</string>
     <string name="error_name_required">Enter a name for this log.</string>
