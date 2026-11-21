@@ -1,39 +1,50 @@
 package com.serafico.orchestrator;
 
-import java.io.File;
-import java.io.RandomAccessFile;
+import android.content.Context;
+import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.ArrayDeque;
 
-/** Lê as últimas N linhas de um arquivo de log sem carregar o arquivo inteiro na memória. */
+/** Lê somente o trecho final do documento .log selecionado via Storage Access Framework. */
 public class LogTailer {
-
-    public static String tail(String path, int maxLines, int maxChars) {
-        File file = new File(path);
-        if (!file.exists() || file.length() == 0) return null;
-
-        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
-            long length = raf.length();
-            long readFrom = Math.max(0, length - maxChars - 2000);
-            raf.seek(readFrom);
-
-            byte[] buffer = new byte[(int) (length - readFrom)];
-            raf.readFully(buffer);
-            String content = new String(buffer, "UTF-8");
-
-            String[] lines = content.split("\n");
-            int start = Math.max(0, lines.length - maxLines);
-            StringBuilder sb = new StringBuilder();
-            for (int i = start; i < lines.length; i++) {
-                if (i > start) sb.append("\n");
-                sb.append(lines[i]);
+    public static String tail(Context context, String uriString, int maxLines, int maxChars) {
+        try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(uriString));
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
+            if (in == null) return null;
+            ArrayDeque<String> lines = new ArrayDeque<>();
+            String line;
+            int chars = 0;
+            while ((line = reader.readLine()) != null) {
+                lines.addLast(line);
+                chars += line.length() + 1;
+                while (lines.size() > maxLines || chars > maxChars) {
+                    String removed = lines.removeFirst();
+                    chars -= removed.length() + 1;
+                }
             }
-
-            String result = sb.toString();
-            if (result.length() > maxChars) {
-                result = result.substring(result.length() - maxChars);
+            if (lines.isEmpty()) return null;
+            StringBuilder out = new StringBuilder();
+            for (String item : lines) {
+                if (out.length() > 0) out.append('\n');
+                out.append(item);
             }
-            return result;
+            return out.toString();
         } catch (Exception e) {
-            return "(não foi possível ler o log: " + e.getMessage() + ")";
+            return "(não foi possível ler o arquivo: " + e.getMessage() + ")";
         }
+    }
+
+    public static String displayName(Context context, Uri uri) {
+        try (Cursor c = context.getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (i >= 0) return c.getString(i);
+            }
+        } catch (Exception ignored) {}
+        return uri.getLastPathSegment();
     }
 }
