@@ -47,8 +47,8 @@ public class AddScriptActivity extends AppCompatActivity {
         selectedFile = findViewById(R.id.selected_file);
         spinnerFormat = findViewById(R.id.spinner_format);
         ArrayAdapter<CharSequence> formats = ArrayAdapter.createFromResource(this,
-            R.array.log_formats, android.R.layout.simple_spinner_item);
-        formats.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            R.array.log_formats, R.layout.spinner_format_item);
+        formats.setDropDownViewResource(R.layout.spinner_format_dropdown);
         spinnerFormat.setAdapter(formats);
 
         findViewById(R.id.button_close).setOnClickListener(v -> finish());
