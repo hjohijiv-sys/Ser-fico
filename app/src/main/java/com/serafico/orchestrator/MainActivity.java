@@ -7,6 +7,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.EditText;
+import android.text.InputType;
+import android.graphics.Color;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.view.Gravity;
@@ -28,6 +31,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private ScriptAdapter adapter;
     private TextView textSubtitle;
     private View layoutEmpty;
+    private View timeoutSection, configuredTimeoutsSection;
+    private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -41,7 +46,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             if (editId != null) {
                 for (int i = 0; i < scripts.size(); i++) {
                     if (editId.equals(scripts.get(i).id)) {
-                        scripts.set(i, new Script(editId, name, uri, format));
+                        Script updated = new Script(editId, name, uri, format, scripts.get(i).inactivityTimeoutMinutes);
+                        scripts.set(i, updated);
                         repository.saveAll(scripts);
                         adapter.notifyItemChanged(i);
                         refreshUi();
@@ -61,6 +67,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
         layoutEmpty = findViewById(R.id.layout_empty);
+        timeoutSection = findViewById(R.id.timeout_section);
+        configuredTimeoutsSection = findViewById(R.id.configured_timeouts_section);
+        availableScriptsContainer = findViewById(R.id.container_available_scripts);
+        configuredTimeoutsContainer = findViewById(R.id.container_configured_timeouts);
         RecyclerView recycler = findViewById(R.id.recycler_scripts);
         recycler.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ScriptAdapter(scripts, this);
@@ -182,5 +192,165 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void refreshUi() {
         textSubtitle.setText(getString(R.string.subtitle_logs, scripts.size()));
         layoutEmpty.setVisibility(scripts.isEmpty() ? View.VISIBLE : View.GONE);
+        renderTimeoutSection();
+    }
+
+    private void renderTimeoutSection() {
+        timeoutSection.setVisibility(scripts.isEmpty() ? View.GONE : View.VISIBLE);
+        availableScriptsContainer.removeAllViews();
+        configuredTimeoutsContainer.removeAllViews();
+        int configured = 0;
+        for (Script script : scripts) {
+            availableScriptsContainer.addView(createTimeoutChip(script, false));
+            if (script.inactivityTimeoutMinutes > 0) {
+                configuredTimeoutsContainer.addView(createTimeoutChip(script, true));
+                configured++;
+            }
+        }
+        configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private View createTimeoutChip(Script script, boolean configured) {
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(dp(12), dp(9), dp(12), dp(9));
+        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        chipParams.setMarginEnd(dp(8));
+        chip.setLayoutParams(chipParams);
+
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(script.name);
+        name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setMaxWidth(dp(150));
+        name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nameRow.addView(name);
+        ImageView code = new ImageView(this);
+        code.setImageResource(R.drawable.ic_code_small);
+        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
+        codeParams.setMarginStart(dp(7));
+        nameRow.addView(code, codeParams);
+        chip.addView(nameRow);
+
+        if (configured) {
+            LinearLayout timeRow = new LinearLayout(this);
+            timeRow.setOrientation(LinearLayout.HORIZONTAL);
+            timeRow.setGravity(Gravity.CENTER_VERTICAL);
+            timeRow.setPadding(0, dp(5), 0, 0);
+            TextView time = new TextView(this);
+            time.setText(getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
+            time.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            timeRow.addView(time);
+            ImageView clock = new ImageView(this);
+            clock.setImageResource(R.drawable.ic_clock_small);
+            LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(12), dp(12));
+            clockParams.setMarginStart(dp(6));
+            timeRow.addView(clock, clockParams);
+            chip.addView(timeRow);
+        }
+        chip.setOnClickListener(v -> showTimeoutDialog(script));
+        return chip;
+    }
+
+    private void showTimeoutDialog(Script script) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(22), dp(10), dp(22), dp(4));
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView clock = new ImageView(this);
+        clock.setImageResource(R.drawable.ic_clock_small);
+        clock.setColorFilter(0xFFFF7656);
+        titleRow.addView(clock, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        TextView title = new TextView(this);
+        title.setText(R.string.timeout_dialog_title);
+        title.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        titleParams.setMarginStart(dp(10));
+        titleRow.addView(title, titleParams);
+        content.addView(titleRow);
+
+        TextView message = new TextView(this);
+        message.setText(R.string.timeout_dialog_message);
+        message.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        message.setPadding(0, dp(12), 0, dp(14));
+        content.addView(message);
+
+        EditText minutes = new EditText(this);
+        minutes.setSingleLine(true);
+        minutes.setInputType(InputType.TYPE_CLASS_NUMBER);
+        minutes.setHint(R.string.timeout_minutes_hint);
+        minutes.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        minutes.setHintTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        minutes.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_input));
+        minutes.setPadding(dp(14), 0, dp(14), 0);
+        minutes.setText(script.inactivityTimeoutMinutes > 0
+            ? String.valueOf(script.inactivityTimeoutMinutes) : "6");
+        content.addView(minutes, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+
+        LinearLayout presets = new LinearLayout(this);
+        presets.setOrientation(LinearLayout.HORIZONTAL);
+        presets.setGravity(Gravity.CENTER_VERTICAL);
+        presets.setPadding(0, dp(12), 0, 0);
+        int[] values = {1, 3, 6, 10, 15};
+        for (int value : values) {
+            TextView preset = new TextView(this);
+            preset.setText(value + "m");
+            preset.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            preset.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            preset.setGravity(Gravity.CENTER);
+            preset.setPadding(dp(9), dp(7), dp(9), dp(7));
+            preset.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginEnd(dp(7));
+            presets.addView(preset, params);
+            preset.setOnClickListener(v -> minutes.setText(String.valueOf(value)));
+        }
+        content.addView(presets);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+            .setView(content)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .create();
+        dialog.setOnShowListener(ignored -> {
+            styleConfirmationDialog(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String raw = minutes.getText().toString().trim();
+                int value;
+                try { value = Integer.parseInt(raw); }
+                catch (Exception e) { value = 0; }
+                if (value <= 0 || value > 10080) {
+                    minutes.setError(getString(R.string.timeout_invalid));
+                    return;
+                }
+                script.inactivityTimeoutMinutes = value;
+                repository.saveAll(scripts);
+                adapter.notifyDataSetChanged();
+                renderTimeoutSection();
+                Toast.makeText(this, R.string.timeout_saved, Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+            });
+        });
+        dialog.show();
     }
 }
