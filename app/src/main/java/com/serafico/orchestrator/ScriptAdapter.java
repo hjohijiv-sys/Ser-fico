@@ -40,6 +40,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         final TextView textName, textStatus, textFormat, textLog, buttonRemove, buttonEdit, buttonClean;
         final EditText inputSearch;
         final ScrollView scrollLog;
+        private TextWatcher searchWatcher;
         private String lastRawContent;
         private boolean hasRenderedContent;
 
@@ -75,6 +76,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textName.setText(log.name);
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
             textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
+            if (searchWatcher != null) inputSearch.removeTextChangedListener(searchWatcher);
             inputSearch.setText("");
             buttonEdit.setOnClickListener(v -> listener.onEdit(log));
             buttonClean.setOnClickListener(v -> listener.onClean(log));
@@ -82,11 +84,12 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) listener.onRemove(scripts.get(pos), pos);
             });
-            inputSearch.addTextChangedListener(new TextWatcher() {
+            searchWatcher = new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) { refreshLog(log); }
                 @Override public void afterTextChanged(Editable e) {}
-            });
+            };
+            inputSearch.addTextChangedListener(searchWatcher);
             refreshLog(log);
             handler.postDelayed(refresh, 2000);
         }
