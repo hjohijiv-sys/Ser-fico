@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.activity.result.ActivityResultLauncher;
@@ -200,21 +201,22 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsContainer.removeAllViews();
         int configured = 0;
         for (Script script : scripts) {
-            availableScriptsContainer.addView(createTimeoutChip(script, false));
+            availableScriptsContainer.addView(createTimeoutChip(script, false, 0));
             if (script.inactivityTimeoutMinutes > 0) {
-                configuredTimeoutsContainer.addView(createTimeoutChip(script, true));
+                configuredTimeoutsContainer.addView(createTimeoutChip(script, true, configured));
                 configured++;
             }
         }
         configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
     }
 
-    private View createTimeoutChip(Script script, boolean configured) {
+    private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.VERTICAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(12), dp(9), dp(12), dp(9));
-        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        chip.setBackground(configured ? createConfiguredTimeoutGradient(gradientIndex)
+            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -260,6 +262,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         }
         chip.setOnClickListener(v -> showTimeoutDialog(script));
         return chip;
+    }
+
+    private GradientDrawable createConfiguredTimeoutGradient(int index) {
+        // Rotate through the same warm, mist and teal accents shown in the UI reference.
+        final int[][] palettes = {
+            {0xFFF0785C, 0xFF41403B, 0xFF202526},
+            {0xFFB9D5CE, 0xFF41494A, 0xFF202526},
+            {0xFF00B5A5, 0xFF344644, 0xFF202526}
+        };
+        int[] colors = palettes[index % palettes.length];
+        GradientDrawable gradient = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR, colors);
+        gradient.setCornerRadius(dp(12));
+        gradient.setStroke(dp(1), 0xFF343B3B);
+        return gradient;
     }
 
     private void showTimeoutDialog(Script script) {
