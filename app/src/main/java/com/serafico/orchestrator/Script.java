@@ -27,7 +27,7 @@ public class Script implements Serializable {
     }
 
     public String serialize() {
-        return id + "\u0001" + name + "\u0001" + logUri + "\u0001" + format;
+        return id + "\u0001" + name + "\u0001" + logUri + "\u0001" + format + "\u0001" + inactivityTimeoutMinutes;
     }
 
     private static int parseTimeout(String value) {
