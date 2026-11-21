@@ -1,16 +1,25 @@
 # Seráfico
 
-Visualizador simples de arquivos `.log` para Android.
+Simple Android `.log` file viewer.
 
-## Como funciona
+## How it works
 
-- Toque em **+** e informe um nome para identificar a origem do log (por exemplo, o nome do script que escreve nele).
-- Anexe um arquivo `.log` existente pelo seletor de documentos do Android.
-- O arquivo aparece em um card, com seu conteúdo exibido no painel abaixo e atualizado automaticamente a cada 2 segundos.
-- Use **Remover** para retirar a configuração da lista.
+- Tap **+** and enter a display name for the log source.
+- Attach an existing `.log` file through Android's document picker.
+- Select the content format: Plain text, ANSI, HTML, Markdown or JSON.
+- The selected format is shown on the card and used to render the log content.
+- The card refreshes automatically every 2 seconds. Use **Remove** to remove a configured source.
 
-O app não cria, executa, interrompe ou modifica scripts. Apenas lê os arquivos selecionados, usando o Storage Access Framework e a permissão persistente de leitura concedida pelo Android.
+### Format support
 
-## Desenvolvimento
+- **Plain text:** displays the file without formatting.
+- **ANSI:** interprets ANSI SGR colors and text styles.
+- **HTML:** renders Android-supported HTML markup as styled text. It is not a full browser or complete CSS engine.
+- **Markdown:** renders common headings, bold, italic, inline code, lists and quote lines.
+- **JSON:** pretty-prints valid JSON objects and arrays; invalid JSON remains unchanged.
 
-Projeto Android nativo em Java, com layouts XML. A identidade visual e os componentes de card foram preservados.
+The app does not create, execute, stop or modify scripts. It only reads the selected files through Android's Storage Access Framework and the persistent read permission granted by Android.
+
+## Development
+
+Native Android project using Java and XML layouts.
