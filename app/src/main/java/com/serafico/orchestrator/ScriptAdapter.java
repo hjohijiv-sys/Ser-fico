@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
@@ -66,7 +67,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
-            textLog.setText(next);
+            textLog.setText(AnsiLogFormatter.format(next.toString(), ContextCompat.getColor(itemView.getContext(), R.color.text_log)));
             textLog.post(() -> {
                 int minHeight = dp(110);
                 int maxHeight = dp(230);
