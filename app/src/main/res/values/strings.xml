@@ -27,7 +27,11 @@
     <string name="timeout_saved">Inactivity timeout saved.</string>
     <string name="save_timeout">Save</string>
     <string name="timeout_minutes_value">%1$d min</string>
+    <string name="state_label">State:</string>
+    <string name="state_not_configured_value">Not configured</string>
     <string name="state_not_configured">State: Not configured</string>
+    <string name="state_in_execution_value">In execution</string>
+    <string name="state_dead_value">Dead</string>
     <string name="state_in_execution">State: In execution</string>
     <string name="state_dead">State: Dead</string>
     <string name="title_logs">Logs</string>
