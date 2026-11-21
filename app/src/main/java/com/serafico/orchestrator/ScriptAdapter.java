@@ -16,6 +16,8 @@ import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
+import android.text.style.ForegroundColorSpan;
+import com.airbnb.lottie.LottieAnimationView;
 import android.graphics.Typeface;
 import java.util.Locale;
 import androidx.annotation.NonNull;
@@ -40,11 +42,13 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     @Override public void onViewRecycled(@NonNull ViewHolder holder) {
         handler.removeCallbacks(holder.refresh);
         holder.resetRenderedContent();
+        holder.stopStateAnimation();
         super.onViewRecycled(holder);
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textFormat, textLog, textState;
+        final LottieAnimationView stateAnimation;
         final View buttonRemove, buttonEdit, buttonClean;
         final EditText inputSearch;
         final ScrollView scrollLog;
@@ -71,6 +75,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             textFormat = item.findViewById(R.id.text_format);
             textLog = item.findViewById(R.id.text_log);
             textState = item.findViewById(R.id.text_state);
+            stateAnimation = item.findViewById(R.id.animation_state);
             buttonRemove = item.findViewById(R.id.button_remove);
             buttonEdit = item.findViewById(R.id.button_edit);
             buttonClean = item.findViewById(R.id.button_clean);
@@ -107,6 +112,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         }
 
         private void resetRenderedContent() {
+            stopStateAnimation();
             lastRawContent = null;
             hasRenderedContent = false;
             lastFileRevision = null;
@@ -203,18 +209,39 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         }
 
         private void updateExecutionState(Script log, long now) {
-            if (log.inactivityTimeoutMinutes <= 0) {
-                textState.setText(itemView.getContext().getString(R.string.state_not_configured));
-                textState.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.text_secondary));
-                return;
+            boolean configured = log.inactivityTimeoutMinutes > 0;
+            boolean alive = configured && now - lastActivityAt < log.inactivityTimeoutMinutes * 60_000L;
+            String value = !configured
+                ? itemView.getContext().getString(R.string.state_not_configured_value)
+                : itemView.getContext().getString(alive
+                    ? R.string.state_in_execution_value : R.string.state_dead_value);
+
+            String label = itemView.getContext().getString(R.string.state_label);
+            SpannableString styled = new SpannableString(label + " " + value);
+            int labelColor = ContextCompat.getColor(itemView.getContext(), R.color.state_label);
+            styled.setSpan(new ForegroundColorSpan(labelColor), 0, label.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int valueColor = ContextCompat.getColor(itemView.getContext(),
+                !configured ? R.color.text_secondary
+                    : (alive ? R.color.state_running : R.color.state_dead));
+            styled.setSpan(new ForegroundColorSpan(valueColor), label.length() + 1, styled.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            textState.setText(styled);
+
+            if (alive) {
+                stateAnimation.setVisibility(View.VISIBLE);
+                if (!stateAnimation.isAnimating()) stateAnimation.playAnimation();
+            } else {
+                stopStateAnimation();
             }
-            long timeoutMs = log.inactivityTimeoutMinutes * 60_000L;
-            boolean alive = now - lastActivityAt < timeoutMs;
-            textState.setText(alive
-                ? itemView.getContext().getString(R.string.state_in_execution)
-                : itemView.getContext().getString(R.string.state_dead));
-            textState.setTextColor(ContextCompat.getColor(itemView.getContext(),
-                alive ? R.color.accent_green : R.color.accent_red));
+        }
+
+        private void stopStateAnimation() {
+            if (stateAnimation != null) {
+                stateAnimation.cancelAnimation();
+                stateAnimation.setProgress(0f);
+                stateAnimation.setVisibility(View.GONE);
+            }
         }
 
         private int dp(int value) {
