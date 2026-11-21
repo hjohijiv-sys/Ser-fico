@@ -18,6 +18,10 @@ public class AddScriptActivity extends AppCompatActivity {
     public static final String EXTRA_RESULT_NAME = "result_name";
     public static final String EXTRA_RESULT_LOG_URI = "result_log_uri";
     public static final String EXTRA_RESULT_FORMAT = "result_format";
+    public static final String EXTRA_EDIT_ID = "edit_id";
+    public static final String EXTRA_INITIAL_NAME = "initial_name";
+    public static final String EXTRA_INITIAL_URI = "initial_uri";
+    public static final String EXTRA_INITIAL_FORMAT = "initial_format";
     private EditText inputName;
     private TextView selectedFile;
     private Spinner spinnerFormat;
@@ -33,8 +37,8 @@ public class AddScriptActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.error_log_file, Toast.LENGTH_SHORT).show();
                 return;
             }
-            int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            try { getContentResolver().takePersistableUriPermission(uri, flags & Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+            int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try { getContentResolver().takePersistableUriPermission(uri, flags); }
             catch (Exception ignored) {}
             selectedUri = uri;
             selectedFile.setText(name);
@@ -51,12 +55,28 @@ public class AddScriptActivity extends AppCompatActivity {
         formats.setDropDownViewResource(R.layout.spinner_format_dropdown);
         spinnerFormat.setAdapter(formats);
 
+        String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
+        if (editId != null) {
+            inputName.setText(getIntent().getStringExtra(EXTRA_INITIAL_NAME));
+            String uri = getIntent().getStringExtra(EXTRA_INITIAL_URI);
+            if (uri != null) {
+                selectedUri = Uri.parse(uri);
+                selectedFile.setText(LogTailer.displayName(this, selectedUri));
+            }
+            String currentFormat = getIntent().getStringExtra(EXTRA_INITIAL_FORMAT);
+            String[] currentValues = {LogFormat.PLAIN, LogFormat.ANSI, LogFormat.HTML, LogFormat.MARKDOWN, LogFormat.JSON};
+            for (int i = 0; i < currentValues.length; i++) {
+                if (currentValues[i].equals(currentFormat)) { spinnerFormat.setSelection(i); break; }
+            }
+            setTitle(R.string.edit_log_title);
+        }
+
         findViewById(R.id.button_close).setOnClickListener(v -> finish());
         findViewById(R.id.button_pick).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             filePicker.launch(intent);
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
@@ -71,6 +91,8 @@ public class AddScriptActivity extends AppCompatActivity {
         data.putExtra(EXTRA_RESULT_NAME, name);
         data.putExtra(EXTRA_RESULT_LOG_URI, selectedUri.toString());
         data.putExtra(EXTRA_RESULT_FORMAT, values[spinnerFormat.getSelectedItemPosition()]);
+        String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
+        if (editId != null) data.putExtra(EXTRA_EDIT_ID, editId);
         setResult(RESULT_OK, data);
         finish();
     }
