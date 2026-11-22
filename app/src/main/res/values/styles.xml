@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Animation.Serafico">
+        <item name="android:windowEnterAnimation">@anim/activity_modal_enter</item>
+        <item name="android:windowExitAnimation">@anim/activity_modal_exit</item>
+    </style>
+
     <style name="Theme.Serafico.AddScript" parent="Theme.Serafico">
         <item name="android:popupWindowStyle">@style/Widget.Serafico.PopupWindow</item>
     </style>
