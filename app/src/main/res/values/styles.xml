@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Animation.Serafico">
+    <style name="SeraficoModalAnimation">
         <item name="android:windowEnterAnimation">@anim/activity_modal_enter</item>
         <item name="android:windowExitAnimation">@anim/activity_modal_exit</item>
     </style>
@@ -10,10 +10,10 @@
     </style>
 
     <style name="Widget.Serafico.PopupWindow" parent="@android:style/Widget.PopupWindow">
-        <item name="android:popupAnimationStyle">@style/Animation.Serafico.FormatPopup</item>
+        <item name="android:popupAnimationStyle">@style/SeraficoFormatPopupAnimation</item>
     </style>
 
-    <style name="Animation.Serafico.FormatPopup">
+    <style name="SeraficoFormatPopupAnimation">
         <item name="android:windowEnterAnimation">@anim/format_popup_enter</item>
         <item name="android:windowExitAnimation">@anim/format_popup_exit</item>
     </style>
