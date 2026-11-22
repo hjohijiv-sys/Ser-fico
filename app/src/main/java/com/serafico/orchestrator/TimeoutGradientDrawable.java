@@ -5,7 +5,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
-import android.graphics.Paint;
+import android.graphics.Paint;\nimport android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
@@ -35,7 +35,7 @@ public final class TimeoutGradientDrawable extends Drawable {
     private final int[] colors;
 
     public TimeoutGradientDrawable(int paletteIndex) {
-        colors = PALETTES[Math.floorMod(paletteIndex, PALETTES.length)];
+        int safeIndex = ((paletteIndex % PALETTES.length) + PALETTES.length) % PALETTES.length;\n        colors = PALETTES[safeIndex];
     }
 
     @Override public void draw(Canvas canvas) {
@@ -50,7 +50,7 @@ public final class TimeoutGradientDrawable extends Drawable {
         rect.set(left, top, b.right, b.bottom);
 
         int save = canvas.save();
-        canvas.clipRect(rect);
+        Path clip = new Path();\n        clip.addRoundRect(rect, radius, radius, Path.Direction.CW);\n        canvas.clipPath(clip);
 
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
