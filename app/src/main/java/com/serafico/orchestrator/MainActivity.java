@@ -75,7 +75,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
-        findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
+        findViewById(R.id.fab_add).setOnClickListener(v -> {
+            addLogLauncher.launch(new Intent(this, AddScriptActivity.class));
+            overridePendingTransition(R.anim.activity_modal_enter, 0);
+        });
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
@@ -96,6 +99,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_URI, script.logUri);
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_FORMAT, script.format);
         addLogLauncher.launch(intent);
+        overridePendingTransition(R.anim.activity_modal_enter, 0);
     }
 
     @Override public void onClean(Script script) {
