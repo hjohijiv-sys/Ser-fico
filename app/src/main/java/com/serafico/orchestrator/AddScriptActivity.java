@@ -4,8 +4,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,9 +54,15 @@ public class AddScriptActivity extends AppCompatActivity {
         inputName = findViewById(R.id.input_name);
         selectedFile = findViewById(R.id.selected_file);
         spinnerFormat = findViewById(R.id.spinner_format);
-        ArrayAdapter<CharSequence> formats = ArrayAdapter.createFromResource(this,
-            R.array.log_formats, R.layout.spinner_format_item);
-        formats.setDropDownViewResource(R.layout.spinner_format_dropdown);
+        String[] formatLabels = getResources().getStringArray(R.array.log_formats);
+        int[] formatIcons = {
+            R.drawable.ic_format_txt,
+            R.drawable.ic_format_code,
+            R.drawable.ic_format_html,
+            R.drawable.ic_format_markdown,
+            R.drawable.ic_format_json
+        };
+        FormatAdapter formats = new FormatAdapter(formatLabels, formatIcons);
         spinnerFormat.setAdapter(formats);
 
         String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
@@ -70,7 +80,7 @@ public class AddScriptActivity extends AppCompatActivity {
             }
             ((TextView) findViewById(R.id.text_screen_title)).setText(R.string.edit_log_title);
             ((TextView) findViewById(R.id.button_save_label)).setText(R.string.save_changes);
-            findViewById(R.id.text_edit_permission_hint).setVisibility(android.view.View.VISIBLE);
+            findViewById(R.id.text_edit_permission_hint).setVisibility(View.VISIBLE);
         }
 
         findViewById(R.id.button_close).setOnClickListener(v -> finish());
@@ -82,6 +92,36 @@ public class AddScriptActivity extends AppCompatActivity {
             filePicker.launch(intent);
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
+    }
+
+    private class FormatAdapter extends ArrayAdapter<String> {
+        private final String[] labels;
+        private final int[] icons;
+
+        FormatAdapter(String[] labels, int[] icons) {
+            super(AddScriptActivity.this, 0, labels);
+            this.labels = labels;
+            this.icons = icons;
+        }
+
+        @Override public View getView(int position, View convertView, ViewGroup parent) {
+            return makeRow(position, convertView, parent, R.layout.spinner_format_item, false);
+        }
+
+        @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
+            return makeRow(position, convertView, parent, R.layout.spinner_format_dropdown, true);
+        }
+
+        private View makeRow(int position, View convertView, ViewGroup parent, int layout, boolean dropdown) {
+            View row = LayoutInflater.from(AddScriptActivity.this).inflate(layout, parent, false);
+            TextView label = row.findViewById(R.id.format_label);
+            ImageView icon = row.findViewById(R.id.format_icon);
+            View divider = row.findViewById(R.id.format_divider);
+            label.setText(labels[position]);
+            icon.setImageResource(icons[position]);
+            divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
+            return row;
+        }
     }
 
     private void save() {
