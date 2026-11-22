@@ -1,8 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:background="@drawable/bg_spinner_option" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="14dp">
-        <TextView android:id="@+id/format_label" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical" android:textColor="@color/text_primary" android:textSize="15sp" android:fontFamily="sans" />
-        <ImageView android:id="@+id/format_icon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@drawable/bg_spinner_option"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+        <TextView
+            android:id="@+id/format_label"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:fontFamily="sans" />
+        <ImageView
+            android:id="@+id/format_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="14dp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
     </LinearLayout>
-    <View android:id="@+id/format_divider" android:layout_width="match_parent" android:layout_height="1dp" android:background="#29292C" />
+    <View
+        android:id="@+id/format_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="#29292C" />
 </LinearLayout>
