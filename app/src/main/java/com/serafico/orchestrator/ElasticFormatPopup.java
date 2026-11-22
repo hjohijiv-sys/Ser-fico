@@ -46,6 +46,9 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
     private boolean opening=true, scheduled, done;
     private long lastFrame;
     private float density;
+    private final float spinnerAlpha;
+    private final float spinnerScaleX;
+    private final float spinnerScaleY;
 
     static void show(Activity activity, Spinner spinner, Listener listener) {
         ViewGroup host=activity.findViewById(android.R.id.content);
@@ -57,6 +60,8 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
 
     private ElasticFormatPopup(Activity a,Spinner s,Listener l){
         super(a);activity=a;spinner=s;listener=l;density=getResources().getDisplayMetrics().density;
+        spinnerAlpha=s.getAlpha();spinnerScaleX=s.getScaleX();spinnerScaleY=s.getScaleY();
+        s.setPivotX(s.getWidth()/2f);s.setPivotY(s.getHeight()/2f);
         setWillNotDraw(false);setClickable(true);setFocusable(true);
         options=new LinearLayout(a);options.setOrientation(LinearLayout.VERTICAL);options.setPadding(0,dp(6),0,dp(6));
         android.widget.SpinnerAdapter adapter=s.getAdapter();
@@ -106,7 +111,13 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         buildPath(px,py,w,h,r,sb,cb);double left=sx.value-bw/2,top=sy.value-bh/2;
         bounds.set((float)left,(float)top,(float)(left+bw),(float)(top+bh));
         double contentW=open.w,contentH=open.h;
-        float contentAlpha=(float)Math.max(0,Math.min(1,(p-.32)/.68));options.setAlpha(contentAlpha);options.setScaleX((float)(.86+.14*p));options.setScaleY((float)(.86+.14*p));
+        float modalAlpha=(float)Math.max(0,Math.min(1,(p-.32)/.68));
+        float buttonAlpha=(float)Math.max(0,Math.min(1,1-p*2.4));
+        float buttonScale=(float)(1-p*.14);
+        options.setAlpha(modalAlpha);options.setScaleX((float)(.86+.14*p));options.setScaleY((float)(.86+.14*p));
+        spinner.setAlpha(spinnerAlpha*buttonAlpha);
+        spinner.setScaleX(spinnerScaleX*buttonScale);spinner.setScaleY(spinnerScaleY*buttonScale);
+        surfacePaint.setAlpha(Math.round(255*modalAlpha));
         options.setX(dp(sx.value-contentW/2));options.setY(dp(sy.value-contentH/2));
         for(int i=0;i<options.getChildCount();i++){View row=options.getChildAt(i);row.setTranslationY((float)Math.max(0,(1-Math.max(0,Math.min(1,p)))*(5+i*2.2)*density));}
         invalidate();
@@ -128,5 +139,9 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         surfacePaint.setStyle(Paint.Style.STROKE);surfacePaint.setStrokeWidth(1);surfacePaint.setColor(ContextCompat.getColor(activity,R.color.stroke_subtle));c.drawPath(shape,surfacePaint);c.restore();}
     @Override protected void dispatchDraw(Canvas c){Path clip=new Path(shape);Matrix matrix=new Matrix();matrix.setScale(density,density);clip.transform(matrix);clip.offset(bounds.left*density,bounds.top*density);c.save();c.clipPath(clip);super.dispatchDraw(c);c.restore();}
     @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_UP){float x=e.getX()/density,y=e.getY()/density;if(!bounds.contains(x,y))close();return true;}return true;}
-    private void removeSelf(){done=true;Choreographer.getInstance().removeFrameCallback(this);ViewGroup p=(ViewGroup)getParent();if(p!=null)p.removeView(this);}
+    private void removeSelf(){
+        done=true;Choreographer.getInstance().removeFrameCallback(this);
+        spinner.setAlpha(spinnerAlpha);spinner.setScaleX(spinnerScaleX);spinner.setScaleY(spinnerScaleY);
+        ViewGroup p=(ViewGroup)getParent();if(p!=null)p.removeView(this);
+    }
 }
