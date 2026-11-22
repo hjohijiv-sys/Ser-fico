@@ -14,7 +14,6 @@ import android.widget.LinearLayout;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.activity.result.ActivityResultLauncher;
@@ -77,8 +76,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
-        findViewById(R.id.button_gradient_studio).setOnClickListener(v ->
-            startActivity(new Intent(this, GradientStudioActivity.class)));
         scripts.addAll(repository.loadAll());
         refreshUi();
     }
@@ -212,13 +209,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
     }
 
-    private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
+    private View createTimeoutChip(Script script, boolean configured) {
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.VERTICAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(12), dp(9), dp(12), dp(9));
-        chip.setBackground(configured ? createConfiguredTimeoutGradient(gradientIndex)
-            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -264,11 +260,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         }
         chip.setOnClickListener(v -> showTimeoutDialog(script));
         return chip;
-    }
-
-    private Drawable createConfiguredTimeoutGradient(int index) {
-        // Both configured-card accents use the layered corner fade from the supplied XML.
-        return new TimeoutGradientDrawable(getResources().getDisplayMetrics().density);
     }
 
     private void showTimeoutDialog(Script script) {
