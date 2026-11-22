@@ -51,6 +51,7 @@ public class AddScriptActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_add_script);
+        overridePendingTransition(R.anim.activity_modal_enter, 0);
         inputName = findViewById(R.id.input_name);
         selectedFile = findViewById(R.id.selected_file);
         spinnerFormat = findViewById(R.id.spinner_format);
@@ -122,6 +123,11 @@ public class AddScriptActivity extends AppCompatActivity {
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
             return row;
         }
+    }
+
+    @Override public void finish() {
+        super.finish();
+        overridePendingTransition(0, R.anim.activity_modal_exit);
     }
 
     private void save() {
