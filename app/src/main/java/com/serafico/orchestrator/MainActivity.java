@@ -72,6 +72,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsContainer = findViewById(R.id.container_configured_timeouts);
         RecyclerView recycler = findViewById(R.id.recycler_scripts);
         recycler.setLayoutManager(new LinearLayoutManager(this));
+        recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
