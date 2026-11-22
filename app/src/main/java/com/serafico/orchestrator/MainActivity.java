@@ -77,7 +77,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> {
             addLogLauncher.launch(new Intent(this, AddScriptActivity.class));
-            overridePendingTransition(R.anim.activity_modal_enter, 0);
         });
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
