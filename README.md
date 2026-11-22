@@ -2,6 +2,8 @@
 
 Simple Android `.log` file viewer.
 
+<!-- CI trigger: verify the experiments branch build workflow. -->
+
 ## How it works
 
 - Tap **+** and enter a display name for the log source.
