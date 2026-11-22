@@ -51,7 +51,6 @@ public class AddScriptActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_add_script);
-        overridePendingTransition(R.anim.activity_modal_enter, 0);
         inputName = findViewById(R.id.input_name);
         selectedFile = findViewById(R.id.selected_file);
         spinnerFormat = findViewById(R.id.spinner_format);
