@@ -1,6 +1,7 @@
 package com.serafico.orchestrator;
 
 import android.animation.ValueAnimator;
+import android.os.Build;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Outline;
@@ -71,6 +72,10 @@ public final class ElasticModalFrameLayout extends FrameLayout {
         }
     }
 
+    public static boolean isMotionEnabled() {
+        return Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+    }
+
     public void enterFromScreenPoint(int screenX, int screenY) {
         int[] location = new int[2];
         getLocationOnScreen(location);
@@ -85,7 +90,7 @@ public final class ElasticModalFrameLayout extends FrameLayout {
             panel.setPivotX(originX);
             panel.setPivotY(originY);
         }
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (!isMotionEnabled()) {
             setProgress(1f);
             return;
         }
@@ -94,7 +99,7 @@ public final class ElasticModalFrameLayout extends FrameLayout {
     }
 
     public void exit(Runnable onFinished) {
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (!isMotionEnabled()) {
             setProgress(0f);
             onFinished.run();
             return;

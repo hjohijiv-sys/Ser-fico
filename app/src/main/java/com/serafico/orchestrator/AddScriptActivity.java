@@ -139,7 +139,7 @@ public class AddScriptActivity extends AppCompatActivity {
         row.setAlpha(0f);
         row.setTranslationY(dp(9));
         row.postDelayed(() -> {
-            if (!row.isAttachedToWindow() || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            if (!row.isAttachedToWindow() || !ElasticModalFrameLayout.isMotionEnabled()) {
                 row.setAlpha(1f);
                 row.setTranslationY(0f);
                 return;
@@ -164,7 +164,7 @@ public class AddScriptActivity extends AppCompatActivity {
         if (finishing) return;
         finishing = true;
         ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
-        if (modalRoot == null || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        if (modalRoot == null || !ElasticModalFrameLayout.isMotionEnabled()) {
             super.finish();
             overridePendingTransition(0, 0);
             return;
