@@ -32,6 +32,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private View layoutEmpty;
     private View timeoutSection, configuredTimeoutsSection;
     private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
+    private RecyclerView recyclerScripts;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -70,13 +71,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsSection = findViewById(R.id.configured_timeouts_section);
         availableScriptsContainer = findViewById(R.id.container_available_scripts);
         configuredTimeoutsContainer = findViewById(R.id.container_configured_timeouts);
-        RecyclerView recycler = findViewById(R.id.recycler_scripts);
+        recyclerScripts = findViewById(R.id.recycler_scripts);
+        RecyclerView recycler = recyclerScripts;
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
         findViewById(R.id.fab_add).setOnClickListener(v -> {
-            addLogLauncher.launch(new Intent(this, AddScriptActivity.class));
+            Intent intent = new Intent(this, AddScriptActivity.class);
+            putMotionOrigin(intent, v);
+            addLogLauncher.launch(intent);
+            overridePendingTransition(0, 0);
         });
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
@@ -97,8 +102,23 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_NAME, script.name);
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_URI, script.logUri);
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_FORMAT, script.format);
+        int position = scripts.indexOf(script);
+        RecyclerView.ViewHolder holder = position >= 0
+            ? recyclerScripts.findViewHolderForAdapterPosition(position) : null;
+        View anchor = holder != null ? holder.itemView : findViewById(R.id.fab_add);
+        putMotionOrigin(intent, anchor);
         addLogLauncher.launch(intent);
-        overridePendingTransition(R.anim.activity_modal_enter, 0);
+        overridePendingTransition(0, 0);
+    }
+
+    private void putMotionOrigin(Intent intent, View anchor) {
+        if (anchor == null) return;
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        intent.putExtra(AddScriptActivity.EXTRA_MOTION_ORIGIN_X,
+            location[0] + anchor.getWidth() / 2);
+        intent.putExtra(AddScriptActivity.EXTRA_MOTION_ORIGIN_Y,
+            location[1] + anchor.getHeight() / 2);
     }
 
     @Override public void onClean(Script script) {

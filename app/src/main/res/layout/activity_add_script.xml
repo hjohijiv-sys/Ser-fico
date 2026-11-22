@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/bg_root" android:fillViewport="true">
+<com.serafico.orchestrator.ElasticModalFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/elastic_modal_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+    <FrameLayout
+        android:id="@+id/elastic_modal_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg_root">
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_root"
+            android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="20dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -65,3 +77,5 @@
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
+    </FrameLayout>
+</com.serafico.orchestrator.ElasticModalFrameLayout>

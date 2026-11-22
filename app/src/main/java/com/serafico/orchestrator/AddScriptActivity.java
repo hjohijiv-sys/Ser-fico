@@ -16,6 +16,8 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
 
 /** Adds a display name, format and existing .log file. */
 public class AddScriptActivity extends AppCompatActivity {
@@ -26,6 +28,8 @@ public class AddScriptActivity extends AppCompatActivity {
     public static final String EXTRA_INITIAL_NAME = "initial_name";
     public static final String EXTRA_INITIAL_URI = "initial_uri";
     public static final String EXTRA_INITIAL_FORMAT = "initial_format";
+    public static final String EXTRA_MOTION_ORIGIN_X = "motion_origin_x";
+    public static final String EXTRA_MOTION_ORIGIN_Y = "motion_origin_y";
     private EditText inputName;
     private TextView selectedFile;
     private Spinner spinnerFormat;
@@ -94,8 +98,10 @@ public class AddScriptActivity extends AppCompatActivity {
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
 
-        View content = findViewById(android.R.id.content);
-        content.post(() -> ModalSpringMotion.enter(content));
+        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
+        int originX = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_X, -1);
+        int originY = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_Y, -1);
+        modalRoot.post(() -> modalRoot.enterFromScreenPoint(originX, originY));
     }
 
     private class FormatAdapter extends ArrayAdapter<String> {
@@ -124,20 +130,46 @@ public class AddScriptActivity extends AppCompatActivity {
             label.setText(labels[position]);
             icon.setImageResource(icons[position]);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
+            if (dropdown) animateDropdownRow(row, position);
             return row;
         }
+    }
+
+    private void animateDropdownRow(View row, int position) {
+        row.setAlpha(0f);
+        row.setTranslationY(dp(9));
+        row.postDelayed(() -> {
+            if (!row.isAttachedToWindow() || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                row.setAlpha(1f);
+                row.setTranslationY(0f);
+                return;
+            }
+            SpringAnimation alpha = new SpringAnimation(row, DynamicAnimation.ALPHA, 1f);
+            alpha.setStartValue(0f);
+            alpha.getSpring().setStiffness(650f).setDampingRatio(0.82f);
+            alpha.start();
+
+            SpringAnimation lift = new SpringAnimation(row, DynamicAnimation.TRANSLATION_Y, 0f);
+            lift.setStartValue(dp(9));
+            lift.getSpring().setStiffness(520f).setDampingRatio(0.72f);
+            lift.start();
+        }, position * 22L);
+    }
+
+    private float dp(float value) {
+        return value * getResources().getDisplayMetrics().density;
     }
 
     @Override public void finish() {
         if (finishing) return;
         finishing = true;
-        View content = findViewById(android.R.id.content);
-        if (content == null || !ModalSpringMotion.isEnabled()) {
+        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
+        if (modalRoot == null || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
             super.finish();
             overridePendingTransition(0, 0);
             return;
         }
-        ModalSpringMotion.exit(content, () -> {
+        modalRoot.exit(() -> {
             super.finish();
             overridePendingTransition(0, 0);
         });

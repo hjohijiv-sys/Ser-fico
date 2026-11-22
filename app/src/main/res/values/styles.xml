@@ -7,6 +7,13 @@
 
     <style name="Theme.Serafico.AddScript" parent="Theme.Serafico">
         <item name="android:popupWindowStyle">@style/Widget.Serafico.PopupWindow</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <style name="Widget.Serafico.PopupWindow" parent="@android:style/Widget.PopupWindow">
