@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -79,6 +80,10 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         options.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int natural=options.getMeasuredHeight();
         open=new Rect(getWidth()/density/2.0,getHeight()/density/2.0,width/density,natural/density,22);
+        FrameLayout.LayoutParams optionsParams=new FrameLayout.LayoutParams(width,natural,Gravity.TOP|Gravity.LEFT);
+        options.setLayoutParams(optionsParams);
+        options.setX(dp(open.cx-open.w/2));
+        options.setY(dp(open.cy-open.h/2));
         Rect target=opening?closed:open;
         if(snap){sx.value=target.cx;sy.value=target.cy;sw.value=target.w;sh.value=target.h;sr.value=target.r;side.value=0;cap.value=0;}
         sx.target=target.cx;sy.target=target.cy;sw.target=target.w;sh.target=target.h;sr.target=target.r;
@@ -102,7 +107,7 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         bounds.set((float)left,(float)top,(float)(left+bw),(float)(top+bh));
         double contentW=open.w,contentH=open.h;
         float contentAlpha=(float)Math.max(0,Math.min(1,(p-.32)/.68));options.setAlpha(contentAlpha);options.setScaleX((float)(.86+.14*p));options.setScaleY((float)(.86+.14*p));
-        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)options.getLayoutParams();lp.width=dp(contentW);lp.height=ViewGroup.LayoutParams.WRAP_CONTENT;lp.leftMargin=dp(sx.value-contentW/2);lp.topMargin=dp(sy.value-contentH/2);options.setLayoutParams(lp);
+        options.setX(dp(sx.value-contentW/2));options.setY(dp(sy.value-contentH/2));
         for(int i=0;i<options.getChildCount();i++){View row=options.getChildAt(i);row.setTranslationY((float)Math.max(0,(1-Math.max(0,Math.min(1,p)))*(5+i*2.2)*density));}
         invalidate();
     }
@@ -118,8 +123,10 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         shape.cubicTo((float)leftApex,(float)(y1-r-sideCtrl),(float)leftApex,(float)(y0+r+sideCtrl),(float)x0,(float)(y0+r));
         shape.cubicTo((float)(x0-sideSlope),(float)(y0+r-c),(float)(x0+r-c-capSlope),(float)y0,(float)(x0+r),(float)y0);shape.close();
     }
-    @Override protected void onDraw(Canvas c){super.onDraw(c);float p=(float)Math.max(0,Math.min(1,sp.value));shadePaint.setColor(Color.BLACK);shadePaint.setAlpha((int)(255*p*.22f));c.save();c.scale(density,density);c.drawRect(0,0,getWidth()/density,getHeight()/density,shadePaint);
-        surfacePaint.setColor(ContextCompat.getColor(activity,R.color.bg_card));surfacePaint.setStyle(Paint.Style.FILL);surfacePaint.setShadowLayer(12,0,6,0x33000000);c.translate(bounds.left,bounds.top);c.drawPath(shape,surfacePaint);surfacePaint.clearShadowLayer();surfacePaint.setStyle(Paint.Style.STROKE);surfacePaint.setStrokeWidth(1);surfacePaint.setColor(ContextCompat.getColor(activity,R.color.stroke_subtle));c.drawPath(shape,surfacePaint);surfacePaint.setStyle(Paint.Style.FILL);c.restore();}
+    @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(density,density);c.translate(bounds.left,bounds.top);
+        surfacePaint.setColor(ContextCompat.getColor(activity,R.color.bg_card));surfacePaint.setStyle(Paint.Style.FILL);c.drawPath(shape,surfacePaint);
+        surfacePaint.setStyle(Paint.Style.STROKE);surfacePaint.setStrokeWidth(1);surfacePaint.setColor(ContextCompat.getColor(activity,R.color.stroke_subtle));c.drawPath(shape,surfacePaint);c.restore();}
+    @Override protected void dispatchDraw(Canvas c){Path clip=new Path(shape);Matrix matrix=new Matrix();matrix.setScale(density,density);clip.transform(matrix);clip.offset(bounds.left*density,bounds.top*density);c.save();c.clipPath(clip);super.dispatchDraw(c);c.restore();}
     @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_UP){float x=e.getX()/density,y=e.getY()/density;if(!bounds.contains(x,y))close();return true;}return true;}
     private void removeSelf(){done=true;Choreographer.getInstance().removeFrameCallback(this);ViewGroup p=(ViewGroup)getParent();if(p!=null)p.removeView(this);}
 }
