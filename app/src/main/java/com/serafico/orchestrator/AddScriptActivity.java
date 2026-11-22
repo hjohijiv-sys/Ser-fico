@@ -30,6 +30,7 @@ public class AddScriptActivity extends AppCompatActivity {
     private TextView selectedFile;
     private Spinner spinnerFormat;
     private Uri selectedUri;
+    private boolean finishing;
 
     private final ActivityResultLauncher<Intent> filePicker =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -92,6 +93,9 @@ public class AddScriptActivity extends AppCompatActivity {
             filePicker.launch(intent);
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
+
+        View content = findViewById(android.R.id.content);
+        content.post(() -> ModalSpringMotion.enter(content));
     }
 
     private class FormatAdapter extends ArrayAdapter<String> {
@@ -105,14 +109,14 @@ public class AddScriptActivity extends AppCompatActivity {
         }
 
         @Override public View getView(int position, View convertView, ViewGroup parent) {
-            return makeRow(position, convertView, parent, R.layout.spinner_format_item, false);
+            return makeRow(position, parent, R.layout.spinner_format_item, false);
         }
 
         @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
-            return makeRow(position, convertView, parent, R.layout.spinner_format_dropdown, true);
+            return makeRow(position, parent, R.layout.spinner_format_dropdown, true);
         }
 
-        private View makeRow(int position, View convertView, ViewGroup parent, int layout, boolean dropdown) {
+        private View makeRow(int position, ViewGroup parent, int layout, boolean dropdown) {
             View row = LayoutInflater.from(AddScriptActivity.this).inflate(layout, parent, false);
             TextView label = row.findViewById(R.id.format_label);
             ImageView icon = row.findViewById(R.id.format_icon);
@@ -125,8 +129,18 @@ public class AddScriptActivity extends AppCompatActivity {
     }
 
     @Override public void finish() {
-        super.finish();
-        overridePendingTransition(0, R.anim.activity_modal_exit);
+        if (finishing) return;
+        finishing = true;
+        View content = findViewById(android.R.id.content);
+        if (content == null || !ModalSpringMotion.isEnabled()) {
+            super.finish();
+            overridePendingTransition(0, 0);
+            return;
+        }
+        ModalSpringMotion.exit(content, () -> {
+            super.finish();
+            overridePendingTransition(0, 0);
+        });
     }
 
     private void save() {
