@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Matrix;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -43,7 +44,7 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
     private final LinearLayout options;
     private final Spring sx=new Spring(335,23.5,1.0,0), sy=new Spring(315,22.5,1.0,0), sw=new Spring(365,20.0,0.94,180), sh=new Spring(295,17.5,1.06,48), sr=new Spring(325,22.5,1.0,24), sp=new Spring(335,25.5,1.0,0), hover=new Spring(450,28,0.8,1), side=new Spring(260,14.5,0.9,0), cap=new Spring(280,15.5,0.9,0);
     private Rect closed=new Rect(0,0,180,48,24), open=new Rect(0,0,296,274,22);
-    private boolean opening=true, scheduled, done;
+    private boolean opening=true, scheduled, done, interactive, touchSequenceInside;
     private long lastFrame;
     private float density;
 
@@ -63,7 +64,8 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         for(int i=0;i<adapter.getCount();i++){
             final int index=i;
             View row=adapter.getDropDownView(i,null,options);
-            row.setOnClickListener(v->{if(done)return;listener.onSelected(index);closeAfterSelection();});
+            row.setEnabled(false);
+            row.setOnClickListener(v->{if(done||!interactive)return;setInteractive(false);listener.onSelected(index);closeAfterSelection();});
             options.addView(row,new LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         addView(options,new FrameLayout.LayoutParams(dp(296),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.TOP|Gravity.LEFT));
@@ -92,13 +94,13 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
     private void start(){opening=true;measureGeometry(true);configureOpen();sw.velocity+=240;sh.velocity+=320;side.target=0;cap.target=0;side.velocity+=195;cap.velocity+=130;sx.target=open.cx;sy.target=open.cy;sw.target=open.w;sh.target=open.h;sr.target=open.r;sp.target=1;schedule();}
     private void configureOpen(){sx.config(330,23.5,1);sy.config(315,22.5,1);sw.config(365,19.5,.92);sh.config(295,17.5,1.06);sr.config(330,22,1);sp.config(330,25,1);side.config(250,14,.92);cap.config(270,15,.92);}
     private void configureClose(){sx.config(370,26.5,.96);sy.config(360,26,.98);sw.config(395,25,.94);sh.config(350,23,1.02);sr.config(360,25,.98);sp.config(390,28,.95);side.config(310,18,.9);cap.config(320,19,.9);}
-    private void closeAfterSelection(){sw.velocity-=120;sh.velocity-=120;side.velocity-=95;postDelayed(this::close,85);}
-    private void close(){if(done||!opening)return;opening=false;configureClose();sw.velocity+=90;sh.velocity+=110;side.target=0;cap.target=0;side.velocity-=120;cap.velocity-=80;sx.target=closed.cx;sy.target=closed.cy;sw.target=closed.w;sh.target=closed.h;sr.target=closed.r;sp.target=0;hover.target=1;schedule();}
+    private void closeAfterSelection(){setInteractive(false);sw.velocity-=120;sh.velocity-=120;side.velocity-=95;postDelayed(this::close,85);}
+    private void close(){if(done||!opening)return;setInteractive(false);opening=false;configureClose();sw.velocity+=90;sh.velocity+=110;side.target=0;cap.target=0;side.velocity-=120;cap.velocity-=80;sx.target=closed.cx;sy.target=closed.cy;sw.target=closed.w;sh.target=closed.h;sr.target=closed.r;sp.target=0;hover.target=1;schedule();}
     private void schedule(){if(!scheduled){scheduled=true;lastFrame=0;Choreographer.getInstance().postFrameCallback(this);}}
     @Override public void doFrame(long frameTimeNanos){if(done)return;if(lastFrame==0)lastFrame=frameTimeNanos;double dt=(frameTimeNanos-lastFrame)/1_000_000_000.0;lastFrame=frameTimeNanos;
         sx.step(dt);sy.step(dt);sw.step(dt);sh.step(dt);sr.step(dt);sp.step(dt);hover.step(dt);side.step(dt);cap.step(dt);render();
         boolean settled=sx.settled(.05)&&sy.settled(.05)&&sw.settled(.05)&&sh.settled(.05)&&sr.settled(.05)&&sp.settled(.001)&&hover.settled(.001)&&side.settled(.02)&&cap.settled(.02);
-        if(!settled){Choreographer.getInstance().postFrameCallback(this);}else{Rect t=opening?open:closed;sx.value=t.cx;sy.value=t.cy;sw.value=t.w;sh.value=t.h;sr.value=t.r;sp.value=opening?1:0;side.value=0;cap.value=0;render();scheduled=false;lastFrame=0;if(!opening)removeSelf();}}
+        if(!settled){Choreographer.getInstance().postFrameCallback(this);}else{Rect t=opening?open:closed;sx.value=t.cx;sy.value=t.cy;sw.value=t.w;sh.value=t.h;sr.value=t.r;sp.value=opening?1:0;side.value=0;cap.value=0;render();scheduled=false;lastFrame=0;if(opening)setInteractive(true);else removeSelf();}}
 
     private void render(){double w=Math.max(40,sw.value),h=Math.max(32,sh.value),r=Math.max(12,sr.value),p=Math.max(0,Math.min(1.15,sp.value));double targetW=opening?open.w:closed.w,targetH=opening?open.h:closed.h;double ow=w-targetW,oh=h-targetH;
         double rawSide=side.value+sw.velocity*.0085+ow*.24-oh*.06;double rawCap=cap.value+sh.velocity*.0065+oh*.16;double maxSide=Math.min(20,w*.085),maxCap=Math.min(14,h*.065);double sb=Math.max(-maxSide*.75,Math.min(maxSide,rawSide)),cb=Math.max(-maxCap*.75,Math.min(maxCap,rawCap));
@@ -153,7 +155,33 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         }
         super.dispatchDraw(c);c.restore();
     }
-    @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_UP){float x=e.getX()/density,y=e.getY()/density;if(!bounds.contains(x,y))close();return true;}return true;}
+    private void setInteractive(boolean enabled){
+        interactive=enabled&&!done&&opening;
+        for(int i=0;i<options.getChildCount();i++)options.getChildAt(i).setEnabled(interactive);
+    }
+    private boolean isInsideAnimatedShape(float xPx,float yPx){
+        Path clip=new Path(shape);Matrix matrix=new Matrix();matrix.setScale(density,density);
+        clip.transform(matrix);clip.offset(bounds.left*density,bounds.top*density);
+        Region clipRegion=new Region(0,0,getWidth(),getHeight());
+        Region shapeRegion=new Region();shapeRegion.setPath(clip,clipRegion);
+        return shapeRegion.contains(Math.round(xPx),Math.round(yPx));
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent e){
+        if(done)return true;
+        int action=e.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            touchSequenceInside=isInsideAnimatedShape(e.getX(),e.getY());
+            if(!touchSequenceInside){if(interactive)close();return true;}
+            if(!interactive)return true;
+            return super.dispatchTouchEvent(e);
+        }
+        if(!touchSequenceInside)return true;
+        if(!interactive)return true;
+        boolean handled=super.dispatchTouchEvent(e);
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)touchSequenceInside=false;
+        return handled;
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){return true;}
     private void removeSelf(){
         done=true;Choreographer.getInstance().removeFrameCallback(this);
         ViewGroup p=(ViewGroup)getParent();if(p!=null)p.removeView(this);
