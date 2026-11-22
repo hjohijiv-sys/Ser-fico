@@ -200,35 +200,42 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsContainer.removeAllViews();
         int configured = 0;
         for (Script script : scripts) {
-            availableScriptsContainer.addView(createTimeoutChip(script, false));
+            availableScriptsContainer.addView(createTimeoutChip(script, false, 0));
             if (script.inactivityTimeoutMinutes > 0) {
-                configuredTimeoutsContainer.addView(createTimeoutChip(script, true));
+                configuredTimeoutsContainer.addView(createTimeoutChip(script, true, configured));
                 configured++;
             }
         }
         configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
     }
 
-    private View createTimeoutChip(Script script, boolean configured) {
+        private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.VERTICAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(dp(12), dp(9), dp(12), dp(9));
-        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        if (configured) {
+            chip.setPadding(dp(16), dp(15), dp(16), dp(14));
+            chip.setBackground(new TimeoutGradientDrawable(gradientIndex));
+        } else {
+            chip.setPadding(dp(12), dp(9), dp(12), dp(9));
+            chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        }
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        chipParams.setMarginEnd(dp(8));
+            configured ? dp(198) : LinearLayout.LayoutParams.WRAP_CONTENT,
+            configured ? dp(92) : LinearLayout.LayoutParams.WRAP_CONTENT);
+        chipParams.setMarginEnd(dp(configured ? 12 : 8));
         chip.setLayoutParams(chipParams);
 
         LinearLayout nameRow = new LinearLayout(this);
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        if (configured) nameRow.setTranslationY(dp(2));
         TextView name = new TextView(this);
         name.setText(script.name);
         name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, configured ? 16f : 12f);
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
@@ -236,25 +243,31 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.addView(name);
         ImageView code = new ImageView(this);
         code.setImageResource(R.drawable.ic_code_small);
-        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
+        if (configured) code.setColorFilter(0xFF61676A);
+        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(
+            dp(configured ? 18 : 12), dp(configured ? 18 : 12));
         codeParams.setMarginStart(dp(7));
         nameRow.addView(code, codeParams);
         chip.addView(nameRow);
 
         if (configured) {
+            View spacer = new View(this);
+            chip.addView(spacer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
             LinearLayout timeRow = new LinearLayout(this);
             timeRow.setOrientation(LinearLayout.HORIZONTAL);
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
-            timeRow.setPadding(0, dp(5), 0, 0);
             TextView time = new TextView(this);
             time.setText(getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
-            time.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            time.setTextColor(0xFFB8BFC1);
+            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
-            LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(12), dp(12));
-            clockParams.setMarginStart(dp(6));
+            clock.setColorFilter(0xFFB8BFC1);
+            LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(14), dp(14));
+            clockParams.setMarginStart(dp(7));
             timeRow.addView(clock, clockParams);
             chip.addView(timeRow);
         }
