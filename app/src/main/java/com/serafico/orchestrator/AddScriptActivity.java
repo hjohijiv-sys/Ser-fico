@@ -69,6 +69,22 @@ public class AddScriptActivity extends AppCompatActivity {
         };
         FormatAdapter formats = new FormatAdapter(formatLabels, formatIcons);
         spinnerFormat.setAdapter(formats);
+        spinnerFormat.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
+            }
+            return true;
+        });
+        spinnerFormat.setOnClickListener(view ->
+            ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection));
+        spinnerFormat.setOnKeyListener((view, keyCode, event) -> {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP &&
+                (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER)) {
+                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
+                return true;
+            }
+            return false;
+        });
 
         String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
         if (editId != null) {
@@ -130,7 +146,6 @@ public class AddScriptActivity extends AppCompatActivity {
             label.setText(labels[position]);
             icon.setImageResource(icons[position]);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
-            if (dropdown) animateDropdownRow(row, position);
             return row;
         }
     }
