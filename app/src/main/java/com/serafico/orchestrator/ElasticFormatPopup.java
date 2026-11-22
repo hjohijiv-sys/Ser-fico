@@ -99,8 +99,21 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
     private void schedule(){if(!scheduled){scheduled=true;lastFrame=0;Choreographer.getInstance().postFrameCallback(this);}}
     @Override public void doFrame(long frameTimeNanos){if(done)return;if(lastFrame==0)lastFrame=frameTimeNanos;double dt=(frameTimeNanos-lastFrame)/1_000_000_000.0;lastFrame=frameTimeNanos;
         sx.step(dt);sy.step(dt);sw.step(dt);sh.step(dt);sr.step(dt);sp.step(dt);hover.step(dt);side.step(dt);cap.step(dt);render();
-        boolean settled=sx.settled(.05)&&sy.settled(.05)&&sw.settled(.05)&&sh.settled(.05)&&sr.settled(.05)&&sp.settled(.001)&&hover.settled(.001)&&side.settled(.02)&&cap.settled(.02);
-        if(!settled){Choreographer.getInstance().postFrameCallback(this);}else{Rect t=opening?open:closed;sx.value=t.cx;sy.value=t.cy;sw.value=t.w;sh.value=t.h;sr.value=t.r;sp.value=opening?1:0;side.value=0;cap.value=0;render();scheduled=false;lastFrame=0;if(opening)setInteractive(true);else removeSelf();}}
+        double p=Math.max(0,Math.min(1.15,sp.value));
+        double modalAlpha=Math.max(0,Math.min(1,(p-.32)/.68));
+        boolean geometryNearTarget=Math.abs(sx.value-(opening?open.cx:closed.cx))<1.0
+                &&Math.abs(sy.value-(opening?open.cy:closed.cy))<1.0
+                &&Math.abs(sw.value-(opening?open.w:closed.w))<1.0
+                &&Math.abs(sh.value-(opening?open.h:closed.h))<1.0
+                &&Math.abs(sr.value-(opening?open.r:closed.r))<1.0;
+        boolean nearlySettled=sx.settled(.8)&&sy.settled(.8)&&sw.settled(.8)&&sh.settled(.8)
+                &&sr.settled(.8)&&sp.settled(.008)&&hover.settled(.01)&&side.settled(.15)&&cap.settled(.15);
+        // Liberar um pouco antes do repouso absoluto: a forma já está visualmente no destino.
+        boolean readyToInteract=opening&&modalAlpha>=.97&&geometryNearTarget;
+        boolean readyToRemove=!opening&&p<=.018&&geometryNearTarget;
+        if(readyToInteract)setInteractive(true);
+        if(!nearlySettled&&!readyToRemove){Choreographer.getInstance().postFrameCallback(this);}
+        else{Rect t=opening?open:closed;sx.value=t.cx;sy.value=t.cy;sw.value=t.w;sh.value=t.h;sr.value=t.r;sp.value=opening?1:0;side.value=0;cap.value=0;render();scheduled=false;lastFrame=0;if(opening)setInteractive(true);else removeSelf();}}
 
     private void render(){double w=Math.max(40,sw.value),h=Math.max(32,sh.value),r=Math.max(12,sr.value),p=Math.max(0,Math.min(1.15,sp.value));double targetW=opening?open.w:closed.w,targetH=opening?open.h:closed.h;double ow=w-targetW,oh=h-targetH;
         double rawSide=side.value+sw.velocity*.0085+ow*.24-oh*.06;double rawCap=cap.value+sh.velocity*.0065+oh*.16;double maxSide=Math.min(20,w*.085),maxCap=Math.min(14,h*.065);double sb=Math.max(-maxSide*.75,Math.min(maxSide,rawSide)),cb=Math.max(-maxCap*.75,Math.min(maxCap,rawCap));
