@@ -200,9 +200,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsContainer.removeAllViews();
         int configured = 0;
         for (Script script : scripts) {
-            availableScriptsContainer.addView(createTimeoutChip(script, false, 0));
+            availableScriptsContainer.addView(createTimeoutChip(script, false));
             if (script.inactivityTimeoutMinutes > 0) {
-                configuredTimeoutsContainer.addView(createTimeoutChip(script, true, configured));
+                configuredTimeoutsContainer.addView(createTimeoutChip(script, true));
                 configured++;
             }
         }
