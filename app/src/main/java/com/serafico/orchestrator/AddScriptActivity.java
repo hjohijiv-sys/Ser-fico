@@ -75,8 +75,6 @@ public class AddScriptActivity extends AppCompatActivity {
             }
             return true;
         });
-        spinnerFormat.setOnClickListener(view ->
-            ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection));
         spinnerFormat.setOnKeyListener((view, keyCode, event) -> {
             if (event.getAction() == android.view.KeyEvent.ACTION_UP &&
                 (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER)) {
