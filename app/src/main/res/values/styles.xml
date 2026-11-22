@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Serafico.AddScript" parent="Theme.Serafico">
+        <item name="android:popupWindowStyle">@style/Widget.Serafico.PopupWindow</item>
+    </style>
+
+    <style name="Widget.Serafico.PopupWindow" parent="@android:style/Widget.PopupWindow">
+        <item name="android:popupAnimationStyle">@style/Animation.Serafico.FormatPopup</item>
+    </style>
+
+    <style name="Animation.Serafico.FormatPopup">
+        <item name="android:windowEnterAnimation">@anim/format_popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/format_popup_exit</item>
+    </style>
+</resources>
