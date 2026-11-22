@@ -98,13 +98,6 @@ public final class TimeoutGradientDrawable extends Drawable {
         paint.setColor(Color.rgb(60, 66, 68));
         canvas.drawRoundRect(rect, radius, radius, paint);
 
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(1f));
-        paint.setColor(0x24FFFFFF);
-        rect.inset(dp(0.7f), dp(0.7f));
-        canvas.drawLine(left + radius, top + dp(0.7f),
-            b.right - radius, top + dp(0.7f), paint);
-
         canvas.restoreToCount(save);
         rect.set(left, top, b.right, b.bottom);
     }
