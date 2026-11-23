@@ -124,8 +124,11 @@ public final class ElasticModalFrameLayout extends FrameLayout
         // The animated landing blocks temporarily exceed the panel bounds.
         // Keep their visuals and touch targets unclipped during the 3D settle.
         panel.setClipToOutline(false);
-        panel.setClipChildren(false);
-        panel.setClipToPadding(false);
+        if (panel instanceof ViewGroup) {
+            ViewGroup panelGroup = (ViewGroup) panel;
+            panelGroup.setClipChildren(false);
+            panelGroup.setClipToPadding(false);
+        }
         panel.setElevation(dp(24.0));
         panel.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View view, Outline outline) {
