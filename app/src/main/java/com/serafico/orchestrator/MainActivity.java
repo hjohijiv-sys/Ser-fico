@@ -1,6 +1,13 @@
 package com.serafico.orchestrator;
 
 import android.content.Intent;
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageManager;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.appcompat.app.AlertDialog;
 import android.widget.Toast;
 import android.os.Bundle;
@@ -57,6 +64,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private boolean spatialNavigationPending;
     private boolean useSpatialMiniCardEntrance = true;
     private boolean returnEntrancePending;
+    private static final String DEAD_NOTIFICATION_CHANNEL = "script_dead";
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 7401;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -84,6 +93,62 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             adapter.notifyItemInserted(0);
             refreshUi();
         });
+
+    @Override public void onScriptBecameDead(Script script) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        NotificationManager manager =
+            (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                DEAD_NOTIFICATION_CHANNEL,
+                getString(R.string.dead_notification_channel),
+                NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription(getString(R.string.dead_notification_channel_description));
+            manager.createNotificationChannel(channel);
+        }
+
+        int duration = script.inactivityTimeoutMinutes;
+        String elapsed = getResources().getQuantityString(
+            R.plurals.timeout_duration, duration, duration);
+        String message = getString(R.string.dead_notification_message, script.name, elapsed);
+        Intent openApp = new Intent(this, MainActivity.class);
+        openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int notificationId = (script.id + "_dead").hashCode() & 0x7fffffff;
+        PendingIntent contentIntent = PendingIntent.getActivity(
+            this, notificationId, openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(
+                this, DEAD_NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.dead_notification_title))
+            .setContentText(message)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+        try {
+            NotificationManagerCompat.from(this).notify(notificationId, notification.build());
+        } catch (SecurityException ignored) {
+            // Android 13+ may revoke notification permission while the app is running.
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                NOTIFICATION_PERMISSION_REQUEST);
+        }
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -830,6 +895,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 }
                 script.inactivityTimeoutMinutes = value;
                 repository.saveAll(scripts);
+                requestNotificationPermissionIfNeeded();
                 adapter.notifyDataSetChanged();
                 renderTimeoutSection();
                 Toast.makeText(this, R.string.timeout_saved, Toast.LENGTH_SHORT).show();
