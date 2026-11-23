@@ -24,12 +24,15 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 import java.util.Objects;
+import java.util.HashSet;
+import java.util.Set;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
     public interface Listener { void onRemove(Script script, int position); void onEdit(Script script); void onClean(Script script); }
     private final List<Script> scripts;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Set<String> expandedLogPanels = new HashSet<>();
 
     public ScriptAdapter(List<Script> scripts, Listener listener) { this.scripts = scripts; this.listener = listener; }
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
@@ -48,9 +51,10 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textFormat, textLog, textState;
         final EqualizerBarsView stateAnimation;
-        final View buttonRemove, buttonEdit, buttonClean;
+        final View buttonRemove, buttonEdit, buttonClean, logPanelToggle, logPanelContent;
         final EditText inputSearch;
         final ScrollView scrollLog;
+        final android.widget.ImageView logPanelExpandIcon;
         private TextWatcher searchWatcher;
         private String lastRawContent;
         private boolean hasRenderedContent;
@@ -80,6 +84,9 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             buttonClean = item.findViewById(R.id.button_clean);
             inputSearch = item.findViewById(R.id.input_search);
             scrollLog = item.findViewById(R.id.scroll_log);
+            logPanelToggle = item.findViewById(R.id.log_panel_toggle);
+            logPanelContent = item.findViewById(R.id.log_panel_content);
+            logPanelExpandIcon = item.findViewById(R.id.icon_log_panel_expand);
             scrollLog.setOnTouchListener((view, event) -> {
                 ViewParentRequest.disallow(view, event);
                 return false;
@@ -90,6 +97,20 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             handler.removeCallbacks(refresh);
             resetRenderedContent();
             textName.setText(log.name);
+            boolean logPanelExpanded = expandedLogPanels.contains(log.id);
+            logPanelContent.setVisibility(logPanelExpanded ? View.VISIBLE : View.GONE);
+            logPanelExpandIcon.setImageResource(logPanelExpanded
+                ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down);
+            logPanelToggle.setOnClickListener(v -> {
+                boolean expanded = expandedLogPanels.contains(log.id);
+                if (expanded) expandedLogPanels.remove(log.id);
+                else expandedLogPanels.add(log.id);
+                logPanelContent.setVisibility(expanded ? View.GONE : View.VISIBLE);
+                logPanelExpandIcon.setImageResource(expanded
+                    ? R.drawable.ic_chevron_down : R.drawable.ic_chevron_up);
+                logPanelExpandIcon.setContentDescription(itemView.getContext().getString(
+                    expanded ? R.string.expand_log_panel : R.string.collapse_log_panel));
+            });
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
             textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
             if (searchWatcher != null) inputSearch.removeTextChangedListener(searchWatcher);
