@@ -80,6 +80,7 @@ public final class ElasticModalFrameLayout extends FrameLayout
 
         LandingNode(View view, int index) {
             this.view = view;
+            this.view.setOutlineProvider(ViewOutlineProvider.BOUNDS);
             startScale = 1.24 + index * 0.01;
             double stiffness = 215.0 - index * 4.0;
             double damping = 2.0 * Math.sqrt(stiffness * 1.0) * 0.95;
