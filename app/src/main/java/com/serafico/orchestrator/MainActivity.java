@@ -97,7 +97,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             refreshUi();
         });
 
-    private void postScriptDeadNotification(Script script) {
+    private void postScriptStateNotification(Script script, boolean alive) {
         if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -116,10 +116,18 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             manager.createNotificationChannel(channel);
         }
 
-        int duration = script.inactivityTimeoutMinutes;
-        String elapsed = getResources().getQuantityString(
-            R.plurals.timeout_duration, duration, duration);
-        String message = getString(R.string.dead_notification_message, script.name, elapsed);
+        String title;
+        String message;
+        if (alive) {
+            title = getString(R.string.recovered_notification_title);
+            message = getString(R.string.recovered_notification_message, script.name);
+        } else {
+            int duration = script.inactivityTimeoutMinutes;
+            String elapsed = getResources().getQuantityString(
+                R.plurals.timeout_duration, duration, duration);
+            title = getString(R.string.dead_notification_title);
+            message = getString(R.string.dead_notification_message, script.name, elapsed);
+        }
         Intent openApp = new Intent(this, MainActivity.class);
         openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int notificationId = (script.id.hashCode() * 31
@@ -131,7 +139,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         NotificationCompat.Builder notification = new NotificationCompat.Builder(
                 this, DEAD_NOTIFICATION_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.dead_notification_title))
+            .setContentTitle(title)
             .setContentText(message)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(contentIntent)
@@ -179,7 +187,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
-        deathMonitor = new ScriptDeathMonitor(this, this::postScriptDeadNotification);
+        deathMonitor = new ScriptDeathMonitor(this, this::postScriptStateNotification);
         deathMonitor.start(scripts);
 
         spatialAnimator = new SpatialDominoAnimator(this, collectSpatialTargets());
