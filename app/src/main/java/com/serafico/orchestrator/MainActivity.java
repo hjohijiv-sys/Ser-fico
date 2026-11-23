@@ -122,7 +122,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         String message = getString(R.string.dead_notification_message, script.name, elapsed);
         Intent openApp = new Intent(this, MainActivity.class);
         openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        int notificationId = (script.id + "_dead").hashCode() & 0x7fffffff;
+        int notificationId = (script.id.hashCode() * 31
+            + (int) (System.currentTimeMillis() & 0x7fffffff)) & 0x7fffffff;
         PendingIntent contentIntent = PendingIntent.getActivity(
             this, notificationId, openApp,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -902,8 +903,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 }
                 script.inactivityTimeoutMinutes = value;
                 repository.saveAll(scripts);
-                if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                 requestNotificationPermissionIfNeeded();
+                if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                 adapter.notifyDataSetChanged();
                 renderTimeoutSection();
                 Toast.makeText(this, R.string.timeout_saved, Toast.LENGTH_SHORT).show();
