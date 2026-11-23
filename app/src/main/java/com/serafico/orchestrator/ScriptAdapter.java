@@ -23,16 +23,19 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Objects;
 import java.util.HashSet;
 import java.util.Set;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
-    public interface Listener { void onRemove(Script script, int position); void onEdit(Script script); void onClean(Script script); }
+    public interface Listener { void onRemove(Script script, int position); void onEdit(Script script); void onClean(Script script); void onScriptBecameDead(Script script); }
     private final List<Script> scripts;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Set<String> expandedLogPanels = new HashSet<>();
+    private final Map<String, Boolean> knownAliveStates = new HashMap<>();
 
     public ScriptAdapter(List<Script> scripts, Listener listener) { this.scripts = scripts; this.listener = listener; }
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
@@ -231,6 +234,14 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         private void updateExecutionState(Script log, long now) {
             boolean configured = log.inactivityTimeoutMinutes > 0;
             boolean alive = configured && now - lastActivityAt < log.inactivityTimeoutMinutes * 60_000L;
+            if (configured) {
+                Boolean wasAlive = knownAliveStates.put(log.id, alive);
+                if (Boolean.TRUE.equals(wasAlive) && !alive) {
+                    listener.onScriptBecameDead(log);
+                }
+            } else {
+                knownAliveStates.remove(log.id);
+            }
             String value = !configured
                 ? itemView.getContext().getString(R.string.state_not_configured_value)
                 : itemView.getContext().getString(alive
