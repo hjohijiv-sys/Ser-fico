@@ -4,6 +4,12 @@ import android.content.Intent;
 import androidx.appcompat.app.AlertDialog;
 import android.widget.Toast;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Choreographer;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Button;
@@ -23,6 +29,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.lang.ref.WeakReference;
 
 public class MainActivity extends AppCompatActivity implements ScriptAdapter.Listener {
@@ -35,6 +46,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private View timeoutSection, configuredTimeoutsSection;
     private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
     private RecyclerView recyclerScripts;
+    private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -253,18 +265,91 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     private void renderTimeoutSection() {
-        timeoutSection.setVisibility(scripts.isEmpty() ? View.GONE : View.VISIBLE);
-        availableScriptsContainer.removeAllViews();
-        configuredTimeoutsContainer.removeAllViews();
+        reconcileMiniCards(availableScriptsContainer, false);
+        reconcileMiniCards(configuredTimeoutsContainer, true);
+        updateMiniCardSectionVisibility();
+    }
+
+    private void reconcileMiniCards(LinearLayout container, boolean configured) {
+        Set<String> desiredIds = new HashSet<>();
+        int desiredPosition = 0;
+        int entryIndex = 0;
+        int gradientIndex = 0;
+
+        for (Script script : scripts) {
+            if (configured && script.inactivityTimeoutMinutes <= 0) continue;
+            desiredIds.add(script.id);
+
+            View chip = findMiniCard(container, script.id);
+            if (chip == null) {
+                chip = createTimeoutChip(script, configured, gradientIndex);
+                chip.setTag(script.id);
+                container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
+
+                MiniCardSpring spring = new MiniCardSpring(chip, dp(14), dp(8), !configured);
+                miniCardSprings.put(chip, spring);
+                spring.setProgress(0f);
+                spring.animateTo(1f, entryIndex * 55L, null);
+                entryIndex++;
+            } else {
+                bindTimeoutChip(chip, script, configured, gradientIndex);
+                MiniCardSpring spring = miniCardSprings.get(chip);
+                if (spring != null && !spring.isHeadingTo(1f)) {
+                    chip.setEnabled(true);
+                    chip.setClickable(true);
+                    spring.animateTo(1f, entryIndex * 55L, null);
+                    entryIndex++;
+                }
+                int currentPosition = container.indexOfChild(chip);
+                if (currentPosition != desiredPosition) {
+                    container.removeView(chip);
+                    container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
+                }
+            }
+            desiredPosition++;
+            if (configured) gradientIndex++;
+        }
+
+        int exitIndex = 0;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            Object tag = child.getTag();
+            String id = tag instanceof String ? (String) tag : null;
+            if (id != null && desiredIds.contains(id)) continue;
+
+            MiniCardSpring spring = miniCardSprings.get(child);
+            if (spring == null || spring.isHeadingTo(0f)) continue;
+            child.setEnabled(false);
+            child.setClickable(false);
+            final View exiting = child;
+            spring.animateTo(0f, exitIndex * 45L, () -> {
+                if (exiting.getParent() == container) container.removeView(exiting);
+                miniCardSprings.remove(exiting);
+                updateMiniCardSectionVisibility();
+            });
+            exitIndex++;
+        }
+    }
+
+    private View findMiniCard(LinearLayout container, String scriptId) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (scriptId.equals(child.getTag())) return child;
+        }
+        return null;
+    }
+
+    private void updateMiniCardSectionVisibility() {
         int configured = 0;
         for (Script script : scripts) {
-            availableScriptsContainer.addView(createTimeoutChip(script, false, 0));
-            if (script.inactivityTimeoutMinutes > 0) {
-                configuredTimeoutsContainer.addView(createTimeoutChip(script, true, configured));
-                configured++;
-            }
+            if (script.inactivityTimeoutMinutes > 0) configured++;
         }
-        configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
+        timeoutSection.setVisibility(
+            scripts.isEmpty() && availableScriptsContainer.getChildCount() == 0
+                ? View.GONE : View.VISIBLE);
+        configuredTimeoutsSection.setVisibility(
+            configured == 0 && configuredTimeoutsContainer.getChildCount() == 0
+                ? View.GONE : View.VISIBLE);
     }
 
     private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
@@ -286,7 +371,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
-        name.setText(script.name);
         name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -307,7 +391,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
             timeRow.setPadding(0, dp(5), 0, 0);
             TextView time = new TextView(this);
-            time.setText(getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
             time.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             timeRow.addView(time);
@@ -318,8 +401,149 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             timeRow.addView(clock, clockParams);
             chip.addView(timeRow);
         }
-        chip.setOnClickListener(v -> showTimeoutDialog(script));
+        bindTimeoutChip(chip, script, configured, gradientIndex);
         return chip;
+    }
+
+    private void bindTimeoutChip(View chip, Script script, boolean configured, int gradientIndex) {
+        chip.setBackground(configured
+            ? new TimeoutGradientDrawable(gradientIndex)
+            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+        LinearLayout card = (LinearLayout) chip;
+        LinearLayout nameRow = (LinearLayout) card.getChildAt(0);
+        ((TextView) nameRow.getChildAt(0)).setText(script.name);
+        if (configured && card.getChildCount() > 1) {
+            LinearLayout timeRow = (LinearLayout) card.getChildAt(1);
+            ((TextView) timeRow.getChildAt(0)).setText(
+                getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
+        }
+        chip.setOnClickListener(v -> showTimeoutDialog(script));
+    }
+
+    /**
+     * Direct port of the reference HTML spring: semi-implicit Euler,
+     * dt capped at 32 ms, mass 1, identical spring constants and thresholds.
+     */
+    private static final class MiniCardSpring implements Choreographer.FrameCallback {
+        private final View view;
+        private final float translateDistance;
+        private final float blurRadius;
+        private final float exitStiffness;
+        private final float exitDamping;
+        private final float enterStiffness;
+        private final float enterDamping;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private float value = 1f;
+        private float velocity = 0f;
+        private float target = 1f;
+        private float scheduledTarget = 1f;
+        private long lastFrameNanos;
+        private boolean running;
+        private Runnable delayedTarget;
+        private Runnable onSettled;
+
+        MiniCardSpring(View view, float translateDistance, float blurRadius,
+                       boolean availableScriptsCard) {
+            this.view = view;
+            this.translateDistance = translateDistance;
+            this.blurRadius = blurRadius;
+            exitStiffness = availableScriptsCard ? 260f : 240f;
+            exitDamping = availableScriptsCard ? 26f : 24f;
+            enterStiffness = availableScriptsCard ? 300f : 280f;
+            enterDamping = availableScriptsCard ? 19f : 18f;
+        }
+
+        void setProgress(float progress) {
+            value = progress;
+            velocity = 0f;
+            applyVisuals();
+        }
+
+        boolean isHeadingTo(float candidate) {
+            return scheduledTarget == candidate;
+        }
+
+        void animateTo(float nextTarget, long delayMillis, Runnable settled) {
+            if (delayedTarget != null) {
+                handler.removeCallbacks(delayedTarget);
+                delayedTarget = null;
+            }
+            scheduledTarget = nextTarget;
+            onSettled = settled;
+            Runnable begin = () -> {
+                delayedTarget = null;
+                target = nextTarget;
+                if (!running) {
+                    running = true;
+                    lastFrameNanos = 0L;
+                    Choreographer.getInstance().postFrameCallback(this);
+                }
+            };
+            if (delayMillis > 0L) {
+                delayedTarget = begin;
+                handler.postDelayed(begin, delayMillis);
+            } else {
+                begin.run();
+            }
+        }
+
+        @Override public void doFrame(long frameTimeNanos) {
+            if (!running) return;
+            float dt = lastFrameNanos == 0L ? 0f
+                : Math.min((frameTimeNanos - lastFrameNanos) / 1_000_000_000f, 0.032f);
+            lastFrameNanos = frameTimeNanos;
+
+            boolean entering = target > 0.5f;
+            float stiffness = entering ? enterStiffness : exitStiffness;
+            float damping = entering ? enterDamping : exitDamping;
+            float force = -stiffness * (value - target) - damping * velocity;
+            float acceleration = force; // mass = 1.0
+            velocity += acceleration * dt;
+            value += velocity * dt;
+            applyVisuals();
+
+            boolean settled = Math.abs(value - target) < 0.001f
+                && Math.abs(velocity) < 0.005f;
+            if (!settled) {
+                Choreographer.getInstance().postFrameCallback(this);
+                return;
+            }
+
+            value = target;
+            velocity = 0f;
+            running = false;
+            lastFrameNanos = 0L;
+            applyVisuals();
+            if (target == 1f) {
+                view.setScaleX(1f);
+                view.setScaleY(1f);
+                view.setTranslationY(0f);
+                view.setAlpha(1f);
+                if (Build.VERSION.SDK_INT >= 31) view.setRenderEffect(null);
+            }
+            Runnable callback = onSettled;
+            onSettled = null;
+            if (callback != null) callback.run();
+        }
+
+        private void applyVisuals() {
+            float progress = Math.max(0f, value);
+            float bounded = Math.min(1f, Math.max(0f, progress));
+            float scale = 0.82f + progress * 0.18f;
+            float translateY = (1f - bounded) * translateDistance;
+            float alpha = bounded;
+            float blur = (1f - bounded) * blurRadius;
+
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+            view.setTranslationY(translateY);
+            view.setAlpha(alpha);
+            if (Build.VERSION.SDK_INT >= 31) {
+                view.setRenderEffect(blur > 0.1f
+                    ? RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)
+                    : null);
+            }
+        }
     }
 
     private void showTimeoutDialog(Script script) {
