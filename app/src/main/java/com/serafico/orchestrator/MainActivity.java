@@ -23,8 +23,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
+import java.lang.ref.WeakReference;
 
 public class MainActivity extends AppCompatActivity implements ScriptAdapter.Listener {
+    private static WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
     private ScriptRepository repository;
     private final List<Script> scripts = new ArrayList<>();
     private ScriptAdapter adapter;
@@ -64,6 +66,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        activeInstance = new WeakReference<>(this);
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
         layoutEmpty = findViewById(R.id.layout_empty);
@@ -86,6 +89,37 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
+    }
+
+    static void setUnderlyingSheetProgress(float progress) {
+        MainActivity activity = activeInstance.get();
+        if (activity == null) return;
+        float p = Math.max(0f, Math.min(1f, progress));
+        View screen = activity.findViewById(android.R.id.content);
+        if (screen != null && screen.getWidth() > 0) {
+            screen.setPivotX(screen.getWidth() * 0.5f);
+            screen.setPivotY(0f);
+            float bgScale = 1f - p * 0.032f;
+            screen.setScaleX(bgScale);
+            screen.setScaleY(bgScale);
+            screen.setAlpha(1f - p * 0.34f);
+        }
+        View fab = activity.findViewById(R.id.fab_add);
+        if (fab != null) {
+            float fabScale = 1f - p * 0.14f;
+            fab.setScaleX(fabScale);
+            fab.setScaleY(fabScale);
+            fab.setRotation(p * 45f);
+            fab.setAlpha(Math.max(0f, 1f - p * 1.4f));
+        }
+    }
+
+    @Override protected void onDestroy() {
+        if (activeInstance.get() == this) {
+            setUnderlyingSheetProgress(0f);
+            activeInstance.clear();
+        }
+        super.onDestroy();
     }
 
     @Override public void onRemove(Script script, int position) {
