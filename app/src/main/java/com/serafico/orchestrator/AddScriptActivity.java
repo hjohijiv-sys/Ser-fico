@@ -144,12 +144,12 @@ public class AddScriptActivity extends AppCompatActivity {
             ImageView check = row.findViewById(R.id.format_check);
             View option = row.findViewById(R.id.format_option_container);
             View divider = row.findViewById(R.id.format_divider);
-            boolean selected = position == spinnerFormat.getSelectedItemPosition();
+            boolean selected = dropdown && position == spinnerFormat.getSelectedItemPosition();
             label.setText(labels[position]);
             label.setTextColor(androidx.core.content.ContextCompat.getColor(
                 AddScriptActivity.this, selected ? R.color.accent_orange : R.color.text_primary));
             icon.setImageResource(icons[position]);
-            option.setActivated(selected);
+            option.setActivated(false);
             check.setVisibility(selected ? View.VISIBLE : View.GONE);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
             return row;
