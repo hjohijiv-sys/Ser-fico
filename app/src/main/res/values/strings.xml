@@ -51,6 +51,8 @@
     <string name="save_changes">Save Changes</string>
     <string name="edit_write_permission_hint">For older entries, reselect the same file here to grant permission to clear its contents.</string>
     <string name="remove">Remove</string>
+    <string name="remove_log_title">Remove log?</string>
+    <string name="remove_log_message">Are you sure you want to remove “%1$s” from the app? The original log file will not be deleted.</string>
     <string name="error_log_file">Please choose a .log file.</string>
     <string name="error_name_required">Enter a name for this log.</string>
     <string name="error_file_required">Attach a .log file first.</string>
