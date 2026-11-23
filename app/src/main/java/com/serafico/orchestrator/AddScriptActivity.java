@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -176,6 +177,10 @@ public class AddScriptActivity extends AppCompatActivity {
     @Override public void finish() {
         if (finishing) return;
         finishing = true;
+        // Let touches reach MainActivity while the sheet is visually closing.
+        if (getWindow() != null) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        }
         ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
         if (modalRoot == null || !ElasticModalFrameLayout.isMotionEnabled()) {
             super.finish();
