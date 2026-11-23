@@ -17,7 +17,7 @@ import java.util.Set;
  */
 final class ScriptDeathMonitor {
     interface Listener {
-        void onScriptBecameDead(Script script);
+        void onScriptStateChanged(Script script, boolean alive);
     }
 
     private static final long POLL_INTERVAL_MS = 2000L;
@@ -123,8 +123,8 @@ final class ScriptDeathMonitor {
 
             boolean alive = now - state.lastActivityAt <
                 script.inactivityTimeoutMinutes * 60_000L;
-            if (Boolean.TRUE.equals(state.alive) && !alive) {
-                listener.onScriptBecameDead(script);
+            if (state.alive != null && state.alive.booleanValue() != alive) {
+                listener.onScriptStateChanged(script, alive);
             }
             state.alive = alive;
         }
