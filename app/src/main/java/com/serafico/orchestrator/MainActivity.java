@@ -150,6 +150,20 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         }, 120L);
     }
 
+    @Override public void onBackPressed() {
+        if (spatialNavigationPending) return;
+        if (spatialAnimator == null) {
+            super.onBackPressed();
+            return;
+        }
+        spatialNavigationPending = true;
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.playExit(() -> {
+            super.onBackPressed();
+            overridePendingTransition(0, 0);
+        });
+    }
+
     private List<List<View>> collectSpatialTargets() {
         List<List<View>> groups = new ArrayList<>(9);
         addSpatialGroup(groups, findViewById(R.id.spatial_header));
