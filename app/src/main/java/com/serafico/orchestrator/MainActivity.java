@@ -11,6 +11,8 @@ import android.view.Choreographer;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 import android.widget.Button;
@@ -204,7 +206,27 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         groups.add(actionRows);
         groups.add(logPanelBars);
         addSpatialGroup(groups, findViewById(R.id.fab_add));
+
+        // Transformed cards intentionally grow beyond their original bounds.
+        // Remove clipping at every ancestor that could crop their 3D projection.
+        for (List<View> group : groups) {
+            for (View target : group) disableSpatialClipping(target);
+        }
         return groups;
+    }
+
+    private void disableSpatialClipping(View target) {
+        View current = target;
+        while (current != null) {
+            if (current instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) current;
+                group.setClipChildren(false);
+                group.setClipToPadding(false);
+                group.setClipToOutline(false);
+            }
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
     }
 
     private void addSpatialGroup(List<List<View>> groups, View view) {
