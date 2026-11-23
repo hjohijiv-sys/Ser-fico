@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private boolean initialSpatialLayoutHandled;
     private boolean spatialNavigationPending;
     private boolean useSpatialMiniCardEntrance = true;
+    private boolean returnEntrancePending;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -136,6 +137,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             return;
         }
         spatialNavigationPending = false;
+        if (returnEntrancePending) {
+            returnEntrancePending = false;
+            return;
+        }
         if (spatialAnimator == null || isFinishing()) return;
 
         useSpatialMiniCardEntrance = true;
@@ -217,11 +222,22 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             return;
         }
         spatialAnimator.setTargets(collectSpatialTargets());
-        spatialAnimator.playExit(() -> {
-            if (isFinishing()) return;
-            addLogLauncher.launch(intent);
-            overridePendingTransition(0, 0);
-        });
+        spatialAnimator.playExit(null);
+        // AddScriptActivity is translucent: start it over the still-running
+        // home-screen exit so its sheet can rise while the background leaves.
+        addLogLauncher.launch(intent);
+        overridePendingTransition(0, 0);
+    }
+
+    static void beginReturnTransition() {
+        MainActivity activity = activeInstance.get();
+        if (activity == null || activity.isFinishing() || activity.spatialAnimator == null) return;
+        activity.returnEntrancePending = true;
+        activity.spatialNavigationPending = false;
+        activity.spatialAnimator.setTargets(activity.collectSpatialTargets());
+        activity.spatialAnimator.prepareInitialState();
+        activity.useSpatialMiniCardEntrance = false;
+        activity.spatialAnimator.playEntrance(null);
     }
 
     static void setUnderlyingSheetProgress(float progress) {
@@ -238,7 +254,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             screen.setAlpha(1f - p * 0.34f);
         }
         View fab = activity.findViewById(R.id.fab_add);
-        if (fab != null) {
+        if (fab != null && (activity.spatialAnimator == null || !activity.spatialAnimator.isRunning())) {
             float fabScale = 1f - p * 0.14f;
             fab.setScaleX(fabScale);
             fab.setScaleY(fabScale);
