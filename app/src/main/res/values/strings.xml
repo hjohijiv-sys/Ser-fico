@@ -35,6 +35,8 @@
     <string name="state_in_execution">State: In execution</string>
     <string name="state_dead">State: Dead</string>
     <string name="dead_notification_title">Script considered dead</string>
+    <string name="recovered_notification_title">Script active again</string>
+    <string name="recovered_notification_message">The script %1$s is displaying new logs again and is back in execution.</string>
     <string name="dead_notification_channel">Script status</string>
     <string name="dead_notification_channel_description">Notifications when a script stops producing new logs.</string>
     <string name="dead_notification_message">The script %1$s has not displayed new logs for %2$s, so it was considered dead. Please check.</string>
