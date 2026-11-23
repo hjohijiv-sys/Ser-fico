@@ -624,11 +624,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save_timeout, null)
             .create();
+        // Apply the rounded surface before show() to prevent a square first frame.
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+        }
         dialog.setOnShowListener(ignored -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(
-                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
-            }
             for (Button button : new Button[]{
                     dialog.getButton(AlertDialog.BUTTON_NEGATIVE),
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE)}) {
