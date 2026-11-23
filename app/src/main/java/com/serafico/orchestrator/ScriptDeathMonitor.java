@@ -1,7 +1,6 @@
 package com.serafico.orchestrator;
 
 import android.content.Context;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 
