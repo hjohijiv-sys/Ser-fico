@@ -11,6 +11,7 @@ import android.view.Choreographer;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -47,6 +48,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
     private RecyclerView recyclerScripts;
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private SpatialDominoAnimator spatialAnimator;
+    private boolean firstResume = true;
+    private boolean initialSpatialLayoutHandled;
+    private boolean spatialNavigationPending;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -95,12 +101,100 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         findViewById(R.id.fab_add).setOnClickListener(v -> {
             Intent intent = new Intent(this, AddScriptActivity.class);
             putMotionOrigin(intent, v);
-            addLogLauncher.launch(intent);
-            overridePendingTransition(0, 0);
+            launchAddScriptAfterExit(intent);
         });
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
+
+        spatialAnimator = new SpatialDominoAnimator(this, collectSpatialTargets());
+        View content = findViewById(android.R.id.content);
+        content.getViewTreeObserver().addOnGlobalLayoutListener(
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    ViewTreeObserver observer = content.getViewTreeObserver();
+                    if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
+                    if (initialSpatialLayoutHandled || isFinishing()) return;
+                    initialSpatialLayoutHandled = true;
+                    spatialAnimator.setTargets(collectSpatialTargets());
+                    spatialAnimator.prepareInitialState();
+                    uiHandler.postDelayed(() -> {
+                        if (!isFinishing() && spatialAnimator != null) {
+                            spatialAnimator.playEntrance(null);
+                        }
+                    }, 120L);
+                }
+            });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (firstResume) {
+            firstResume = false;
+            return;
+        }
+        spatialNavigationPending = false;
+        if (spatialAnimator == null || isFinishing()) return;
+
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.prepareInitialState();
+        uiHandler.postDelayed(() -> {
+            if (isFinishing() || spatialAnimator == null) return;
+            spatialAnimator.setTargets(collectSpatialTargets());
+            spatialAnimator.prepareInitialState();
+            spatialAnimator.playEntrance(null);
+        }, 120L);
+    }
+
+    private List<List<View>> collectSpatialTargets() {
+        List<List<View>> groups = new ArrayList<>(9);
+        addSpatialGroup(groups, findViewById(R.id.spatial_header));
+        addSpatialGroup(groups, findViewById(R.id.button_clean_all));
+        addSpatialGroup(groups, findViewById(R.id.timeout_section));
+        addSpatialGroup(groups, findViewById(R.id.container_available_scripts));
+        addSpatialGroup(groups, findViewById(R.id.container_configured_timeouts));
+
+        List<View> scriptCards = new ArrayList<>();
+        List<View> actionRows = new ArrayList<>();
+        List<View> logPanelBars = new ArrayList<>();
+        if (recyclerScripts != null) {
+            for (int i = 0; i < recyclerScripts.getChildCount(); i++) {
+                View item = recyclerScripts.getChildAt(i);
+                View card = item.findViewById(R.id.script_card_root);
+                View actions = item.findViewById(R.id.script_actions_row);
+                View panel = item.findViewById(R.id.log_panel_toggle);
+                if (card != null) scriptCards.add(card);
+                if (actions != null) actionRows.add(actions);
+                if (panel != null) logPanelBars.add(panel);
+            }
+        }
+        groups.add(scriptCards);
+        groups.add(actionRows);
+        groups.add(logPanelBars);
+        addSpatialGroup(groups, findViewById(R.id.fab_add));
+        return groups;
+    }
+
+    private void addSpatialGroup(List<List<View>> groups, View view) {
+        List<View> group = new ArrayList<>(1);
+        if (view != null) group.add(view);
+        groups.add(group);
+    }
+
+    private void launchAddScriptAfterExit(Intent intent) {
+        if (spatialNavigationPending) return;
+        spatialNavigationPending = true;
+        if (spatialAnimator == null) {
+            addLogLauncher.launch(intent);
+            overridePendingTransition(0, 0);
+            return;
+        }
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.playExit(() -> {
+            if (isFinishing()) return;
+            addLogLauncher.launch(intent);
+            overridePendingTransition(0, 0);
+        });
     }
 
     static void setUnderlyingSheetProgress(float progress) {
@@ -127,6 +221,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     @Override protected void onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null);
+        if (spatialAnimator != null) spatialAnimator.cancel();
         if (activeInstance.get() == this) {
             setUnderlyingSheetProgress(0f);
             activeInstance.clear();
@@ -169,8 +265,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             ? recyclerScripts.findViewHolderForAdapterPosition(position) : null;
         View anchor = holder != null ? holder.itemView : findViewById(R.id.fab_add);
         putMotionOrigin(intent, anchor);
-        addLogLauncher.launch(intent);
-        overridePendingTransition(0, 0);
+        launchAddScriptAfterExit(intent);
     }
 
     private void putMotionOrigin(Intent intent, View anchor) {
