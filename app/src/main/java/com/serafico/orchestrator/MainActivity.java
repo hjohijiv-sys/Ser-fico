@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private boolean firstResume = true;
     private boolean initialSpatialLayoutHandled;
     private boolean spatialNavigationPending;
+    private boolean useSpatialMiniCardEntrance = true;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -120,6 +121,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     spatialAnimator.prepareInitialState();
                     uiHandler.postDelayed(() -> {
                         if (!isFinishing() && spatialAnimator != null) {
+                            useSpatialMiniCardEntrance = false;
                             spatialAnimator.playEntrance(null);
                         }
                     }, 120L);
@@ -136,12 +138,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         spatialNavigationPending = false;
         if (spatialAnimator == null || isFinishing()) return;
 
+        useSpatialMiniCardEntrance = true;
         spatialAnimator.setTargets(collectSpatialTargets());
         spatialAnimator.prepareInitialState();
         uiHandler.postDelayed(() -> {
             if (isFinishing() || spatialAnimator == null) return;
             spatialAnimator.setTargets(collectSpatialTargets());
             spatialAnimator.prepareInitialState();
+            useSpatialMiniCardEntrance = false;
             spatialAnimator.playEntrance(null);
         }, 120L);
     }
@@ -151,8 +155,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         addSpatialGroup(groups, findViewById(R.id.spatial_header));
         addSpatialGroup(groups, findViewById(R.id.button_clean_all));
         addSpatialGroup(groups, findViewById(R.id.timeout_section));
-        addSpatialGroup(groups, findViewById(R.id.container_available_scripts));
-        addSpatialGroup(groups, findViewById(R.id.container_configured_timeouts));
+        List<View> availableChips = new ArrayList<>();
+        for (int i = 0; i < availableScriptsContainer.getChildCount(); i++) {
+            availableChips.add(availableScriptsContainer.getChildAt(i));
+        }
+        groups.add(availableChips);
+
+        List<View> configuredChips = new ArrayList<>();
+        for (int i = 0; i < configuredTimeoutsContainer.getChildCount(); i++) {
+            configuredChips.add(configuredTimeoutsContainer.getChildAt(i));
+        }
+        groups.add(configuredChips);
 
         List<View> scriptCards = new ArrayList<>();
         List<View> actionRows = new ArrayList<>();
@@ -401,9 +414,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
                 MiniCardSpring spring = new MiniCardSpring(chip, dp(14), dp(8), !configured);
                 miniCardSprings.put(chip, spring);
-                spring.setProgress(0f);
-                spring.animateTo(1f, entryIndex * 55L, null);
-                entryIndex++;
+                if (useSpatialMiniCardEntrance) {
+                    spring.setProgress(1f);
+                } else {
+                    spring.setProgress(0f);
+                    spring.animateTo(1f, entryIndex * 55L, null);
+                    entryIndex++;
+                }
             } else {
                 bindTimeoutChip(chip, script, configured, gradientIndex);
                 MiniCardSpring spring = miniCardSprings.get(chip);
