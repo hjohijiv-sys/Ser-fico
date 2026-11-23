@@ -194,6 +194,8 @@ public class AddScriptActivity extends AppCompatActivity {
             overridePendingTransition(0, 0);
             return;
         }
+        // Reveal the home screen while the sheet descends, rather than after it.
+        MainActivity.beginReturnTransition();
         modalRoot.exit(() -> {
             super.finish();
             overridePendingTransition(0, 0);
