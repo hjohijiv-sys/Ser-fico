@@ -91,11 +91,11 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         sx.target=target.cx;sy.target=target.cy;sw.target=target.w;sh.target=target.h;sr.target=target.r;
     }
 
-    private void start(){opening=true;measureGeometry(true);configureOpen();sw.velocity+=240;sh.velocity+=320;side.target=0;cap.target=0;side.velocity+=195;cap.velocity+=130;sx.target=open.cx;sy.target=open.cy;sw.target=open.w;sh.target=open.h;sr.target=open.r;sp.target=1;schedule();}
-    private void configureOpen(){sx.config(330,23.5,1);sy.config(315,22.5,1);sw.config(365,19.5,.92);sh.config(295,17.5,1.06);sr.config(330,22,1);sp.config(330,25,1);side.config(250,14,.92);cap.config(270,15,.92);}
-    private void configureClose(){sx.config(370,26.5,.96);sy.config(360,26,.98);sw.config(395,25,.94);sh.config(350,23,1.02);sr.config(360,25,.98);sp.config(390,28,.95);side.config(310,18,.9);cap.config(320,19,.9);}
-    private void closeAfterSelection(){setInteractive(false);sw.velocity-=120;sh.velocity-=120;side.velocity-=95;postDelayed(this::close,85);}
-    private void close(){if(done||!opening)return;setInteractive(false);opening=false;configureClose();sw.velocity+=90;sh.velocity+=110;side.target=0;cap.target=0;side.velocity-=120;cap.velocity-=80;sx.target=closed.cx;sy.target=closed.cy;sw.target=closed.w;sh.target=closed.h;sr.target=closed.r;sp.target=0;hover.target=1;schedule();}
+    private void start(){opening=true;measureGeometry(true);configureOpen();sw.velocity+=185;sh.velocity+=245;side.target=0;cap.target=0;side.velocity+=145;cap.velocity+=95;sx.target=open.cx;sy.target=open.cy;sw.target=open.w;sh.target=open.h;sr.target=open.r;sp.target=1;schedule();}
+    private void configureOpen(){sx.config(330,26,1);sy.config(315,25,1);sw.config(365,22,.92);sh.config(295,20,1.06);sr.config(330,25,1);sp.config(330,28,1);side.config(250,16,.92);cap.config(270,17,.92);}
+    private void configureClose(){sx.config(370,29,.96);sy.config(360,28.5,.98);sw.config(395,27,.94);sh.config(350,25,1.02);sr.config(360,28,.98);sp.config(390,31,.95);side.config(310,20,.9);cap.config(320,21,.9);}
+    private void closeAfterSelection(){setInteractive(false);sw.velocity-=85;sh.velocity-=85;side.velocity-=65;postDelayed(this::close,85);}
+    private void close(){if(done||!opening)return;setInteractive(false);opening=false;configureClose();sw.velocity+=65;sh.velocity+=80;side.target=0;cap.target=0;side.velocity-=85;cap.velocity-=55;sx.target=closed.cx;sy.target=closed.cy;sw.target=closed.w;sh.target=closed.h;sr.target=closed.r;sp.target=0;hover.target=1;schedule();}
     private void schedule(){if(!scheduled){scheduled=true;lastFrame=0;Choreographer.getInstance().postFrameCallback(this);}}
     @Override public void doFrame(long frameTimeNanos){if(done)return;if(lastFrame==0)lastFrame=frameTimeNanos;double dt=(frameTimeNanos-lastFrame)/1_000_000_000.0;lastFrame=frameTimeNanos;
         sx.step(dt);sy.step(dt);sw.step(dt);sh.step(dt);sr.step(dt);sp.step(dt);hover.step(dt);side.step(dt);cap.step(dt);render();
