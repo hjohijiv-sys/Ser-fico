@@ -380,7 +380,7 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.zDepth.value = 0.0;
             node.scale.value = 1.0;
             node.opacity.value = 1.0;
-            node.view.setRenderEffect(null);
+            if (Build.VERSION.SDK_INT >= 31) node.view.setRenderEffect(null);
             node.view.setElevation(0.0f);
             node.view.setTranslationZ(0.0f);
         }
@@ -394,7 +394,7 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.zDepth.value = node.startZ;
             node.scale.value = node.startScale;
             node.opacity.value = 0.0;
-            node.view.setRenderEffect(null);
+            if (Build.VERSION.SDK_INT >= 31) node.view.setRenderEffect(null);
             node.view.setElevation(0.0f);
             node.view.setTranslationZ(0.0f);
         }
