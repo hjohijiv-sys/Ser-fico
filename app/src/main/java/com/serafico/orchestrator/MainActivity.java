@@ -135,10 +135,26 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     @Override public void onRemove(Script script, int position) {
-        scripts.remove(position);
-        repository.saveAll(scripts);
-        adapter.notifyItemRemoved(position);
-        refreshUi();
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+            .setCustomTitle(makeConfirmationTitle(getString(R.string.remove_log_title), 0xFFE7C66A))
+            .setMessage(getString(R.string.remove_log_message, script.name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.remove, (d, which) -> {
+                int currentPosition = -1;
+                for (int i = 0; i < scripts.size(); i++) {
+                    if (scripts.get(i).id.equals(script.id)) {
+                        currentPosition = i;
+                        break;
+                    }
+                }
+                if (currentPosition == -1) return;
+                scripts.remove(currentPosition);
+                repository.saveAll(scripts);
+                adapter.notifyItemRemoved(currentPosition);
+                refreshUi();
+            }).create();
+        styleConfirmationDialog(dialog);
+        dialog.show();
     }
 
 
