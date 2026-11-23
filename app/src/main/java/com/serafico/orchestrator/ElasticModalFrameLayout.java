@@ -74,13 +74,24 @@ public final class ElasticModalFrameLayout extends FrameLayout
         final Spring zDepth;
         final Spring scale;
         final Spring opacity;
+        final RenderEffect[] blurEffects = new RenderEffect[9];
+        int appliedBlurLevel = -1;
         double centerX;
         double centerY;
         boolean activated;
 
-        LandingNode(View view, int index) {
+        LandingNode(View view, int index, float density) {
             this.view = view;
             this.view.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+            if (Build.VERSION.SDK_INT >= 31) {
+                // Prepare a small set of reusable blur levels instead of allocating
+                // a new native RenderEffect on every animation frame.
+                for (int level = 1; level < blurEffects.length; level++) {
+                    float radius = (3.8f * density * level) / 8.0f;
+                    blurEffects[level] = RenderEffect.createBlurEffect(
+                            radius, radius, Shader.TileMode.CLAMP);
+                }
+            }
             startScale = 1.24 + index * 0.01;
             double stiffness = 215.0 - index * 4.0;
             double damping = 2.0 * Math.sqrt(stiffness * 1.0) * 0.95;
@@ -241,7 +252,7 @@ public final class ElasticModalFrameLayout extends FrameLayout
         panel.getLocationOnScreen(panelLocation);
         for (int i = 0; i < found.size(); i++) {
             View view = found.get(i);
-            LandingNode node = new LandingNode(view, i);
+            LandingNode node = new LandingNode(view, i, density);
             int[] location = new int[2];
             view.getLocationOnScreen(location);
             node.centerX = (location[0] - panelLocation[0]) / density
@@ -364,12 +375,14 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.view.setAlpha((float) op);
 
             if (Build.VERSION.SDK_INT >= 31) {
-                node.view.setRenderEffect(blurPx > 0.05
-                        ? RenderEffect.createBlurEffect(
-                                (float) (blurPx * density),
-                                (float) (blurPx * density),
-                                Shader.TileMode.CLAMP)
-                        : null);
+                int blurLevel = blurPx <= 0.05 ? 0
+                        : (int) Math.min(8.0, Math.max(1.0,
+                                Math.round((blurPx / 3.8) * 8.0)));
+                if (blurLevel != node.appliedBlurLevel) {
+                    node.view.setRenderEffect(blurLevel == 0
+                            ? null : node.blurEffects[blurLevel]);
+                    node.appliedBlurLevel = blurLevel;
+                }
             }
             if (Build.VERSION.SDK_INT >= 28) {
                 int shadowAlpha = (int) Math.round(255.0 * altitudeRatio * 0.42);
@@ -389,7 +402,10 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.zDepth.value = 0.0;
             node.scale.value = 1.0;
             node.opacity.value = 1.0;
-            if (Build.VERSION.SDK_INT >= 31) node.view.setRenderEffect(null);
+            if (Build.VERSION.SDK_INT >= 31) {
+                node.view.setRenderEffect(null);
+                node.appliedBlurLevel = 0;
+            }
             node.view.setElevation(0.0f);
             node.view.setTranslationZ(0.0f);
         }
@@ -403,7 +419,10 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.zDepth.value = node.startZ;
             node.scale.value = node.startScale;
             node.opacity.value = 0.0;
-            if (Build.VERSION.SDK_INT >= 31) node.view.setRenderEffect(null);
+            if (Build.VERSION.SDK_INT >= 31) {
+                node.view.setRenderEffect(null);
+                node.appliedBlurLevel = 0;
+            }
             node.view.setElevation(0.0f);
             node.view.setTranslationZ(0.0f);
         }
