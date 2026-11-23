@@ -383,13 +383,11 @@ public final class ElasticModalFrameLayout extends FrameLayout
             node.view.setAlpha((float) op);
 
             if (Build.VERSION.SDK_INT >= 31) {
-                int blurLevel = blurPx <= 0.05 ? 0
-                        : (int) Math.min(8.0, Math.max(1.0,
-                                Math.round((blurPx / 3.8) * 8.0)));
-                if (blurLevel != node.appliedBlurLevel) {
-                    node.view.setRenderEffect(blurLevel == 0
-                            ? null : node.blurEffects[blurLevel]);
-                    node.appliedBlurLevel = blurLevel;
+                // Diagnostic: disable landing-node blur to check whether
+                // RenderEffect output clipping causes the corner artifacts.
+                if (node.appliedBlurLevel != 0) {
+                    node.view.setRenderEffect(null);
+                    node.appliedBlurLevel = 0;
                 }
             }
         }
