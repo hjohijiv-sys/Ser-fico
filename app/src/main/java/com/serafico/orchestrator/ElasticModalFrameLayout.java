@@ -83,6 +83,14 @@ public final class ElasticModalFrameLayout extends FrameLayout
         LandingNode(View view, int index, float density) {
             this.view = view;
             this.view.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+            // Diagnostic: remove per-frame elevation and dynamic shadow rendering
+            // from landing nodes while preserving their transforms and spring motion.
+            this.view.setElevation(0.0f);
+            this.view.setTranslationZ(0.0f);
+            if (Build.VERSION.SDK_INT >= 28) {
+                this.view.setOutlineAmbientShadowColor(Color.TRANSPARENT);
+                this.view.setOutlineSpotShadowColor(Color.TRANSPARENT);
+            }
             if (Build.VERSION.SDK_INT >= 31) {
                 // Prepare a small set of reusable blur levels instead of allocating
                 // a new native RenderEffect on every animation frame.
@@ -383,14 +391,6 @@ public final class ElasticModalFrameLayout extends FrameLayout
                             ? null : node.blurEffects[blurLevel]);
                     node.appliedBlurLevel = blurLevel;
                 }
-            }
-            if (Build.VERSION.SDK_INT >= 28) {
-                int shadowAlpha = (int) Math.round(255.0 * altitudeRatio * 0.42);
-                int shadowColor = Color.argb(shadowAlpha, 0, 0, 0);
-                node.view.setOutlineAmbientShadowColor(shadowColor);
-                node.view.setOutlineSpotShadowColor(shadowColor);
-                node.view.setElevation(dp(altitudeRatio * 26.0));
-                node.view.setTranslationZ(dp(altitudeRatio * 14.0));
             }
         }
     }
