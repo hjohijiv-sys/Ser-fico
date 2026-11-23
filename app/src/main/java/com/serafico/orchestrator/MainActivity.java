@@ -231,11 +231,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     private void styleConfirmationDialog(AlertDialog dialog) {
+        // Apply the rounded surface before show() so the default square window
+        // background is never presented for an initial frame.
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+        }
         dialog.setOnShowListener(ignored -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(
-                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
-            }
             TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             TextView message = dialog.findViewById(android.R.id.message);
             int primary = ContextCompat.getColor(this, R.color.text_primary);
