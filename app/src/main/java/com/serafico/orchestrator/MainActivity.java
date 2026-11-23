@@ -547,7 +547,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             view.setTranslationY(translateY);
             view.setAlpha(alpha);
             if (Build.VERSION.SDK_INT >= 31) {
-                view.setRenderEffect(blur > 0.1f
+                // Diagnostic isolation: keep the reference blur on entry, but disable
+                // RenderEffect during exit to test whether its per-frame GPU updates
+                // are causing the reported flicker/blur artifacts.
+                view.setRenderEffect(target > 0.5f && blur > 0.1f
                     ? RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)
                     : null);
             }
