@@ -441,6 +441,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         private boolean running;
         private Runnable delayedTarget;
         private Runnable onSettled;
+        private long transitionGeneration;
 
         MiniCardSpring(View view, float translateDistance, float blurRadius,
                        boolean availableScriptsCard) {
@@ -464,15 +465,22 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         }
 
         void animateTo(float nextTarget, long delayMillis, Runnable settled) {
+            // Invalidate any pending transition and its completion callback immediately.
+            // The current spring may keep moving during the stagger delay, but it must
+            // never execute a callback belonging to a transition that has been superseded.
+            final long generation = ++transitionGeneration;
             if (delayedTarget != null) {
                 handler.removeCallbacks(delayedTarget);
                 delayedTarget = null;
             }
+            onSettled = null;
             scheduledTarget = nextTarget;
-            onSettled = settled;
+
             Runnable begin = () -> {
+                if (generation != transitionGeneration) return;
                 delayedTarget = null;
                 target = nextTarget;
+                onSettled = settled;
                 if (!running) {
                     running = true;
                     lastFrameNanos = 0L;
