@@ -4,6 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
     <LinearLayout
+        android:id="@+id/format_option_container"
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:background="@drawable/bg_spinner_option"
@@ -13,7 +14,8 @@
         android:paddingEnd="16dp">
         <TextView
             android:id="@+id/format_label"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:textColor="@color/text_primary"
@@ -26,6 +28,14 @@
             android:layout_marginStart="14dp"
             android:contentDescription="@null"
             android:scaleType="fitCenter" />
+        <ImageView
+            android:id="@+id/format_check"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_check_selected"
+            android:visibility="gone" />
     </LinearLayout>
     <View
         android:id="@+id/format_divider"
