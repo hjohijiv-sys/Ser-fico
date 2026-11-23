@@ -59,6 +59,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
+    private ScriptDeathMonitor deathMonitor;
     private boolean firstResume = true;
     private boolean initialSpatialLayoutHandled;
     private boolean spatialNavigationPending;
@@ -82,6 +83,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                         Script updated = new Script(editId, name, uri, format, scripts.get(i).inactivityTimeoutMinutes);
                         scripts.set(i, updated);
                         repository.saveAll(scripts);
+                        if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                         adapter.notifyItemChanged(i);
                         refreshUi();
                         return;
@@ -90,11 +92,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             }
             scripts.add(0, new Script(ScriptRepository.newId(), name, uri, format));
             repository.saveAll(scripts);
+            if (deathMonitor != null) deathMonitor.updateScripts(scripts);
             adapter.notifyItemInserted(0);
             refreshUi();
         });
 
-    @Override public void onScriptBecameDead(Script script) {
+    private void postScriptDeadNotification(Script script) {
         if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -175,6 +178,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
+        deathMonitor = new ScriptDeathMonitor(this, this::postScriptDeadNotification);
+        deathMonitor.start(scripts);
 
         spatialAnimator = new SpatialDominoAnimator(this, collectSpatialTargets());
         View content = findViewById(android.R.id.content);
@@ -353,6 +358,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     @Override protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
         if (spatialAnimator != null) spatialAnimator.cancel();
+        if (deathMonitor != null) deathMonitor.stop();
         if (activeInstance.get() == this) {
             setUnderlyingSheetProgress(0f);
             activeInstance.clear();
@@ -376,6 +382,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 if (currentPosition == -1) return;
                 scripts.remove(currentPosition);
                 repository.saveAll(scripts);
+                if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                 adapter.notifyItemRemoved(currentPosition);
                 refreshUi();
             }).create();
@@ -895,6 +902,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 }
                 script.inactivityTimeoutMinutes = value;
                 repository.saveAll(scripts);
+                if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                 requestNotificationPermissionIfNeeded();
                 adapter.notifyDataSetChanged();
                 renderTimeoutSection();
