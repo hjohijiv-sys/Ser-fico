@@ -61,6 +61,6 @@
         <item>Markdown</item>
         <item>JSON</item>
     </string-array>
-    <string name="expand_log_panel">Expandir painel de logs</string>
-    <string name="collapse_log_panel">Recolher painel de logs</string>
+    <string name="expand_log_panel">Expand log panel</string>
+    <string name="collapse_log_panel">Collapse log panel</string>
 </resources>
