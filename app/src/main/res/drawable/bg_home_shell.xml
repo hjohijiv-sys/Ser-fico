@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape><solid android:color="@color/home_bg_root"/></shape></item>
-    <item android:width="1dp" android:height="match_parent" android:gravity="left"><shape><solid android:color="@color/home_border_hairline"/></shape></item>
-    <item android:width="1dp" android:height="match_parent" android:gravity="right"><shape><solid android:color="@color/home_border_hairline"/></shape></item>
+    <item android:width="1dp" android:gravity="left|fill_vertical"><shape><solid android:color="@color/home_border_hairline"/></shape></item>
+    <item android:width="1dp" android:gravity="right|fill_vertical"><shape><solid android:color="@color/home_border_hairline"/></shape></item>
 </layer-list>
