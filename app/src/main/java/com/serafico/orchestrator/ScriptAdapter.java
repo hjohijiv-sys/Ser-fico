@@ -201,7 +201,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             }
             textLog.post(() -> {
                 int minHeight = dp(110);
-                int maxHeight = dp(230);
+                int maxHeight = dp(290);
                 int contentHeight = textLog.getLineCount() * textLog.getLineHeight()
                     + textLog.getPaddingTop() + textLog.getPaddingBottom() + dp(20);
                 ViewGroup.LayoutParams params = scrollLog.getLayoutParams();
