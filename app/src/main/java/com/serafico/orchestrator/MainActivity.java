@@ -1069,7 +1069,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        actionsParams.topMargin = dp(4);
+        actionsParams.topMargin = dp(17);
         Button cancel = createDialogButton(getString(R.string.cancel),
             0xFF8B949E, 0xFF121418, 0xFF22262F);
         Button save = createDialogButton(getString(R.string.save_timeout),
