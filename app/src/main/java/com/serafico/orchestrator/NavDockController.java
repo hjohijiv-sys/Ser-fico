@@ -65,7 +65,8 @@ public final class NavDockController implements Choreographer.FrameCallback {
         pillShape.setColor(Color.argb(31, 242, 184, 75));
         pillShape.setStroke(Math.max(1, Math.round(dp(1))), Color.argb(115, 242, 184, 75));
         pill.setBackground(pillShape);
-        pill.setElevation(dp(2));
+        pill.setElevation(0f);
+        itemsContainer.setElevation(dp(1));
         pill.setClickable(false);
         pill.setFocusable(false);
         for (int i = 0; i < tabs.length; i++) {
