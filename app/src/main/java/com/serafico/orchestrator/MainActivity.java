@@ -36,6 +36,7 @@ import android.widget.EditText;
 import android.text.InputType;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
@@ -494,12 +495,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout iconFrame = new FrameLayout(this);
+        LinearLayout.LayoutParams iconBox = new LinearLayout.LayoutParams(dp(22), dp(22));
+        iconBox.setMarginEnd(dp(10));
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_alert_triangle);
         icon.setColorFilter(iconColor);
-        LinearLayout.LayoutParams iconBox = new LinearLayout.LayoutParams(dp(22), dp(22));
-        iconBox.setMarginEnd(dp(10));
-        header.addView(icon, iconBox);
+        FrameLayout.LayoutParams iconGlyph = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER);
+        iconFrame.addView(icon, iconGlyph);
+        header.addView(iconFrame, iconBox);
 
         TextView titleView = new TextView(this);
         titleView.setText(title);
