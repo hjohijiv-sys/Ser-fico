@@ -10,7 +10,7 @@
   <LinearLayout android:id="@+id/button_clean_all" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/bg_home_clean_all"
    android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center" android:minHeight="30dp" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="12dp" android:paddingBottom="7dp">
    <ImageView android:layout_width="14dp" android:layout_height="14dp" android:contentDescription="@null" android:src="@drawable/ic_trash_x" app:tint="@color/home_text_secondary"/>
-   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:fontFamily="@font/jetbrains_mono" android:text="@string/clean_all" android:textColor="@color/home_text_secondary" android:textSize="12sp"/>
+   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:fontFamily="@font/jetbrains_mono" android:text="@string/clean_all" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:fontWeight="500"/>
   </LinearLayout>
  </LinearLayout>
  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
@@ -18,7 +18,7 @@
    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <LinearLayout android:id="@+id/timeout_section" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_home_section" android:orientation="vertical" android:padding="16dp">
      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/jetbrains_mono" android:text="@string/death_timeout_title" android:textColor="@color/home_accent_amber" android:textSize="13.5sp" android:textStyle="bold"/>
+      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/jetbrains_mono" android:text="@string/death_timeout_title" android:textColor="@color/home_accent_amber" android:textSize="13.5sp" android:fontWeight="600"/>
       <ImageView android:layout_width="15dp" android:layout_height="15dp" android:contentDescription="@null" android:src="@drawable/ic_clock_small" app:tint="@color/home_text_secondary"/>
      </LinearLayout>
      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
