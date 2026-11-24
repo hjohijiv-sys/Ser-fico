@@ -13,14 +13,15 @@
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp">
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
         <TextView
             android:id="@+id/format_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/home_text_primary"
             android:textSize="13dp"
+            android:includeFontPadding="false"
             android:fontFamily="@font/jetbrains_mono"/>
         <TextView
             android:id="@+id/format_badge"
