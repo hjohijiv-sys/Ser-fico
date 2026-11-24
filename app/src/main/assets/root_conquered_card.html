@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Root Conquistado — Magisk Card Horizontal</title>
+  <style>
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_regular.ttf') format('truetype'); font-weight: 400; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_medium.ttf') format('truetype'); font-weight: 500; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_semibold.ttf') format('truetype'); font-weight: 600; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_bold.ttf') format('truetype'); font-weight: 700; }
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #E2E4E9;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      padding: 14px 0;
+    }
+
+    /* Card retangular horizontal */
+    .cli-card {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      min-height: 132px;
+      background-color: #141619;
+      border: 1px solid #262A30;
+      border-radius: 10px;
+      padding: 16px 24px 16px 26px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+      transition: border-color 0.45s ease;
+    }
+
+    .cli-card.state-checking {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .cli-card.state-disabled {
+      border-color: #23272F;
+    }
+
+    /* Sutil brilho ambiente vindo da direita */
+    .cli-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 240px;
+      height: 100%;
+      background: radial-gradient(circle at 75% 82%, rgba(241, 183, 75, 0.08) 0%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.9s ease, background 0.6s ease;
+    }
+
+    .cli-card.state-checking::after {
+      background: radial-gradient(circle at 75% 65%, rgba(56, 189, 248, 0.10) 0%, transparent 72%);
+    }
+
+    .cli-card.state-disabled::after {
+      opacity: 0;
+    }
+
+    /* Coluna esquerda: texto compacto + botão interno Re-check */
+    .cli-content {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .cli-prompt {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: #8B909E;
+    }
+
+    .cli-prompt .user {
+      color: #D4D7DF;
+    }
+
+    .cli-prompt .su {
+      color: #F1B74B;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-checking .cli-prompt .su {
+      color: #38BDF8;
+    }
+
+    .cli-card.state-disabled .cli-prompt .su {
+      color: #6B7280;
+    }
+
+    .cli-prompt .sep {
+      color: #5C6170;
+    }
+
+    .cli-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cli-check {
+      color: #F1B74B;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: color 0.4s ease;
+    }
+
+    .cli-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #F1B74B;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-checking .cli-check,
+    .cli-card.state-checking .cli-title {
+      color: #38BDF8;
+    }
+
+    .cli-card.state-disabled .cli-check,
+    .cli-card.state-disabled .cli-title {
+      color: #7D8594;
+    }
+
+    .cli-subtitle {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #8E94A2;
+      max-width: 660px;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-disabled .cli-subtitle {
+      color: #626977;
+    }
+
+    .cli-subtitle .slash {
+      color: #5A606E;
+      margin-right: 4px;
+    }
+
+    /* Botão interno Re-check */
+    .cli-actions {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recheck-btn {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #F1B74B;
+      background-color: rgba(241, 183, 75, 0.08);
+      border: 1px solid rgba(241, 183, 75, 0.34);
+      border-radius: 6px;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .recheck-btn:hover:not(:disabled) {
+      background-color: rgba(241, 183, 75, 0.16);
+      border-color: rgba(241, 183, 75, 0.65);
+    }
+
+    .recheck-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .recheck-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .cli-card.state-checking .recheck-btn {
+      color: #38BDF8;
+      background-color: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+
+    .cli-card.state-disabled .recheck-btn {
+      color: #9CA3AF;
+      background-color: rgba(125, 133, 148, 0.10);
+      border-color: rgba(125, 133, 148, 0.34);
+    }
+
+    .cli-card.state-disabled .recheck-btn:hover:not(:disabled) {
+      color: #E2E4E9;
+      background-color: rgba(125, 133, 148, 0.18);
+      border-color: rgba(156, 163, 175, 0.55);
+    }
+
+    .recheck-icon {
+      display: inline-block;
+      line-height: 1;
+    }
+
+    .cli-card.state-checking .recheck-icon {
+      animation: spinIcon 0.9s linear infinite;
+    }
+
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Coluna direita: Palco da sequência cinematográfica */
+    .cli-visual {
+      position: relative;
+      z-index: 1;
+      width: 132px;
+      height: 106px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 1. Raio desenhado em linha + Onda de choque no solo */
+    .lightning-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .lightning-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .bolt-line-glow,
+    .bolt-line-core {
+      opacity: 0;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      will-change: stroke-dashoffset, opacity;
+    }
+
+    .ground-shockwave,
+    .ground-flash {
+      opacity: 0;
+      transform-origin: center bottom;
+    }
+
+    /* 2. Os 4 pedaços que surgem do impacto e se fundem */
+    .shards-layer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 78px;
+      height: 78px;
+      transform: translate(-50%, -68%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .shard {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .shard svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    /* Flash branco-dourado no instante exato da fusão dos 4 pedaços */
+    .fusion-burst {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 68px;
+      height: 68px;
+      transform: translate(-50%, -68%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 253, 240, 0.98) 0%,
+        rgba(255, 226, 154, 0.75) 38%,
+        rgba(241, 183, 75, 0) 72%
+      );
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+    }
+
+    /* 3. Aura luminosa pixel art na base */
+    .pixel-aura {
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 58px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 1.4s ease-out;
+    }
+
+    /* A aura some gradativamente durante o re-check e permanece apagada se desativada */
+    .is-checking .pixel-aura,
+    .is-disabled .pixel-aura {
+      opacity: 0;
+    }
+
+    .pixel-aura svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    .aura-outer,
+    .aura-mid,
+    .aura-core,
+    .aura-dither,
+    .aura-sparks-1,
+    .aura-sparks-2 {
+      opacity: 0;
+      transform-origin: center bottom;
+    }
+
+    /* 3B. Cenário pixel art de máquinas abandonadas (estado desativado) */
+    .abandoned-machines {
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 132px;
+      height: 76px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+    }
+
+    .abandoned-machines svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    .is-disabled .abandoned-machines {
+      opacity: 1;
+    }
+
+    /* 4. Ícone Magisk levitando */
+    .levitate {
+      position: relative;
+      z-index: 3;
+      margin-top: -28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .levitate svg {
+      width: 78px;
+      height: 78px;
+      display: block;
+      shape-rendering: crispEdges;
+      overflow: visible;
+    }
+
+    /* Camada base e reflexos físicos com transição suave de cor */
+    .mask-base {
+      fill: #F1B74B;
+      transition: fill 0.45s ease;
+    }
+
+    .mask-top-shade,
+    .mask-bounce-soft,
+    .mask-bounce-strong,
+    .mask-rim-sparkle {
+      opacity: 0;
+      transition: fill 0.45s ease, opacity 0.45s ease;
+    }
+
+    /* Interrogação pixel art "?" ao lado da cabeça durante o Re-check */
+    .curious-qmark {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .is-checking .curious-qmark {
+      opacity: 1;
+      animation: qmarkBob 0.85s steps(2, end) infinite;
+    }
+
+    /* Rachaduras e desgaste pixel art quando a máscara está desativada */
+    .mask-cracks {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .is-disabled .mask-cracks {
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       COREOGRAFIA COMPLETA DE ENTRADA (.is-playing):
+       ========================================================================= */
+
+    .is-playing.cli-visual {
+      animation: impactShake 0.30s ease-out 0.11s 1;
+    }
+
+    .is-playing .bolt-line-glow {
+      animation: boltGlowDrawAndFlash 0.42s linear 0s forwards;
+    }
+
+    .is-playing .bolt-line-core {
+      animation: boltCoreDrawAndFlash 0.38s linear 0s forwards;
+    }
+
+    .is-playing .ground-flash {
+      animation: groundFlashStrike 0.44s ease-out 0.11s forwards;
+    }
+
+    .is-playing .ground-shockwave {
+      animation: shockwaveExpand 0.50s cubic-bezier(0.16, 1, 0.3, 1) 0.11s forwards;
+    }
+
+    .is-playing .shard-tl {
+      animation: shardMergeTL 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.32s forwards;
+    }
+
+    .is-playing .shard-tr {
+      animation: shardMergeTR 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.35s forwards;
+    }
+
+    .is-playing .shard-bl {
+      animation: shardMergeBL 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.38s forwards;
+    }
+
+    .is-playing .shard-br {
+      animation: shardMergeBR 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.41s forwards;
+    }
+
+    .is-playing .fusion-burst {
+      animation: fusionBurstAnim 0.56s cubic-bezier(0.16, 1, 0.3, 1) 1.26s forwards;
+    }
+
+    .is-playing .levitate {
+      animation:
+        maskEmergeFromFusion 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) 1.28s forwards,
+        floatSlow 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-core {
+      animation:
+        buildAuraCore 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.62s forwards,
+        auraCoreFlicker 2.2s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-mid {
+      animation:
+        buildAuraMid 0.72s cubic-bezier(0.16, 1, 0.3, 1) 1.82s forwards,
+        auraMidPulse 2.9s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-outer {
+      animation:
+        buildAuraOuter 0.78s cubic-bezier(0.16, 1, 0.3, 1) 2.02s forwards,
+        auraOuterBreath 3.8s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-dither {
+      animation:
+        buildAuraDither 0.65s steps(4, end) 2.20s forwards,
+        auraDitherShimmer 1.9s steps(2, end) 2.85s infinite;
+    }
+
+    .is-playing .aura-sparks-1 {
+      animation: sparkFloat1 3.4s steps(4, end) 2.38s infinite;
+    }
+
+    .is-playing .aura-sparks-2 {
+      animation: sparkFloat2 4.1s steps(5, end) 2.55s infinite;
+    }
+
+    .is-playing .mask-bounce-strong {
+      animation:
+        physicsBounceStrong 0.65s ease-out 1.72s forwards,
+        bounceLightStrong 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .mask-bounce-soft {
+      animation:
+        physicsBounceSoft 0.72s ease-out 1.95s forwards,
+        bounceLightSoft 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .mask-rim-sparkle {
+      animation:
+        physicsRimSparkle 0.65s ease-out 2.15s forwards,
+        rimShimmer 2.1s steps(2, end) 2.85s infinite;
+    }
+
+    .is-playing .mask-top-shade {
+      animation:
+        physicsTopShade 0.75s ease-out 2.05s forwards,
+        topShadeSync 4.5s ease-in-out 2.85s infinite;
+    }
+
+    /* =========================================================================
+       ESTADOS DO RE-CHECK:
+       1. .is-checking : Máscara azul, interrogação "?" e movimentos curiosos
+       2. .is-granted  : Volta a ser dourada, flutua e recupera a aura
+       3. .is-disabled : Apagada, cinza/desativada no chão ao lado de máquinas abandonadas
+       ========================================================================= */
+
+    .is-checking .levitate {
+      opacity: 1;
+      animation: curiousInspect 1.5s ease-in-out infinite;
+    }
+
+    .is-checking .mask-base {
+      fill: #38BDF8;
+    }
+
+    .is-checking .mask-bounce-soft {
+      fill: #7DD3FC;
+      opacity: 0.45;
+      animation: none;
+    }
+
+    .is-checking .mask-bounce-strong {
+      fill: #E0F2FE;
+      opacity: 0.38;
+      animation: none;
+    }
+
+    .is-checking .mask-rim-sparkle {
+      fill: #F0F9FF;
+      opacity: 0.60;
+      animation: rimShimmer 1.2s steps(2, end) infinite;
+    }
+
+    .is-checking .mask-top-shade {
+      opacity: 0.30;
+      animation: none;
+    }
+
+    .is-granted .levitate {
+      opacity: 1;
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .aura-core {
+      opacity: 0.82;
+      animation: auraCoreFlicker 2.2s ease-in-out infinite;
+    }
+
+    .is-granted .aura-mid {
+      opacity: 0.78;
+      animation: auraMidPulse 2.9s ease-in-out infinite;
+    }
+
+    .is-granted .aura-outer {
+      opacity: 0.72;
+      animation: auraOuterBreath 3.8s ease-in-out infinite;
+    }
+
+    .is-granted .aura-dither {
+      opacity: 0.55;
+      animation: auraDitherShimmer 1.9s steps(2, end) infinite;
+    }
+
+    .is-granted .aura-sparks-1 {
+      animation: sparkFloat1 3.4s steps(4, end) infinite;
+    }
+
+    .is-granted .aura-sparks-2 {
+      animation: sparkFloat2 4.1s steps(5, end) infinite;
+    }
+
+    .is-granted .mask-bounce-strong {
+      opacity: 0.92;
+      animation: bounceLightStrong 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .mask-bounce-soft {
+      opacity: 0.72;
+      animation: bounceLightSoft 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .mask-rim-sparkle {
+      opacity: 0.45;
+      animation: rimShimmer 2.1s steps(2, end) infinite;
+    }
+
+    .is-granted .mask-top-shade {
+      opacity: 0.34;
+      animation: topShadeSync 4.5s ease-in-out infinite;
+    }
+
+    .is-disabled .levitate {
+      opacity: 1;
+      animation: none;
+      transform: translate(-3px, 24px) rotate(-11deg);
+    }
+
+    .is-disabled .mask-base {
+      fill: #4B525E;
+    }
+
+    .is-disabled .mask-top-shade {
+      opacity: 0.58;
+      animation: none;
+    }
+
+    .is-disabled .mask-bounce-soft,
+    .is-disabled .mask-bounce-strong,
+    .is-disabled .mask-rim-sparkle {
+      opacity: 0 !important;
+      animation: none;
+    }
+
+    @keyframes curiousInspect {
+      0%, 100% {
+        transform: translate(0px, -1px) rotate(0deg);
+      }
+      22% {
+        transform: translate(-3px, -5px) rotate(-9deg);
+      }
+      48% {
+        transform: translate(0px, -2px) rotate(2deg);
+      }
+      74% {
+        transform: translate(4px, -6px) rotate(10deg);
+      }
+    }
+
+    @keyframes qmarkBob {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-2px);
+      }
+    }
+
+    /* --- KEYFRAMES DO TRAÇADO GRADATIVO DO RAIO E IMPACTO --- */
+    @keyframes impactShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2px, 2px); }
+      45% { transform: translate(2px, -1px); }
+      70% { transform: translate(-1px, 1px); }
+    }
+
+    @keyframes boltCoreDrawAndFlash {
+      0% {
+        opacity: 1;
+        stroke-dashoffset: 120;
+      }
+      29% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+      48% {
+        opacity: 0.45;
+        stroke-dashoffset: 0;
+      }
+      68% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+      100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes boltGlowDrawAndFlash {
+      0% {
+        opacity: 0.8;
+        stroke-dashoffset: 120;
+      }
+      29% {
+        opacity: 0.95;
+        stroke-dashoffset: 0;
+      }
+      62% {
+        opacity: 0.55;
+        stroke-dashoffset: 0;
+      }
+      100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes groundFlashStrike {
+      0% {
+        opacity: 0;
+        transform: scaleX(0.3) scaleY(0.5);
+      }
+      28% {
+        opacity: 1;
+        transform: scaleX(1.15) scaleY(1.2);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(0.9) scaleY(0.8);
+      }
+    }
+
+    @keyframes shockwaveExpand {
+      0% {
+        opacity: 0.95;
+        transform: scaleX(0.2);
+      }
+      60% {
+        opacity: 0.75;
+        transform: scaleX(1.05);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(1.25);
+      }
+    }
+
+    /* --- KEYFRAMES DOS 4 PEDAÇOS --- */
+    @keyframes shardMergeTL {
+      0% {
+        opacity: 0;
+        transform: translate(12px, 26px) scale(0.4) rotate(-28deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(-24px, -14px) scale(0.95) rotate(-14deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(-27px, -17px) scale(1) rotate(-18deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(-2px, -2px) scale(1.03) rotate(-2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeTR {
+      0% {
+        opacity: 0;
+        transform: translate(-12px, 26px) scale(0.4) rotate(28deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(24px, -14px) scale(0.95) rotate(14deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(27px, -17px) scale(1) rotate(18deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(2px, -2px) scale(1.03) rotate(2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeBL {
+      0% {
+        opacity: 0;
+        transform: translate(10px, 14px) scale(0.4) rotate(22deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(-22px, 14px) scale(0.95) rotate(10deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(-25px, 16px) scale(1) rotate(14deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(-2px, 2px) scale(1.03) rotate(2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeBR {
+      0% {
+        opacity: 0;
+        transform: translate(-10px, 14px) scale(0.4) rotate(-22deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(22px, 14px) scale(0.95) rotate(-10deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(25px, 16px) scale(1) rotate(-14deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(2px, 2px) scale(1.03) rotate(-2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes fusionBurstAnim {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -68%) scale(0.25);
+      }
+      35% {
+        opacity: 1;
+        transform: translate(-50%, -68%) scale(1.25);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -68%) scale(1.65);
+      }
+    }
+
+    @keyframes maskEmergeFromFusion {
+      0% {
+        opacity: 0;
+        transform: scale(0.82);
+        filter: brightness(2.6);
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.06);
+        filter: brightness(1.5);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1);
+      }
+    }
+
+    /* --- KEYFRAMES DA CONSTRUÇÃO GRADATIVA DA AURA --- */
+    @keyframes buildAuraCore {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.15) scaleX(0.5);
+      }
+      100% {
+        opacity: 0.82;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraMid {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.2) scaleX(0.6);
+      }
+      100% {
+        opacity: 0.78;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraOuter {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.25) scaleX(0.7);
+      }
+      100% {
+        opacity: 0.72;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraDither {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.55;
+      }
+    }
+
+    /* --- KEYFRAMES DA FÍSICA DE LUZ SUBINDO PELA MÁSCARA --- */
+    @keyframes physicsBounceStrong {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.92;
+      }
+    }
+
+    @keyframes physicsBounceSoft {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.72;
+      }
+    }
+
+    @keyframes physicsRimSparkle {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.45;
+      }
+    }
+
+    @keyframes physicsTopShade {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.34;
+      }
+    }
+
+    /* --- KEYFRAMES DO LOOP INFINITO --- */
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-5px);
+      }
+    }
+
+    @keyframes topShadeSync {
+      0%, 100% {
+        opacity: 0.34;
+      }
