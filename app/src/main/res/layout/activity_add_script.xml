@@ -17,7 +17,6 @@
             android:background="@android:color/transparent"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:clipChildren="false"
             android:fillViewport="true">
 
             <LinearLayout
