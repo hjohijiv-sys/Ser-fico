@@ -46,7 +46,7 @@
    <EditText android:id="@+id/input_search" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_home_search" android:fontFamily="@font/jetbrains_mono" android:hint="@string/search_logs" android:inputType="text" android:paddingStart="30dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp" android:singleLine="true" android:textColor="@color/home_text_primary" android:textColorHint="@color/home_text_muted" android:textSize="12sp" android:lineHeight="18dp"/>
   </FrameLayout>
   <ScrollView android:id="@+id/scroll_log" android:layout_width="match_parent" android:layout_height="110dp" android:layout_marginTop="10dp" android:background="@drawable/bg_home_log" android:fillViewport="true" android:paddingStart="12dp" android:paddingTop="11dp" android:paddingEnd="12dp" android:paddingBottom="11dp" android:scrollbars="vertical">
-   <TextView android:id="@+id/text_log" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/jetbrains_mono" android:lineSpacingMultiplier="1.55" android:text="@string/log_empty" android:textColor="@color/home_text_primary" android:textSize="11.5sp" android:lineHeight="18dp"/>
+   <TextView android:id="@+id/text_log" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/jetbrains_mono" android:text="@string/log_empty" android:textColor="@color/home_text_primary" android:textSize="11.5sp" android:lineHeight="18dp"/>
   </ScrollView>
  </LinearLayout>
 </LinearLayout>
