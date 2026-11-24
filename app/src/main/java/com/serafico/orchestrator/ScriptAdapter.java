@@ -177,7 +177,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
-            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.text_log);
+            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.home_text_primary);
             CharSequence rendered = LogFormatRenderer.render(next, log.format, defaultColor);
             String term = query.trim();
             if (!term.isEmpty() && content != null) {
