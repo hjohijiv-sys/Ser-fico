@@ -16,7 +16,7 @@
  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
   <androidx.core.widget.NestedScrollView android:id="@+id/main_content_scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="true" android:overScrollMode="ifContentScrolls">
    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <LinearLayout android:id="@+id/timeout_section" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_home_section" android:foreground="@drawable/bg_home_section" android:orientation="vertical" android:padding="16dp">
+    <LinearLayout android:id="@+id/timeout_section" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_home_section" android:foreground="@drawable/bg_home_header" android:orientation="vertical" android:padding="16dp">
      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
       <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/jetbrains_mono" android:text="@string/death_timeout_title" android:textColor="@color/home_accent_amber" android:textSize="13.5dp" android:lineHeight="20dp" android:fontWeight="600"/>
       <ImageView android:layout_width="15dp" android:layout_height="15dp" android:contentDescription="@null" android:src="@drawable/ic_clock_small" app:tint="@color/home_text_secondary"/>
