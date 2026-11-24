@@ -334,7 +334,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         ViewGroup parent = (ViewGroup) timeoutSection.getParent();
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(160));
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(210));
         params.setMargins(dp(16), 0, dp(16), 0);
         parent.addView(rootCardWebView, 0, params);
         rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
