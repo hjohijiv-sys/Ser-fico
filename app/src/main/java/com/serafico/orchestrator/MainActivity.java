@@ -941,6 +941,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     private void showTimeoutDialog(Script script) {
         final Dialog dialog = new Dialog(this);
+        final boolean[] closing = {false};
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(16));
@@ -1093,7 +1094,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             window.setGravity(Gravity.CENTER);
         }
 
-        final boolean[] closing = {false};
         Runnable dismissWithAnimation = () -> {
             if (closing[0]) return;
             closing[0] = true;
