@@ -3,18 +3,18 @@
     android:id="@+id/elastic_modal_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent">
+    android:background="@color/home_bg_root">
 
     <FrameLayout
         android:id="@+id/elastic_modal_panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/bg_root">
+        android:background="@drawable/bg_home_shell">
 
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/bg_root"
+            android:background="@android:color/transparent"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:fillViewport="true">
@@ -22,10 +22,11 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="18dp"
+                android:paddingBottom="32dp">
 
                 <LinearLayout
                     android:tag="sheet_landing"
@@ -33,17 +34,20 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="22dp">
+                    android:paddingBottom="18dp">
 
                     <TextView
                         android:id="@+id/button_close"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:padding="4dp"
-                        android:text="✕"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="20sp" />
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_home_close_button"
+                        android:clickable="true"
+                        android:contentDescription="Close"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="×"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="20dp" />
 
                     <TextView
                         android:id="@+id/text_screen_title"
@@ -52,15 +56,14 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="@string/add_log_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="18sp"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="16dp"
+                        android:fontFamily="@font/jetbrains_mono"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text=" "
-                        android:textSize="20sp" />
+                    <View
+                        android:layout_width="32dp"
+                        android:layout_height="32dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -69,27 +72,49 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/label_name"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="8dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="&gt;"
+                            android:textColor="@color/home_accent_amber"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/label_name"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <EditText
                         android:id="@+id/input_name"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:background="@drawable/bg_input"
+                        android:layout_height="wrap_content"
+                        android:minHeight="42dp"
+                        android:background="@drawable/bg_home_form_input"
+                        android:fontFamily="@font/jetbrains_mono"
                         android:hint="@string/hint_name"
                         android:inputType="text"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
+                        android:includeFontPadding="false"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="11dp"
+                        android:paddingBottom="11dp"
                         android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_secondary"
-                        android:textSize="15sp" />
+                        android:textColor="@color/home_text_primary"
+                        android:textColorHint="@color/home_text_muted"
+                        android:textSize="13dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -99,32 +124,54 @@
                     android:layout_marginTop="20dp"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/label_log_file"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="8dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="&gt;"
+                            android:textColor="@color/home_accent_amber"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/label_log_file"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/button_pick"
                         android:layout_width="match_parent"
-                        android:layout_height="54dp"
-                        android:background="@drawable/bg_input"
+                        android:layout_height="wrap_content"
+                        android:minHeight="42dp"
+                        android:background="@drawable/bg_home_form_input"
                         android:clickable="true"
                         android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp">
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="11dp"
+                        android:paddingBottom="11dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="＋"
-                            android:textColor="@color/text_primary"
-                            android:textSize="20sp" />
+                            android:text="+"
+                            android:textColor="@color/home_accent_amber"
+                            android:textSize="16dp"
+                            android:fontFamily="@font/jetbrains_mono" />
 
                         <TextView
                             android:id="@+id/selected_file"
@@ -135,8 +182,9 @@
                             android:ellipsize="middle"
                             android:maxLines="1"
                             android:text="@string/hint_log_file"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="14sp" />
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="13dp"
+                            android:fontFamily="@font/jetbrains_mono" />
                     </LinearLayout>
 
                     <TextView
@@ -145,8 +193,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
                         android:text="@string/edit_write_permission_hint"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textColor="@color/home_text_muted"
+                        android:textSize="11.5dp"
+                        android:fontFamily="@font/jetbrains_mono"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -157,60 +206,84 @@
                     android:layout_marginTop="20dp"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/label_format"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="8dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="&gt;"
+                            android:textColor="@color/home_accent_amber"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/label_format"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12dp"
+                            android:fontFamily="@font/jetbrains_mono"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <Spinner
                         android:id="@+id/spinner_format"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:background="@drawable/bg_input"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_home_form_input"
                         android:dropDownWidth="match_parent"
                         android:dropDownVerticalOffset="4dp"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:popupBackground="@drawable/bg_spinner_popup"
+                        android:popupBackground="@drawable/bg_home_format_popup"
                         android:spinnerMode="dropdown" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
+                        android:layout_marginTop="2dp"
                         android:text="@string/format_help"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textColor="@color/home_text_muted"
+                        android:textSize="11.5dp"
+                        android:fontFamily="@font/jetbrains_mono" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:tag="sheet_landing"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
+                    android:layout_marginTop="26dp"
                     android:orientation="vertical">
 
                     <LinearLayout
                         android:id="@+id/button_save"
                         android:layout_width="match_parent"
-                        android:layout_height="54dp"
-                        android:background="@drawable/bg_pill_run"
+                        android:layout_height="wrap_content"
+                        android:minHeight="44dp"
+                        android:background="@drawable/bg_home_form_submit"
                         android:clickable="true"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         android:gravity="center"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp">
 
                         <TextView
                             android:id="@+id/button_save_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/save"
-                            android:textColor="@color/text_primary"
-                            android:textSize="16sp"
+                            android:textColor="@color/home_accent_amber"
+                            android:textSize="13.5dp"
+                            android:fontFamily="@font/jetbrains_mono"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
