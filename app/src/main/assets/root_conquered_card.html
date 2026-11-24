@@ -1810,7 +1810,29 @@
       const cliCheck = document.getElementById("cliCheck");
       const cliTitle = document.getElementById("cliTitle");
       const cliSubtitle = document.getElementById("cliSubtitle");
+      const recheckBtn = document.getElementById("recheckBtn");
+      const recheckLabel = document.getElementById("recheckLabel");
       const visualEl = document.getElementById("magiskVisual");
+      const RECHECK_DURATION = 2200;
+
+      function showGranted() {
+        cliCard.classList.remove("state-checking", "state-disabled");
+        cliCheck.textContent = "[✓]";
+        cliTitle.textContent = "Root Access Granted";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
+        visualEl.classList.remove("is-playing", "is-checking", "is-disabled");
+        visualEl.classList.add("is-granted");
+      }
+
+      function showDisabled() {
+        cliCard.classList.remove("state-checking");
+        cliCard.classList.add("state-disabled");
+        cliCheck.textContent = "[×]";
+        cliTitle.textContent = "Root Access Disabled";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process is running without elevated privileges';
+        visualEl.classList.remove("is-playing", "is-checking", "is-granted");
+        visualEl.classList.add("is-disabled");
+      }
 
       window.playMagiskSequence = function () {
         cliCard.classList.remove("state-checking", "state-disabled");
@@ -1821,6 +1843,33 @@
         void visualEl.offsetWidth;
         visualEl.classList.add("is-playing");
       };
+
+      function runRecheck() {
+        if (recheckBtn.disabled) return;
+
+        recheckBtn.disabled = true;
+        recheckLabel.textContent = "Checking...";
+        cliCard.classList.remove("state-disabled");
+        cliCard.classList.add("state-checking");
+        cliCheck.textContent = "[?]";
+        cliTitle.textContent = "Checking Root Access";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>Re-evaluating elevated privileges...';
+
+        visualEl.classList.remove("is-playing", "is-granted", "is-disabled", "is-checking");
+        visualEl.classList.add("is-checking");
+
+        window.setTimeout(function () {
+          if (Math.random() < 0.5) {
+            showGranted();
+          } else {
+            showDisabled();
+          }
+          recheckLabel.textContent = "Re-check";
+          recheckBtn.disabled = false;
+        }, RECHECK_DURATION);
+      }
+
+      recheckBtn.addEventListener("click", runRecheck);
     })();
   </script>
 </body>
