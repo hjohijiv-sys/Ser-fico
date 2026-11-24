@@ -32,6 +32,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -71,6 +73,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
+    private WebView rootCardWebView;
+    private boolean rootCardPageReady;
+    private boolean rootCardSequencePending;
     private ScriptDeathMonitor deathMonitor;
     private boolean firstResume = true;
     private boolean initialSpatialLayoutHandled;
@@ -192,6 +197,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
+        initializeRootCard();
         findViewById(R.id.fab_add).setOnClickListener(v -> {
             Intent intent = new Intent(this, AddScriptActivity.class);
             putMotionOrigin(intent, v);
@@ -217,6 +223,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     uiHandler.postDelayed(() -> {
                         if (!isFinishing() && spatialAnimator != null) {
                             useSpatialMiniCardEntrance = false;
+                            playRootCardSequence();
                             spatialAnimator.playEntrance(null);
                         }
                     }, 120L);
@@ -245,6 +252,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             spatialAnimator.setTargets(collectSpatialTargets());
             spatialAnimator.prepareInitialState();
             useSpatialMiniCardEntrance = false;
+            playRootCardSequence();
             spatialAnimator.playEntrance(null);
         }, 120L);
     }
@@ -266,6 +274,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private List<List<View>> collectSpatialTargets() {
         List<List<View>> groups = new ArrayList<>(9);
         addSpatialGroup(groups, findViewById(R.id.spatial_header));
+        if (rootCardWebView != null) groups.get(0).add(rootCardWebView);
         addSpatialGroup(groups, findViewById(R.id.button_clean_all));
         addSpatialGroup(groups, findViewById(R.id.timeout_section));
         List<View> availableChips = new ArrayList<>();
@@ -305,6 +314,39 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             for (View target : group) disableSpatialClipping(target);
         }
         return groups;
+    }
+
+    private void initializeRootCard() {
+        rootCardWebView = new WebView(this);
+        rootCardWebView.setBackgroundColor(Color.TRANSPARENT);
+        rootCardWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        rootCardWebView.setVerticalScrollBarEnabled(false);
+        rootCardWebView.setHorizontalScrollBarEnabled(false);
+        rootCardWebView.setFocusable(false);
+        rootCardWebView.getSettings().setJavaScriptEnabled(true);
+        rootCardWebView.getSettings().setDomStorageEnabled(false);
+        rootCardWebView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                rootCardPageReady = true;
+                if (rootCardSequencePending) playRootCardSequence();
+            }
+        });
+
+        ViewGroup parent = (ViewGroup) timeoutSection.getParent();
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(160));
+        params.setMargins(dp(16), 0, dp(16), 0);
+        parent.addView(rootCardWebView, 0, params);
+        rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
+    }
+
+    private void playRootCardSequence() {
+        if (rootCardWebView == null) return;
+        rootCardSequencePending = true;
+        if (!rootCardPageReady) return;
+        rootCardSequencePending = false;
+        rootCardWebView.evaluateJavascript(
+            "window.playMagiskSequence && window.playMagiskSequence();", null);
     }
 
     private void disableSpatialClipping(View target) {
@@ -351,6 +393,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         activity.spatialAnimator.setTargets(activity.collectSpatialTargets());
         activity.spatialAnimator.prepareInitialState();
         activity.useSpatialMiniCardEntrance = false;
+        activity.playRootCardSequence();
         activity.spatialAnimator.playEntrance(null);
     }
 
