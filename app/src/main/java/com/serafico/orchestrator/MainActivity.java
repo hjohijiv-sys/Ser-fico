@@ -621,6 +621,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setOrientation(configured ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
+        chip.setMinimumHeight(dp(configured ? 58 : 35));
         chip.setBackground(configured
             ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
             : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
@@ -637,6 +638,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         TextView name = new TextView(this);
         name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        name.setLineHeight(dp(19));
         name.setTypeface(ResourcesCompat.getFont(this, configured ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
@@ -658,6 +660,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             TextView time = new TextView(this);
             time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            time.setLineHeight(dp(17));
             time.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
