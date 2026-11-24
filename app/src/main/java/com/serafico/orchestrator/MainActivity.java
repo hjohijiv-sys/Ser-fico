@@ -177,6 +177,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        new NavDockController(this);
         activeInstance = new WeakReference<>(this);
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
