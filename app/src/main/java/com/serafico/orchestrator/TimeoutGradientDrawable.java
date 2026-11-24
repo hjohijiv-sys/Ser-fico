@@ -11,14 +11,16 @@ import android.graphics.drawable.Drawable;
 public final class TimeoutGradientDrawable extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final float density;
 
-    public TimeoutGradientDrawable(int paletteIndex) {}
+    public TimeoutGradientDrawable(int paletteIndex, float density) {
+        this.density = density;
+    }
 
     @Override public void draw(Canvas canvas) {
         android.graphics.Rect bounds = getBounds();
         if (bounds.isEmpty()) return;
         rect.set(bounds.left, bounds.top, bounds.right, bounds.bottom);
-        float density = getBounds().height() / 36f;
         float radius = 3f * density;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFF171A20);
