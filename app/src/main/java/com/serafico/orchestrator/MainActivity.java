@@ -545,7 +545,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 chip.setTag(script.id);
                 container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
 
-                MiniCardSpring spring = new MiniCardSpring(chip, dp(14), dp(8), !configured);
+                MiniCardSpring spring = new MiniCardSpring(chip, dp(14), 0f, !configured);
                 miniCardSprings.put(chip, spring);
                 if (useSpatialMiniCardEntrance) {
                     spring.setProgress(1f);
@@ -619,7 +619,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.VERTICAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(dp(12), dp(9), dp(12), dp(9));
+        chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
         chip.setBackground(configured
             ? new TimeoutGradientDrawable(gradientIndex)
             : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
@@ -635,8 +635,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
         name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        name.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -652,10 +652,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout timeRow = new LinearLayout(this);
             timeRow.setOrientation(LinearLayout.HORIZONTAL);
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
-            timeRow.setPadding(0, dp(5), 0, 0);
+            timeRow.setPadding(0, dp(4), 0, 0);
             TextView time = new TextView(this);
-            time.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            time.setTextColor(ContextCompat.getColor(this, R.color.accent_amber));
+            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
