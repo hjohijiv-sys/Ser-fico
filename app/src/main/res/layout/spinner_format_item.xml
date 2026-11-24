@@ -6,21 +6,22 @@
     <LinearLayout
         android:id="@+id/format_option_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:minHeight="42dp"
         android:background="@drawable/bg_home_format_option"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp">
+        android:paddingTop="0dp"
+        android:paddingBottom="0dp">
         <TextView
             android:id="@+id/format_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/home_text_primary"
             android:textSize="13dp"
+            android:includeFontPadding="false"
             android:fontFamily="@font/jetbrains_mono"/>
         <TextView
             android:id="@+id/format_badge"
@@ -34,6 +35,7 @@
             android:paddingBottom="2dp"
             android:textColor="@color/home_text_muted"
             android:textSize="11dp"
+            android:includeFontPadding="false"
             android:fontFamily="@font/jetbrains_mono"
             android:textStyle="bold"/>
         <View

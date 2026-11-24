@@ -523,10 +523,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         body.setTextColor(0xFF8B949E);
         body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         body.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-        body.setLineSpacing(0f, 1.55f);
+        body.setLineSpacing(0f, 1.28f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bodyParams.topMargin = dp(12);
+        bodyParams.topMargin = dp(10);
         card.addView(body, bodyParams);
 
         LinearLayout actions = new LinearLayout(this);
@@ -534,7 +534,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        actionsParams.topMargin = dp(6);
+        actionsParams.topMargin = dp(14);
 
         Button cancel = createDialogButton(cancelText, 0xFF8B949E,
             0xFF121418, 0xFF22262F);
