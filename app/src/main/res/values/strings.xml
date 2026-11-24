@@ -5,6 +5,7 @@
     <string name="edit">Edit</string>
     <string name="clean">Clean</string>
     <string name="clean_all">Clean all logs</string>
+    <string name="log_panel">Log panel</string>
     <string name="search_logs">Search within this log…</string>
     <string name="search_no_results">No matching log entries</string>
     <string name="clean_log_title">Clear log contents?</string>
