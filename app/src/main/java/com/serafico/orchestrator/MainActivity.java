@@ -678,7 +678,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void bindTimeoutChip(View chip, Script script, boolean configured, int gradientIndex) {
         chip.setBackground(configured
             ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
-            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
         LinearLayout card = (LinearLayout) chip;
         LinearLayout nameRow = (LinearLayout) card.getChildAt(0);
         ((TextView) nameRow.getChildAt(0)).setText(script.name);
