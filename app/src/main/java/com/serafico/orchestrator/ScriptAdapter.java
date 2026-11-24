@@ -112,7 +112,16 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                     expanded ? R.string.expand_log_panel : R.string.collapse_log_panel));
             });
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
-            textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
+            String formatLine = itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format));
+            SpannableString styledFormat = new SpannableString(formatLine);
+            int formatLabelEnd = formatLine.indexOf(':') + 1;
+            styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
+                itemView.getContext(), R.color.home_text_secondary)), 0, formatLabelEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
+                itemView.getContext(), R.color.home_text_primary)), formatLabelEnd + 1,
+                styledFormat.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            textFormat.setText(styledFormat);
             if (searchWatcher != null) inputSearch.removeTextChangedListener(searchWatcher);
             inputSearch.setText("");
             buttonEdit.setOnClickListener(v -> listener.onEdit(log));
