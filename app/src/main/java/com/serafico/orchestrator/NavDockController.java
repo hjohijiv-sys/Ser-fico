@@ -2,6 +2,8 @@ package com.serafico.orchestrator;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.os.Build;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Choreographer;
 import android.view.KeyEvent;
@@ -112,6 +114,13 @@ public final class NavDockController implements Choreographer.FrameCallback {
                 ? R.color.home_accent_amber : R.color.home_text_secondary));
             labels[i].setTypeface(androidx.core.content.res.ResourcesCompat.getFont(activity,
                 active ? R.font.jetbrains_mono_bold : R.font.jetbrains_mono_medium));
+            if (icons[i] instanceof ImageView) {
+                ((ImageView) icons[i]).setColorFilter(activity.getColor(active
+                    ? R.color.home_accent_amber : R.color.home_text_secondary));
+            } else if (icons[i] instanceof TextView) {
+                ((TextView) icons[i]).setTextColor(activity.getColor(active
+                    ? R.color.home_accent_amber : R.color.home_text_secondary));
+            }
             if (active && direction != 0) pulseIcon(icons[i], direction, true);
             else if (i == (selected - direction + tabs.length) % tabs.length && direction != 0) {
                 pulseIcon(icons[i], direction, false);
@@ -189,9 +198,18 @@ public final class NavDockController implements Choreographer.FrameCallback {
         float borderAlpha = .45f + speedFactor * .32f;
         int cellWidth = Math.max(0, (itemsContainer.getWidth() - Math.round(dp(8))) / tabs.length);
         pill.setTranslationX(pillPos * cellWidth);
-        pill.setScaleX(stretchX);
-        pill.setScaleY(squashY);
-        pill.setRotation(skewX);
+        if (Build.VERSION.SDK_INT >= 29) {
+            Matrix deformation = new Matrix();
+            float pivotX = pill.getWidth() / 2f;
+            float pivotY = pill.getHeight() / 2f;
+            deformation.setSkew((float) Math.tan(Math.toRadians(skewX)), 0f, pivotX, pivotY);
+            deformation.postScale(stretchX, squashY, pivotX, pivotY);
+            pill.setAnimationMatrix(deformation);
+        } else {
+            pill.setScaleX(stretchX);
+            pill.setScaleY(squashY);
+            pill.setRotation(skewX);
+        }
         pillShape.setCornerRadius(dp(radius));
         pillShape.setColor(Color.argb(Math.round(bgAlpha * 255f), 242, 184, 75));
         pillShape.setStroke(Math.max(1, Math.round(dp(1))),
@@ -204,9 +222,13 @@ public final class NavDockController implements Choreographer.FrameCallback {
             pillPos = targetPos;
             pillVel = 0f;
             pill.setTranslationX(targetPos * cellWidth);
-            pill.setScaleX(1f);
-            pill.setScaleY(1f);
-            pill.setRotation(0f);
+            if (Build.VERSION.SDK_INT >= 29) {
+                pill.setAnimationMatrix(null);
+            } else {
+                pill.setScaleX(1f);
+                pill.setScaleY(1f);
+                pill.setRotation(0f);
+            }
             pillShape.setCornerRadius(dp(4));
             pillShape.setColor(Color.argb(31, 242, 184, 75));
             pillShape.setStroke(Math.max(1, Math.round(dp(1))), Color.argb(115, 242, 184, 75));
