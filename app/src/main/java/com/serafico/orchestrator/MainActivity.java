@@ -31,6 +31,7 @@ import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -617,7 +618,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
         LinearLayout chip = new LinearLayout(this);
-        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setOrientation(configured ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
         chip.setBackground(configured
@@ -636,7 +637,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         TextView name = new TextView(this);
         name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        name.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+        name.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -656,6 +657,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             TextView time = new TextView(this);
             time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            time.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
