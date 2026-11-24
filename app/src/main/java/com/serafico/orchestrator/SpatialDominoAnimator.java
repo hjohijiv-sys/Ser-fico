@@ -62,7 +62,7 @@ final class SpatialDominoAnimator {
             for (View view : group) {
                 if (view == null) continue;
                 configurePerspective(view);
-                view.setScaleX(INITIAL_SCALE);
+                view.setScaleX(initialScaleX(view));
                 view.setScaleY(INITIAL_SCALE);
                 view.setTranslationZ(INITIAL_DEPTH_DP * density);
                 view.setAlpha(0f);
@@ -125,6 +125,11 @@ final class SpatialDominoAnimator {
         cancelCurrent();
     }
 
+    private float initialScaleX(View view) {
+        // Keep the full-width timeout divider inside the physical screen edges.
+        return view.getId() == R.id.timeout_section ? 1f : INITIAL_SCALE;
+    }
+
     private void configurePerspective(View view) {
         view.setCameraDistance(PERSPECTIVE_DP * density);
         view.setPivotX(view.getWidth() * 0.5f);
@@ -133,7 +138,8 @@ final class SpatialDominoAnimator {
 
     private void animateEntrance(View view, long duration, long delay) {
         configurePerspective(view);
-        ObjectAnimator scaleX = ObjectAnimator.ofFloat(view, View.SCALE_X, INITIAL_SCALE, 1f);
+        float initialScaleX = initialScaleX(view);
+        ObjectAnimator scaleX = ObjectAnimator.ofFloat(view, View.SCALE_X, initialScaleX, 1f);
         ObjectAnimator scaleY = ObjectAnimator.ofFloat(view, View.SCALE_Y, INITIAL_SCALE, 1f);
         ObjectAnimator depth = ObjectAnimator.ofFloat(
             view, View.TRANSLATION_Z, INITIAL_DEPTH_DP * density, 0f);
