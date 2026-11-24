@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Root Conquistado — Magisk Card Horizontal</title>
+  <title>Root Access Granted — Magisk Card</title>
   <style>
     @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_regular.ttf') format('truetype'); font-weight: 400; }
     @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_medium.ttf') format('truetype'); font-weight: 500; }
@@ -203,15 +203,6 @@
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease, opacity 0.2s ease;
     }
 
-    .recheck-btn:hover:not(:disabled) {
-      background-color: rgba(241, 183, 75, 0.16);
-      border-color: rgba(241, 183, 75, 0.65);
-    }
-
-    .recheck-btn:active:not(:disabled) {
-      transform: scale(0.97);
-    }
-
     .recheck-btn:disabled {
       cursor: not-allowed;
       opacity: 0.85;
@@ -238,15 +229,6 @@
     .recheck-icon {
       display: inline-block;
       line-height: 1;
-    }
-
-    .cli-card.state-checking .recheck-icon {
-      animation: spinIcon 0.9s linear infinite;
-    }
-
-    @keyframes spinIcon {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
     }
 
     /* Coluna direita: Palco da sequência cinematográfica */
@@ -1166,11 +1148,11 @@
 
         <div class="cli-title-row">
           <span class="cli-check" id="cliCheck">[✓]</span>
-          <h1 class="cli-title" id="cliTitle">Root Conquistado</h1>
+          <h1 class="cli-title" id="cliTitle">Root Access Granted</h1>
         </div>
 
         <p class="cli-subtitle" id="cliSubtitle">
-          <span class="slash">//</span>Agora o processo poderá se utilizar de todos os seus recursos devidamente
+          <span class="slash">//</span>The process can now make full use of all available resources
         </p>
 
         <div class="cli-actions">
@@ -1833,8 +1815,8 @@
       window.playMagiskSequence = function () {
         cliCard.classList.remove("state-checking", "state-disabled");
         cliCheck.textContent = "[✓]";
-        cliTitle.textContent = "Root Conquistado";
-        cliSubtitle.innerHTML = '<span class="slash">//</span>Agora o processo poderá se utilizar de todos os seus recursos devidamente';
+        cliTitle.textContent = "Root Access Granted";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
         visualEl.classList.remove("is-playing", "is-checking", "is-granted", "is-disabled");
         void visualEl.offsetWidth;
         visualEl.classList.add("is-playing");
