@@ -68,7 +68,7 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
             row.setOnClickListener(v->{if(done||!interactive)return;setInteractive(false);listener.onSelected(index);closeAfterSelection();});
             options.addView(row,new LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        addView(options,new FrameLayout.LayoutParams(dp(296),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.TOP|Gravity.LEFT));
+        addView(options,new FrameLayout.LayoutParams(dp(340),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.TOP|Gravity.LEFT));
         options.setOnClickListener(v->{});
         setLayerType(View.LAYER_TYPE_HARDWARE,null);
     }
@@ -78,10 +78,10 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         int[] loc=new int[2];spinner.getLocationOnScreen(loc);int[] hostLoc=new int[2];((View)getParent()).getLocationOnScreen(hostLoc);
         double bx=(loc[0]-hostLoc[0])/density,by=(loc[1]-hostLoc[1])/density,bw=spinner.getWidth()/density,bh=spinner.getHeight()/density;
         closed=new Rect(bx+bw/2.0,by+bh/2.0,Math.max(120,bw),Math.max(40,bh),bh/2.0);
-        int width=dp(Math.min(296,getWidth()/density-40));
+        int width=dp(Math.min(340,getWidth()/density-40));
         options.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int natural=options.getMeasuredHeight();
-        open=new Rect(getWidth()/density/2.0,getHeight()/density/2.0,width/density,natural/density,22);
+        open=new Rect(getWidth()/density/2.0,getHeight()/density/2.0,width/density,natural/density,6);
         FrameLayout.LayoutParams optionsParams=new FrameLayout.LayoutParams(width,natural,Gravity.TOP|Gravity.LEFT);
         options.setLayoutParams(optionsParams);
         options.setX(dp(open.cx-open.w/2));
@@ -141,8 +141,8 @@ final class ElasticFormatPopup extends FrameLayout implements Choreographer.Fram
         shape.cubicTo((float)(x0-sideSlope),(float)(y0+r-c),(float)(x0+r-c-capSlope),(float)y0,(float)(x0+r),(float)y0);shape.close();
     }
     @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(density,density);c.translate(bounds.left,bounds.top);
-        surfacePaint.setColor(ContextCompat.getColor(activity,R.color.bg_card));surfacePaint.setStyle(Paint.Style.FILL);c.drawPath(shape,surfacePaint);
-        surfacePaint.setStyle(Paint.Style.STROKE);surfacePaint.setStrokeWidth(1);surfacePaint.setColor(ContextCompat.getColor(activity,R.color.stroke_subtle));c.drawPath(shape,surfacePaint);c.restore();}
+        surfacePaint.setColor(ContextCompat.getColor(activity,R.color.home_bg_root));surfacePaint.setStyle(Paint.Style.FILL);c.drawPath(shape,surfacePaint);
+        surfacePaint.setStyle(Paint.Style.STROKE);surfacePaint.setStrokeWidth(1);surfacePaint.setColor(ContextCompat.getColor(activity,R.color.home_border_active));c.drawPath(shape,surfacePaint);c.restore();}
     @Override protected void dispatchDraw(Canvas c){
         Path clip=new Path(shape);Matrix matrix=new Matrix();matrix.setScale(density,density);
         clip.transform(matrix);clip.offset(bounds.left*density,bounds.top*density);

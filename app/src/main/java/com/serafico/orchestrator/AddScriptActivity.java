@@ -161,7 +161,8 @@ public class AddScriptActivity extends AppCompatActivity {
             }
             icon.setImageResource(icons[position]);
             option.setActivated(false);
-            check.setVisibility(selected ? View.VISIBLE : View.GONE);
+            check.setVisibility(!dropdown || selected ? View.VISIBLE : View.GONE);
+            check.setImageResource(dropdown ? R.drawable.ic_check_selected : R.drawable.ic_chevron_down);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
             return row;
         }
