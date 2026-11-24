@@ -1,7 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<color name="bg_root">#0C0D10</color><color name="bg_canvas">#0C0D10</color><color name="bg_body">#07080A</color><color name="bg_card">#171A20</color><color name="bg_log">#090A0D</color><color name="bg_input">#121418</color><color name="stroke_subtle">#22262F</color><color name="border_active">#323846</color>
-<color name="text_primary">#D8DEE9</color><color name="text_secondary">#8B949E</color><color name="text_muted">#58606E</color><color name="text_log">#D8DEE9</color>
-<color name="accent_orange">#F2B84B</color><color name="accent_orange_dim">#1FF2B84B</color><color name="accent_amber">#F2B84B</color><color name="accent_blue">#61AFEF</color><color name="accent_green">#7EC699</color><color name="accent_red">#E06C75</color><color name="accent_red_dim">#1FE06C75</color><color name="accent_purple">#B48EAD</color>
-<color name="state_label">#8B949E</color><color name="state_running">#7EC699</color><color name="state_dead">#E06C75</color>
+    <color name="bg_root">#0E0E10</color>
+    <color name="bg_card">#1C1C1E</color>
+    <color name="bg_log">#0A0A0C</color>
+    <color name="bg_input">#161618</color>
+    <color name="stroke_subtle">#2A2A2D</color>
+    <color name="accent_orange">#FF5A36</color>
+    <color name="accent_orange_dim">#3A2016</color>
+    <color name="accent_green">#30D158</color>
+    <color name="accent_green_dim">#15301D</color>
+    <color name="accent_red">#FF453A</color>
+    <color name="accent_red_dim">#331716</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_log">#D6D6D8</color>
+    <color name="state_label">#A5B6B1</color>
+    <color name="state_running">#C1D5BA</color>
+    <color name="state_dead">#C3654E</color>
+    <color name="home_bg_root">#0C0D10</color>
+    <color name="home_bg_surface">#121418</color>
+    <color name="home_bg_elevated">#171A20</color>
+    <color name="home_border_hairline">#22262F</color>
+    <color name="home_border_active">#323846</color>
+    <color name="home_text_primary">#D8DEE9</color>
+    <color name="home_text_secondary">#8B949E</color>
+    <color name="home_text_muted">#58606E</color>
+    <color name="home_accent_amber">#F2B84B</color>
+    <color name="home_accent_blue">#61AFEF</color>
+    <color name="home_accent_green">#7EC699</color>
+    <color name="home_accent_red">#E06C75</color>
+    <color name="home_accent_purple">#B48EAD</color>
 </resources>
