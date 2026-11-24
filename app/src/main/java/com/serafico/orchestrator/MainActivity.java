@@ -621,7 +621,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
         chip.setBackground(configured
-            ? new TimeoutGradientDrawable(gradientIndex)
+            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
             : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
         chip.setClickable(true);
         chip.setFocusable(true);
@@ -634,7 +634,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
-        name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         name.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         name.setMaxWidth(dp(150));
@@ -654,7 +654,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
             timeRow.setPadding(0, dp(4), 0, 0);
             TextView time = new TextView(this);
-            time.setTextColor(ContextCompat.getColor(this, R.color.accent_amber));
+            time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
@@ -670,7 +670,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     private void bindTimeoutChip(View chip, Script script, boolean configured, int gradientIndex) {
         chip.setBackground(configured
-            ? new TimeoutGradientDrawable(gradientIndex)
+            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
             : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
         LinearLayout card = (LinearLayout) chip;
         LinearLayout nameRow = (LinearLayout) card.getChildAt(0);
