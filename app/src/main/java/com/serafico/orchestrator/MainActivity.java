@@ -623,7 +623,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
         chip.setBackground(configured
             ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
-            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -642,6 +642,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nameRow.addView(name);
+        code.setColorFilter(ContextCompat.getColor(this, R.color.home_text_muted));
         ImageView code = new ImageView(this);
         code.setImageResource(R.drawable.ic_code_small);
         LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
@@ -663,6 +664,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             clock.setImageResource(R.drawable.ic_clock_small);
             LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(12), dp(12));
             clockParams.setMarginStart(dp(6));
+            clock.setColorFilter(ContextCompat.getColor(this, R.color.home_accent_amber));
             timeRow.addView(clock, clockParams);
             chip.addView(timeRow);
         }
