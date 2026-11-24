@@ -642,9 +642,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nameRow.addView(name);
-        code.setColorFilter(ContextCompat.getColor(this, R.color.home_text_muted));
         ImageView code = new ImageView(this);
         code.setImageResource(R.drawable.ic_code_small);
+        code.setColorFilter(ContextCompat.getColor(this, R.color.home_text_muted));
         LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
         codeParams.setMarginStart(dp(7));
         nameRow.addView(code, codeParams);
