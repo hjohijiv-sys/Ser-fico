@@ -637,7 +637,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
         name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         name.setLineHeight(dp(19));
         name.setTypeface(ResourcesCompat.getFont(this, configured ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono));
         name.setMaxWidth(dp(150));
@@ -659,7 +659,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             timeRow.setPadding(0, dp(4), 0, 0);
             TextView time = new TextView(this);
             time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
-            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
             time.setLineHeight(dp(17));
             time.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
             timeRow.addView(time);
