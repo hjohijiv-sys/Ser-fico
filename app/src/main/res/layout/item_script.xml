@@ -20,7 +20,7 @@
     <com.serafico.orchestrator.EqualizerBarsView android:id="@+id/animation_state" android:layout_width="10dp" android:layout_height="10dp" android:layout_marginStart="5dp" android:visibility="gone"/>
    </LinearLayout>
   </LinearLayout>
-  <LinearLayout android:id="@+id/button_remove" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_home_remove" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center" android:orientation="horizontal" android:paddingStart="11dp" android:paddingTop="6dp" android:paddingEnd="11dp" android:paddingBottom="6dp" android:minHeight="32dp">
+  <LinearLayout android:id="@+id/button_remove" android:layout_width="wrap_content" android:layout_marginStart="10dp" android:layout_height="wrap_content" android:background="@drawable/bg_home_remove" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center" android:orientation="horizontal" android:paddingStart="11dp" android:paddingTop="6dp" android:paddingEnd="11dp" android:paddingBottom="6dp" android:minHeight="32dp">
    <ImageView android:layout_width="13dp" android:layout_height="13dp" android:src="@drawable/ic_trash" app:tint="@color/home_accent_red"/>
    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:fontFamily="@font/jetbrains_mono" android:text="@string/remove" android:textColor="@color/home_accent_red" android:textSize="12sp" android:lineHeight="18dp" android:fontWeight="500"/>
   </LinearLayout>
@@ -41,9 +41,12 @@
   <ImageView android:id="@+id/icon_log_panel_expand" android:layout_width="15dp" android:layout_height="15dp" android:src="@drawable/ic_chevron_down" app:tint="@color/home_text_secondary" android:contentDescription="@string/expand_log_panel"/>
  </LinearLayout>
  <LinearLayout android:id="@+id/log_panel_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-  <EditText android:id="@+id/input_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_home_search" android:drawableStart="@drawable/ic_search" android:drawablePadding="8dp" android:drawableTint="@color/home_text_muted" android:fontFamily="@font/jetbrains_mono" android:hint="@string/search_logs" android:inputType="text" android:paddingStart="10dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp" android:singleLine="true" android:textColor="@color/home_text_primary" android:textColorHint="@color/home_text_muted" android:textSize="12sp" android:lineHeight="18dp"/>
+  <FrameLayout android:layout_width="match_parent" android:layout_height="36dp" android:layout_marginTop="10dp">
+   <ImageView android:layout_width="13dp" android:layout_height="13dp" android:layout_gravity="start|center_vertical" android:layout_marginStart="10dp" android:src="@drawable/ic_search" app:tint="@color/home_text_muted"/>
+   <EditText android:id="@+id/input_search" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_home_search" android:fontFamily="@font/jetbrains_mono" android:hint="@string/search_logs" android:inputType="text" android:paddingStart="30dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp" android:singleLine="true" android:textColor="@color/home_text_primary" android:textColorHint="@color/home_text_muted" android:textSize="12sp" android:lineHeight="18dp"/>
+  </FrameLayout>
   <ScrollView android:id="@+id/scroll_log" android:layout_width="match_parent" android:layout_height="110dp" android:layout_marginTop="10dp" android:background="@drawable/bg_home_log" android:fillViewport="true" android:paddingStart="12dp" android:paddingTop="11dp" android:paddingEnd="12dp" android:paddingBottom="11dp" android:scrollbars="vertical">
-   <TextView android:id="@+id/text_log" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/jetbrains_mono" android:lineSpacingMultiplier="1.55" android:text="@string/log_empty" android:textColor="@color/home_text_primary" android:textSize="11.5sp" android:lineHeight="17dp"/>
+   <TextView android:id="@+id/text_log" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/jetbrains_mono" android:lineSpacingMultiplier="1.55" android:text="@string/log_empty" android:textColor="@color/home_text_primary" android:textSize="11.5sp" android:lineHeight="18dp"/>
   </ScrollView>
  </LinearLayout>
 </LinearLayout>
