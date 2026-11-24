@@ -637,7 +637,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         TextView name = new TextView(this);
         name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        name.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        name.setTypeface(ResourcesCompat.getFont(this, configured ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
