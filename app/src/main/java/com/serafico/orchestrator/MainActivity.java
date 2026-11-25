@@ -334,9 +334,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         ViewGroup parent = (ViewGroup) timeoutSection.getParent();
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(244));
-        params.setMargins(dp(16), 0, dp(16), -dp(64));
-        rootCardWebView.setElevation(dp(2));
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
+        params.setMargins(dp(16), 0, dp(16), 0);
         parent.setClipChildren(false);
         parent.setClipToPadding(false);
         View headerContainer = findViewById(R.id.spatial_header).getParent() instanceof View
