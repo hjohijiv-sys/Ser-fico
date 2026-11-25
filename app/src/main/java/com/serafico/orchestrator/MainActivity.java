@@ -319,12 +319,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         android.content.SharedPreferences prefs = getSharedPreferences("blockp_app_searches", MODE_PRIVATE);
         String stored = prefs.getString("recent_packages", "");
         List<String> recent = new ArrayList<>();
-        if (!stored.isEmpty()) for (String value : stored.split("\\n")) {
+        if (!stored.isEmpty()) for (String value : stored.split(";")) {
             if (!value.isEmpty() && !value.equals(entry.packageName)) recent.add(value);
         }
         recent.add(0, entry.packageName);
         while (recent.size() > 8) recent.remove(recent.size() - 1);
-        prefs.edit().putString("recent_packages", android.text.TextUtils.join("\\n", recent)).apply();
+        prefs.edit().putString("recent_packages", android.text.TextUtils.join(";", recent)).apply();
         renderRecentBlockpApps();
     }
 
@@ -342,7 +342,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             blockpRecentContainer.addView(empty);
             return;
         }
-        for (String packageName : stored.split("\\n")) {
+        for (String packageName : stored.split(";")) {
             BlockpAppAdapter.AppEntry found = null;
             for (BlockpAppAdapter.AppEntry entry : installedBlockpApps) if (entry.packageName.equals(packageName)) { found = entry; break; }
             if (found == null) continue;
