@@ -1813,32 +1813,62 @@
       const recheckBtn = document.getElementById("recheckBtn");
       const recheckLabel = document.getElementById("recheckLabel");
       const visualEl = document.getElementById("magiskVisual");
-      const RECHECK_DURATION = 2200;
 
-      function showGranted() {
+      function setSubtitle(value) {
+        const slash = document.createElement("span");
+        slash.className = "slash";
+        slash.textContent = "//";
+        cliSubtitle.replaceChildren(slash, document.createTextNode(value));
+      }
+
+      function showChecking(icon, title, subtitle) {
+        cliCard.classList.remove("state-disabled");
+        cliCard.classList.add("state-checking");
+        cliCheck.textContent = icon || "[?]";
+        cliTitle.textContent = title || "Checking Root Access";
+        setSubtitle(subtitle || "Re-evaluating elevated privileges...");
+        recheckLabel.textContent = "Checking...";
+        recheckBtn.disabled = true;
+        visualEl.classList.remove("is-playing", "is-granted", "is-disabled", "is-checking");
+        visualEl.classList.add("is-checking");
+      }
+
+      function showGranted(icon, title, subtitle) {
         cliCard.classList.remove("state-checking", "state-disabled");
-        cliCheck.textContent = "[✓]";
-        cliTitle.textContent = "Root Access Granted";
-        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
+        cliCheck.textContent = icon || "[✓]";
+        cliTitle.textContent = title || "Root Access Granted";
+        setSubtitle(subtitle || "The process can now make full use of all available resources");
+        recheckLabel.textContent = "Re-check";
+        recheckBtn.disabled = false;
         visualEl.classList.remove("is-playing", "is-checking", "is-disabled");
         visualEl.classList.add("is-granted");
       }
 
-      function showDisabled() {
+      function showDisabled(icon, title, subtitle) {
         cliCard.classList.remove("state-checking");
         cliCard.classList.add("state-disabled");
-        cliCheck.textContent = "[×]";
-        cliTitle.textContent = "Root Access Disabled";
-        cliSubtitle.innerHTML = '<span class="slash">//</span>The process is running without elevated privileges';
+        cliCheck.textContent = icon || "[×]";
+        cliTitle.textContent = title || "Root Access Disabled";
+        setSubtitle(subtitle || "The process is running without elevated privileges");
+        recheckLabel.textContent = "Re-check";
+        recheckBtn.disabled = false;
         visualEl.classList.remove("is-playing", "is-checking", "is-granted");
         visualEl.classList.add("is-disabled");
       }
+
+      window.applyRootStatus = function (state, icon, title, subtitle) {
+        if (state === "CHECKING") showChecking(icon, title, subtitle);
+        else if (state === "GRANTED") showGranted(icon, title, subtitle);
+        else showDisabled(icon, title, subtitle);
+      };
 
       window.playMagiskSequence = function () {
         cliCard.classList.remove("state-checking", "state-disabled");
         cliCheck.textContent = "[✓]";
         cliTitle.textContent = "Root Access Granted";
-        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
+        setSubtitle("The process can now make full use of all available resources");
+        recheckLabel.textContent = "Re-check";
+        recheckBtn.disabled = false;
         visualEl.classList.remove("is-playing", "is-checking", "is-granted", "is-disabled");
         void visualEl.offsetWidth;
         visualEl.classList.add("is-playing");
@@ -1846,27 +1876,12 @@
 
       function runRecheck() {
         if (recheckBtn.disabled) return;
-
-        recheckBtn.disabled = true;
-        recheckLabel.textContent = "Checking...";
-        cliCard.classList.remove("state-disabled");
-        cliCard.classList.add("state-checking");
-        cliCheck.textContent = "[?]";
-        cliTitle.textContent = "Checking Root Access";
-        cliSubtitle.innerHTML = '<span class="slash">//</span>Re-evaluating elevated privileges...';
-
-        visualEl.classList.remove("is-playing", "is-granted", "is-disabled", "is-checking");
-        visualEl.classList.add("is-checking");
-
-        window.setTimeout(function () {
-          if (Math.random() < 0.5) {
-            showGranted();
-          } else {
-            showDisabled();
-          }
-          recheckLabel.textContent = "Re-check";
-          recheckBtn.disabled = false;
-        }, RECHECK_DURATION);
+        showChecking("[?]", "Checking Root Access", "Re-evaluating elevated privileges...");
+        if (window.AndroidRootChecker && typeof window.AndroidRootChecker.recheck === "function") {
+          window.AndroidRootChecker.recheck();
+        } else {
+          showDisabled("[×]", "Root Check Unavailable", "The native root checker could not be reached");
+        }
       }
 
       recheckBtn.addEventListener("click", runRecheck);

@@ -34,6 +34,8 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import org.json.JSONObject;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -77,6 +79,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
     private WebView rootCardWebView;
+    private RootChecker rootChecker;
     private boolean rootCardPageReady;
     private boolean rootCardSequencePending;
     private ScriptDeathMonitor deathMonitor;
@@ -208,7 +211,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
+        rootChecker = new RootChecker();
+        rootChecker.setListener(this::applyRootCardStatus);
         initializeRootCard();
+        rootChecker.recheck();
         findViewById(R.id.fab_add).setOnClickListener(v -> {
             Intent intent = new Intent(this, AddScriptActivity.class);
             putMotionOrigin(intent, v);
@@ -385,9 +391,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         rootCardWebView.setFocusable(false);
         rootCardWebView.getSettings().setJavaScriptEnabled(true);
         rootCardWebView.getSettings().setDomStorageEnabled(false);
+        rootCardWebView.addJavascriptInterface(new RootCardJavascriptBridge(), "AndroidRootChecker");
         rootCardWebView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 rootCardPageReady = true;
+                if (rootChecker != null) applyRootCardStatus(rootChecker.getLastStatus());
                 if (rootCardSequencePending) playRootCardSequence();
             }
         });
@@ -406,8 +414,41 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
     }
 
+    private void applyRootCardStatus(@androidx.annotation.NonNull RootChecker.Status status) {
+        if (rootCardWebView == null || !rootCardPageReady) {
+            if (status.state == RootChecker.State.DISABLED) rootCardSequencePending = false;
+            return;
+        }
+        String javascript = "window.applyRootStatus && window.applyRootStatus("
+            + JSONObject.quote(status.state.name()) + ","
+            + JSONObject.quote(status.icon) + ","
+            + JSONObject.quote(status.title) + ","
+            + JSONObject.quote(status.subtitle) + ");";
+        rootCardWebView.evaluateJavascript(javascript, null);
+        if (status.state == RootChecker.State.GRANTED && rootCardSequencePending) {
+            playRootCardSequence();
+        } else if (status.state == RootChecker.State.DISABLED) {
+            rootCardSequencePending = false;
+        }
+    }
+
+    private final class RootCardJavascriptBridge {
+        @JavascriptInterface
+        public void recheck() {
+            uiHandler.post(() -> {
+                if (rootChecker != null && !isFinishing()) rootChecker.recheck();
+            });
+        }
+    }
+
     private void playRootCardSequence() {
         if (rootCardWebView == null) return;
+        if (rootChecker == null
+                || rootChecker.getLastStatus().state != RootChecker.State.GRANTED) {
+            rootCardSequencePending = rootChecker != null
+                && rootChecker.getLastStatus().state == RootChecker.State.CHECKING;
+            return;
+        }
         rootCardSequencePending = true;
         if (!rootCardPageReady) return;
         rootCardSequencePending = false;
@@ -490,6 +531,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         uiHandler.removeCallbacksAndMessages(null);
         if (spatialAnimator != null) spatialAnimator.cancel();
         if (deathMonitor != null) deathMonitor.stop();
+        if (rootChecker != null) rootChecker.release();
+        if (rootCardWebView != null) rootCardWebView.destroy();
         if (activeInstance.get() == this) {
             setUnderlyingSheetProgress(0f);
             activeInstance.clear();
