@@ -60,7 +60,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.lang.ref.WeakReference;
 
-public class MainActivity extends AppCompatActivity implements ScriptAdapter.Listener {
+public class MainActivity extends AppCompatActivity implements ScriptAdapter.Listener, NavDockController.Listener {
     private static WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
     private ScriptRepository repository;
     private final List<Script> scripts = new ArrayList<>();
@@ -70,6 +70,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private View timeoutSection, configuredTimeoutsSection;
     private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
     private RecyclerView recyclerScripts;
+    private View logsContentScroll, blockpContentScroll, blockpAppsContent, blockpBappsContent;
+    private TextView blockpAppsTab, blockpBappsTab;
+    private int blockpSection = 0;
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
@@ -183,6 +186,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         new NavDockController(this);
+        logsContentScroll = findViewById(R.id.main_content_scroll);
+        blockpContentScroll = findViewById(R.id.blockp_content_scroll);
+        blockpAppsContent = findViewById(R.id.blockp_apps_content);
+        blockpBappsContent = findViewById(R.id.blockp_bapps_content);
+        blockpAppsTab = findViewById(R.id.blockp_tab_apps);
+        blockpBappsTab = findViewById(R.id.blockp_tab_bapps);
+        blockpAppsTab.setOnClickListener(v -> selectBlockpSection(0));
+        blockpBappsTab.setOnClickListener(v -> selectBlockpSection(1));
         activeInstance = new WeakReference<>(this);
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
@@ -229,6 +240,53 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     }, 120L);
                 }
             });
+    }
+
+    @Override public void onNavigationSelected(int index) {
+        boolean showBlockP = index == 1;
+        View outgoing = showBlockP ? logsContentScroll : blockpContentScroll;
+        View incoming = showBlockP ? blockpContentScroll : logsContentScroll;
+        if (outgoing == null || incoming == null) return;
+        outgoing.animate().cancel();
+        incoming.animate().cancel();
+        incoming.setVisibility(View.VISIBLE);
+        incoming.setAlpha(0f);
+        incoming.setTranslationY(dp(8));
+        outgoing.animate().alpha(0f).translationY(dp(-5)).setDuration(150L)
+            .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
+        incoming.animate().alpha(1f).translationY(0f).setDuration(220L)
+            .setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f)).start();
+        View fab = findViewById(R.id.fab_add);
+        if (fab != null) fab.setVisibility(showBlockP ? View.GONE : View.VISIBLE);
+    }
+
+    private void selectBlockpSection(int section) {
+        if (section == blockpSection) return;
+        blockpSection = section;
+        boolean apps = section == 0;
+        blockpAppsTab.setBackgroundResource(apps
+            ? R.drawable.bg_blockp_tab_active : R.drawable.bg_blockp_tab_inactive);
+        blockpBappsTab.setBackgroundResource(apps
+            ? R.drawable.bg_blockp_tab_inactive : R.drawable.bg_blockp_tab_active);
+        blockpAppsTab.setTextColor(getColor(apps
+            ? R.color.home_accent_amber : R.color.home_text_secondary));
+        blockpBappsTab.setTextColor(getColor(apps
+            ? R.color.home_text_secondary : R.color.home_accent_amber));
+        blockpAppsTab.setTypeface(ResourcesCompat.getFont(this,
+            apps ? R.font.jetbrains_mono_bold : R.font.jetbrains_mono_medium));
+        blockpBappsTab.setTypeface(ResourcesCompat.getFont(this,
+            apps ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono_bold));
+        View from = apps ? blockpBappsContent : blockpAppsContent;
+        View to = apps ? blockpAppsContent : blockpBappsContent;
+        from.animate().cancel();
+        to.animate().cancel();
+        to.setVisibility(View.VISIBLE);
+        to.setAlpha(0f);
+        to.setTranslationY(dp(5));
+        from.animate().alpha(0f).translationY(dp(-3)).setDuration(110L)
+            .withEndAction(() -> from.setVisibility(View.GONE)).start();
+        to.animate().alpha(1f).translationY(0f).setDuration(180L)
+            .setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f)).start();
     }
 
     @Override protected void onResume() {
