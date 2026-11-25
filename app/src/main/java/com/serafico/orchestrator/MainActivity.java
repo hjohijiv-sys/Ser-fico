@@ -309,9 +309,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 if (info.packageName == null || info.packageName.isEmpty()) continue;
                 CharSequence label = pm.getApplicationLabel(info);
                 int source = resolveBlockpAppSource(pm, info);
-                android.graphics.drawable.Drawable icon;
-                try { icon = pm.getApplicationIcon(info); }
-                catch (PackageManager.NameNotFoundException ignored) { icon = getDrawable(R.mipmap.ic_launcher); }
+                android.graphics.drawable.Drawable icon = pm.getApplicationIcon(info);
+                if (icon == null) icon = getDrawable(R.mipmap.ic_launcher);
                 installedBlockpApps.add(new BlockpAppAdapter.AppEntry(
                     label == null ? info.packageName : label.toString(), info.packageName, icon, source));
             }
