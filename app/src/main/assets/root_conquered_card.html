@@ -25,7 +25,7 @@
       overflow: hidden;
       background: transparent;
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      color: #E2E4E9;
+      color: #E9DED1;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -45,8 +45,8 @@
       width: 100%;
       max-width: 960px;
       min-height: 132px;
-      background-color: #141619;
-      border: 1px solid #262A30;
+      background-color: #191411;
+      border: 1px solid #3A2D25;
       border-radius: 10px;
       padding: 16px 24px 16px 26px;
       display: flex;
@@ -64,7 +64,7 @@
     }
 
     .cli-card.state-disabled {
-      border-color: #23272F;
+      border-color: #342820;
     }
 
     /* Sutil brilho ambiente vindo da direita */
@@ -104,28 +104,28 @@
     .cli-prompt {
       font-size: 11.5px;
       line-height: 1.3;
-      color: #8B909E;
+      color: #B6A697;
     }
 
     .cli-prompt .user {
-      color: #D4D7DF;
+      color: #E9DED1;
     }
 
     .cli-prompt .su {
-      color: #F1B74B;
+      color: #D7A66A;
       transition: color 0.4s ease;
     }
 
     .cli-card.state-checking .cli-prompt .su {
-      color: #38BDF8;
+      color: #91A8AC;
     }
 
     .cli-card.state-disabled .cli-prompt .su {
-      color: #6B7280;
+      color: #7A6D63;
     }
 
     .cli-prompt .sep {
-      color: #5C6170;
+      color: #796A5E;
     }
 
     .cli-title-row {
@@ -135,7 +135,7 @@
     }
 
     .cli-check {
-      color: #F1B74B;
+      color: #D7A66A;
       font-size: 14px;
       font-weight: 700;
       flex-shrink: 0;
@@ -145,7 +145,7 @@
     .cli-title {
       font-size: 18px;
       font-weight: 700;
-      color: #F1B74B;
+      color: #D7A66A;
       letter-spacing: -0.02em;
       line-height: 1.2;
       transition: color 0.4s ease;
@@ -153,28 +153,28 @@
 
     .cli-card.state-checking .cli-check,
     .cli-card.state-checking .cli-title {
-      color: #38BDF8;
+      color: #91A8AC;
     }
 
     .cli-card.state-disabled .cli-check,
     .cli-card.state-disabled .cli-title {
-      color: #7D8594;
+      color: #958679;
     }
 
     .cli-subtitle {
       font-size: 12px;
       line-height: 1.4;
-      color: #8E94A2;
+      color: #B6A697;
       max-width: 660px;
       transition: color 0.4s ease;
     }
 
     .cli-card.state-disabled .cli-subtitle {
-      color: #626977;
+      color: #796A5E;
     }
 
     .cli-subtitle .slash {
-      color: #5A606E;
+      color: #796A5E;
       margin-right: 4px;
     }
 
@@ -191,7 +191,7 @@
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.03em;
-      color: #F1B74B;
+      color: #D7A66A;
       background-color: rgba(241, 183, 75, 0.08);
       border: 1px solid rgba(241, 183, 75, 0.34);
       border-radius: 6px;
@@ -209,19 +209,19 @@
     }
 
     .cli-card.state-checking .recheck-btn {
-      color: #38BDF8;
+      color: #91A8AC;
       background-color: rgba(56, 189, 248, 0.10);
       border-color: rgba(56, 189, 248, 0.42);
     }
 
     .cli-card.state-disabled .recheck-btn {
-      color: #9CA3AF;
+      color: #B6A697;
       background-color: rgba(125, 133, 148, 0.10);
       border-color: rgba(125, 133, 148, 0.34);
     }
 
     .cli-card.state-disabled .recheck-btn:hover:not(:disabled) {
-      color: #E2E4E9;
+      color: #E9DED1;
       background-color: rgba(125, 133, 148, 0.18);
       border-color: rgba(156, 163, 175, 0.55);
     }
@@ -402,7 +402,7 @@
 
     /* Camada base e reflexos físicos com transição suave de cor */
     .mask-base {
-      fill: #F1B74B;
+      fill: #D7A66A;
       transition: fill 0.45s ease;
     }
 
@@ -555,23 +555,23 @@
     }
 
     .is-checking .mask-base {
-      fill: #38BDF8;
+      fill: #91A8AC;
     }
 
     .is-checking .mask-bounce-soft {
-      fill: #7DD3FC;
+      fill: #C2D0CE;
       opacity: 0.45;
       animation: none;
     }
 
     .is-checking .mask-bounce-strong {
-      fill: #E0F2FE;
+      fill: #F0E7DA;
       opacity: 0.38;
       animation: none;
     }
 
     .is-checking .mask-rim-sparkle {
-      fill: #F0F9FF;
+      fill: #F4EDE3;
       opacity: 0.60;
       animation: rimShimmer 1.2s steps(2, end) infinite;
     }
@@ -641,7 +641,7 @@
     }
 
     .is-disabled .mask-base {
-      fill: #4B525E;
+      fill: #5D5149;
     }
 
     .is-disabled .mask-top-shade {
@@ -1171,7 +1171,7 @@
             <polyline
               class="bolt-line-glow"
               fill="none"
-              stroke="#F1B74B"
+              stroke="#D7A66A"
               stroke-opacity="0.48"
               stroke-width="4.5"
               stroke-linecap="square"
@@ -1184,7 +1184,7 @@
             <polyline
               class="bolt-line-core"
               fill="none"
-              stroke="#FFFDF2"
+              stroke="#F5EBDD"
               stroke-width="2"
               stroke-linecap="square"
               stroke-linejoin="miter"
@@ -1194,12 +1194,12 @@
 
             <!-- Clarão no ponto de impacto no chão -->
             <g class="ground-flash" shape-rendering="crispEdges">
-              <rect x="22" y="45" width="20" height="4" fill="#F1B74B" fill-opacity="0.7"/>
-              <rect x="26" y="46" width="12" height="3" fill="#FFFDF2"/>
+              <rect x="22" y="45" width="20" height="4" fill="#D7A66A" fill-opacity="0.7"/>
+              <rect x="26" y="46" width="12" height="3" fill="#F5EBDD"/>
             </g>
 
             <!-- Onda de choque horizontal pixelada -->
-            <g class="ground-shockwave" fill="#FFE29A" shape-rendering="crispEdges">
+            <g class="ground-shockwave" fill="#E8C58F" shape-rendering="crispEdges">
               <rect x="8" y="48" width="48" height="2" fill-opacity="0.65"/>
               <rect x="14" y="47" width="36" height="1" fill-opacity="0.85"/>
               <rect x="4" y="49" width="2" height="1" fill-opacity="0.5"/>
@@ -1213,7 +1213,7 @@
           <!-- Pedaço 1: Superior Esquerdo -->
           <div class="shard shard-tl">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
-              <g fill="#F1B74B">
+              <g fill="#D7A66A">
                 <rect x="18" y="0" width="4" height="2"/>
                 <rect x="14" y="1" width="3" height="2"/>
                 <rect x="13" y="2" width="4" height="3"/>
@@ -1228,7 +1228,7 @@
                 <rect x="10" y="16" width="9" height="3"/>
                 <rect x="12" y="19" width="7" height="2"/>
               </g>
-              <g fill="#FFF3D1" fill-opacity="0.7">
+              <g fill="#F3E4C8" fill-opacity="0.7">
                 <rect x="21" y="12" width="3" height="3"/>
                 <rect x="15" y="18" width="4" height="2"/>
               </g>
@@ -1238,7 +1238,7 @@
           <!-- Pedaço 2: Superior Direito -->
           <div class="shard shard-tr">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
-              <g fill="#F1B74B">
+              <g fill="#D7A66A">
                 <rect x="26" y="0" width="4" height="2"/>
                 <rect x="31" y="1" width="3" height="2"/>
                 <rect x="31" y="2" width="4" height="3"/>
@@ -1253,7 +1253,7 @@
                 <rect x="29" y="16" width="9" height="3"/>
                 <rect x="29" y="19" width="7" height="2"/>
               </g>
-              <g fill="#FFF3D1" fill-opacity="0.7">
+              <g fill="#F3E4C8" fill-opacity="0.7">
                 <rect x="24" y="12" width="3" height="3"/>
                 <rect x="29" y="18" width="4" height="2"/>
               </g>
@@ -1263,7 +1263,7 @@
           <!-- Pedaço 3: Inferior Esquerdo -->
           <div class="shard shard-bl">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
-              <g fill="#F1B74B">
+              <g fill="#D7A66A">
                 <rect x="8" y="21" width="7" height="2"/>
                 <rect x="9" y="23" width="7" height="2"/>
                 <rect x="19" y="24" width="5" height="3"/>
@@ -1276,7 +1276,7 @@
                 <rect x="22" y="35" width="2" height="7"/>
                 <rect x="23" y="42" width="1" height="4"/>
               </g>
-              <g fill="#FFF3D1" fill-opacity="0.75">
+              <g fill="#F3E4C8" fill-opacity="0.75">
                 <rect x="21" y="24" width="3" height="3"/>
                 <rect x="22" y="38" width="2" height="5"/>
               </g>
@@ -1286,7 +1286,7 @@
           <!-- Pedaço 4: Inferior Direito -->
           <div class="shard shard-br">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
-              <g fill="#F1B74B">
+              <g fill="#D7A66A">
                 <rect x="33" y="21" width="7" height="2"/>
                 <rect x="32" y="23" width="7" height="2"/>
                 <rect x="24" y="24" width="5" height="3"/>
@@ -1299,7 +1299,7 @@
                 <rect x="24" y="35" width="2" height="7"/>
                 <rect x="24" y="42" width="1" height="4"/>
               </g>
-              <g fill="#FFF3D1" fill-opacity="0.75">
+              <g fill="#F3E4C8" fill-opacity="0.75">
                 <rect x="24" y="24" width="3" height="3"/>
                 <rect x="24" y="38" width="2" height="5"/>
               </g>
@@ -1313,7 +1313,7 @@
         <!-- 3. Aura luminosa pixel art na base (construída camada por camada) -->
         <div class="pixel-aura">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 34" shape-rendering="crispEdges">
-            <g class="aura-outer" fill="#F1B74B">
+            <g class="aura-outer" fill="#D7A66A">
               <rect x="2" y="2" width="60" height="2" fill-opacity="0.04"/>
               <rect x="0" y="4" width="64" height="3" fill-opacity="0.06"/>
               <rect x="3" y="7" width="58" height="3" fill-opacity="0.09"/>
@@ -1327,7 +1327,7 @@
               <rect x="21" y="31" width="22" height="3" fill-opacity="0.32"/>
             </g>
 
-            <g class="aura-mid" fill="#F1B74B">
+            <g class="aura-mid" fill="#D7A66A">
               <rect x="10" y="6" width="44" height="2" fill-opacity="0.06"/>
               <rect x="12" y="8" width="40" height="3" fill-opacity="0.09"/>
               <rect x="14" y="11" width="36" height="3" fill-opacity="0.13"/>
@@ -1340,7 +1340,7 @@
               <rect x="23" y="32" width="18" height="2" fill-opacity="0.44"/>
             </g>
 
-            <g class="aura-core" fill="#F1B74B">
+            <g class="aura-core" fill="#D7A66A">
               <rect x="22" y="14" width="20" height="2" fill-opacity="0.08"/>
               <rect x="23" y="16" width="18" height="3" fill-opacity="0.12"/>
               <rect x="24" y="19" width="16" height="3" fill-opacity="0.17"/>
@@ -1351,7 +1351,7 @@
               <rect x="24" y="33" width="16" height="1" fill-opacity="0.58"/>
             </g>
 
-            <g class="aura-dither" fill="#F1B74B">
+            <g class="aura-dither" fill="#D7A66A">
               <rect x="6" y="1" width="1" height="1" fill-opacity="0.12"/>
               <rect x="12" y="1" width="1" height="1" fill-opacity="0.14"/>
               <rect x="19" y="1" width="1" height="1" fill-opacity="0.16"/>
@@ -1398,7 +1398,7 @@
               <rect x="40" y="27" width="1" height="1" fill-opacity="0.48"/>
             </g>
 
-            <g class="aura-sparks-1" fill="#F1B74B">
+            <g class="aura-sparks-1" fill="#D7A66A">
               <rect x="14" y="8" width="1" height="1" fill-opacity="0.55"/>
               <rect x="26" y="11" width="1" height="1" fill-opacity="0.65"/>
               <rect x="41" y="9" width="1" height="1" fill-opacity="0.55"/>
@@ -1406,7 +1406,7 @@
               <rect x="21" y="24" width="1" height="1" fill-opacity="0.70"/>
             </g>
 
-            <g class="aura-sparks-2" fill="#F1B74B">
+            <g class="aura-sparks-2" fill="#D7A66A">
               <rect x="19" y="6" width="1" height="1" fill-opacity="0.45"/>
               <rect x="37" y="13" width="1" height="1" fill-opacity="0.65"/>
               <rect x="48" y="11" width="1" height="1" fill-opacity="0.50"/>
@@ -1420,55 +1420,55 @@
         <div class="abandoned-machines" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 38" shape-rendering="crispEdges">
             <!-- Solo poeirento e sucata -->
-            <rect x="2" y="35" width="62" height="2" fill="#23272F"/>
-            <rect x="6" y="34" width="54" height="1" fill="#2D323C"/>
+            <rect x="2" y="35" width="62" height="2" fill="#342820"/>
+            <rect x="6" y="34" width="54" height="1" fill="#3B3029"/>
 
             <!-- Máquina abandonada esquerda: Rack/Terminal enferrujado e inclinado -->
-            <g fill="#282C35">
+            <g fill="#332923">
               <rect x="3" y="13" width="15" height="22"/>
               <rect x="4" y="11" width="13" height="2"/>
             </g>
             <!-- Moldura metálica e tela CRT apagada/trincada -->
-            <rect x="5" y="14" width="11" height="8" fill="#17191E"/>
-            <rect x="6" y="15" width="9" height="6" fill="#0E1014"/>
+            <rect x="5" y="14" width="11" height="8" fill="#211A16"/>
+            <rect x="6" y="15" width="9" height="6" fill="#100D0B"/>
             <!-- Trincado na tela apagada -->
-            <rect x="11" y="16" width="1" height="2" fill="#2F3540"/>
-            <rect x="10" y="18" width="1" height="2" fill="#2F3540"/>
+            <rect x="11" y="16" width="1" height="2" fill="#40332B"/>
+            <rect x="10" y="18" width="1" height="2" fill="#40332B"/>
             <!-- Gavetas de servidor quebradas e tortas -->
-            <rect x="5" y="24" width="11" height="3" fill="#1F222A"/>
-            <rect x="6" y="25" width="2" height="1" fill="#3B2923"/>
-            <rect x="5" y="29" width="10" height="3" fill="#1D2027"/>
+            <rect x="5" y="24" width="11" height="3" fill="#2B221C"/>
+            <rect x="6" y="25" width="2" height="1" fill="#4A3025"/>
+            <rect x="5" y="29" width="10" height="3" fill="#251D18"/>
             <!-- Manchas de ferrugem -->
-            <rect x="3" y="30" width="4" height="5" fill="#462D22"/>
-            <rect x="14" y="19" width="4" height="4" fill="#3D271E"/>
+            <rect x="3" y="30" width="4" height="5" fill="#513426"/>
+            <rect x="14" y="19" width="4" height="4" fill="#4A3024"/>
             <!-- Cabos partidos pendurados -->
-            <rect x="18" y="17" width="2" height="1" fill="#1E2229"/>
-            <rect x="19" y="18" width="1" height="5" fill="#1E2229"/>
-            <rect x="20" y="23" width="1" height="3" fill="#4B3124"/>
+            <rect x="18" y="17" width="2" height="1" fill="#2A211B"/>
+            <rect x="19" y="18" width="1" height="5" fill="#2A211B"/>
+            <rect x="20" y="23" width="1" height="3" fill="#5A3B2B"/>
 
             <!-- Máquina abandonada direita: Gerador/Relé desativado com antena quebrada -->
-            <g fill="#262A33">
+            <g fill="#352A23">
               <rect x="48" y="18" width="15" height="17"/>
               <rect x="50" y="16" width="11" height="2"/>
             </g>
             <!-- Antena torta e partida -->
-            <rect x="58" y="10" width="1" height="6" fill="#383E4A"/>
-            <rect x="59" y="8" width="1" height="3" fill="#383E4A"/>
-            <rect x="60" y="7" width="2" height="1" fill="#4E3326"/>
+            <rect x="58" y="10" width="1" height="6" fill="#4A3B31"/>
+            <rect x="59" y="8" width="1" height="3" fill="#4A3B31"/>
+            <rect x="60" y="7" width="2" height="1" fill="#65442F"/>
             <!-- Grade de ventilação e visor morto -->
-            <rect x="50" y="20" width="6" height="5" fill="#14161B"/>
-            <rect x="51" y="21" width="4" height="1" fill="#2B303A"/>
-            <rect x="51" y="23" width="4" height="1" fill="#2B303A"/>
-            <rect x="58" y="20" width="3" height="3" fill="#14161B"/>
+            <rect x="50" y="20" width="6" height="5" fill="#191411"/>
+            <rect x="51" y="21" width="4" height="1" fill="#3A2E26"/>
+            <rect x="51" y="23" width="4" height="1" fill="#3A2E26"/>
+            <rect x="58" y="20" width="3" height="3" fill="#191411"/>
             <!-- Ferrugem e musgo seco -->
-            <rect x="48" y="31" width="5" height="4" fill="#442B20"/>
-            <rect x="60" y="27" width="3" height="6" fill="#3D271E"/>
-            <rect x="46" y="33" width="3" height="2" fill="#26332B"/>
+            <rect x="48" y="31" width="5" height="4" fill="#503326"/>
+            <rect x="60" y="27" width="3" height="6" fill="#4A3024"/>
+            <rect x="46" y="33" width="3" height="2" fill="#30382D"/>
 
             <!-- Engrenagens caídas e parafusos no chão -->
-            <rect x="21" y="33" width="3" height="2" fill="#363B46"/>
-            <rect x="43" y="33" width="4" height="2" fill="#323742"/>
-            <rect x="44" y="32" width="2" height="1" fill="#473024"/>
+            <rect x="21" y="33" width="3" height="2" fill="#493A30"/>
+            <rect x="43" y="33" width="4" height="2" fill="#42352C"/>
+            <rect x="44" y="32" width="2" height="1" fill="#583B2A"/>
           </svg>
         </div>
 
@@ -1477,15 +1477,15 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
             <!-- Interrogação pixel art "?" ao lado da cabeça (visível no Re-check) -->
             <g class="curious-qmark">
-              <rect x="42" y="2" width="3" height="1" fill="#BAE6FD"/>
-              <rect x="41" y="3" width="1" height="1" fill="#38BDF8"/>
-              <rect x="45" y="3" width="1" height="2" fill="#38BDF8"/>
-              <rect x="44" y="5" width="1" height="1" fill="#38BDF8"/>
-              <rect x="43" y="6" width="1" height="2" fill="#7DD3FC"/>
-              <rect x="43" y="10" width="1" height="1" fill="#E0F2FE"/>
+              <rect x="42" y="2" width="3" height="1" fill="#C2D0CE"/>
+              <rect x="41" y="3" width="1" height="1" fill="#91A8AC"/>
+              <rect x="45" y="3" width="1" height="2" fill="#91A8AC"/>
+              <rect x="44" y="5" width="1" height="1" fill="#91A8AC"/>
+              <rect x="43" y="6" width="1" height="2" fill="#C2D0CE"/>
+              <rect x="43" y="10" width="1" height="1" fill="#F0E7DA"/>
             </g>
 
-            <g class="mask-base" fill="#F1B74B">
+            <g class="mask-base" fill="#D7A66A">
               <rect x="18" y="0" width="4" height="1"/>
               <rect x="26" y="0" width="4" height="1"/>
               <rect x="14" y="1" width="3" height="1"/>
@@ -1675,7 +1675,7 @@
             </g>
 
             <!-- Oclusão superior -->
-            <g class="mask-top-shade" fill="#141619">
+            <g class="mask-top-shade" fill="#191411">
               <rect x="18" y="0" width="4" height="1"/>
               <rect x="26" y="0" width="4" height="1"/>
               <rect x="14" y="1" width="3" height="1"/>
@@ -1711,7 +1711,7 @@
             </g>
 
             <!-- Rebate intermediário da luz subindo -->
-            <g class="mask-bounce-soft" fill="#FFE29A">
+            <g class="mask-bounce-soft" fill="#E8C58F">
               <rect x="14" y="7" width="4" height="1" fill-opacity="0.45"/>
               <rect x="30" y="7" width="4" height="1" fill-opacity="0.45"/>
               <rect x="15" y="9" width="4" height="1" fill-opacity="0.55"/>
@@ -1752,7 +1752,7 @@
             </g>
 
             <!-- Rebate direto intenso nas bordas inferiores -->
-            <g class="mask-bounce-strong" fill="#FFF3D1">
+            <g class="mask-bounce-strong" fill="#F3E4C8">
               <rect x="10" y="26" width="4" height="1" fill-opacity="0.85"/>
               <rect x="34" y="26" width="4" height="1" fill-opacity="0.85"/>
               <rect x="12" y="27" width="1" height="1"/>
@@ -1782,7 +1782,7 @@
             </g>
 
             <!-- Cintilação especular nas bordas -->
-            <g class="mask-rim-sparkle" fill="#FFFFFF">
+            <g class="mask-rim-sparkle" fill="#FFF6E9">
               <rect x="11" y="31" width="2" height="1" fill-opacity="0.6"/>
               <rect x="35" y="31" width="2" height="1" fill-opacity="0.6"/>
               <rect x="19" y="40" width="1" height="1" fill-opacity="0.7"/>
@@ -1791,7 +1791,7 @@
             </g>
 
             <!-- Rachaduras pixel art quando a máscara está desativada -->
-            <g class="mask-cracks" fill="#141619">
+            <g class="mask-cracks" fill="#191411">
               <rect x="32" y="11" width="1" height="2"/>
               <rect x="31" y="13" width="1" height="2"/>
               <rect x="30" y="15" width="1" height="2"/>
