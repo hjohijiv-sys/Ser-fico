@@ -339,7 +339,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         rootCardWebView.setElevation(dp(2));
         parent.setClipChildren(false);
         parent.setClipToPadding(false);
-        parent.addView(rootCardWebView, 0, params);
+        View headerContainer = findViewById(R.id.spatial_header).getParent() instanceof View
+            ? (View) findViewById(R.id.spatial_header).getParent() : null;
+        int headerIndex = headerContainer != null ? parent.indexOfChild(headerContainer) : -1;
+        int insertionIndex = headerIndex >= 0 ? headerIndex + 1 : 0;
+        parent.addView(rootCardWebView, insertionIndex, params);
         rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
     }
 
