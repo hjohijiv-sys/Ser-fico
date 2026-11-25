@@ -673,7 +673,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout.LayoutParams bappsParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
         bappsParams.setMargins(0, 0, 0, dp(14));
-        ((ViewGroup) blockpBappsContent).addView(bappsRootCardWebView, 0, bappsParams);
+        ((ViewGroup) blockpAppsContent).addView(bappsRootCardWebView, 0, bappsParams);
         bappsRootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
     }
 

@@ -110,7 +110,7 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         details.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
         TextView pkg = new TextView(context);
-        pkg.setTextColor(0xFF58606E); pkg.setTextSize(9f);
+        pkg.setTextColor(0xFF697382); pkg.setTextSize(10f);
         pkg.setTypeface(ResourcesCompat.getFont(context, R.font.jetbrains_mono));
         pkg.setSingleLine(true); pkg.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams pkgLp = new LinearLayout.LayoutParams(-1, -2);
@@ -121,11 +121,12 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         LinearLayout.LayoutParams packageRowLp = new LinearLayout.LayoutParams(-1, -2); packageRowLp.topMargin = dp(3);
         details.addView(packageRow, packageRowLp);
         details.removeView(pkg);
-        packageRow.addView(pkg, new LinearLayout.LayoutParams(0, -2, 1f));
+        pkg.setMaxWidth(dp(205));
+        packageRow.addView(pkg, new LinearLayout.LayoutParams(-2, -2));
         ImageView copy = new ImageView(context);
-        copy.setImageResource(R.drawable.ic_blockp_copy); copy.setColorFilter(0xFF697382);
-        copy.setContentDescription("Copy package name"); copy.setPadding(dp(5), dp(4), dp(5), dp(4));
-        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(dp(25), dp(24)); copyLp.setMarginStart(dp(3));
+        copy.setImageResource(R.drawable.ic_blockp_copy); copy.setColorFilter(0xFF4F5865); copy.setAlpha(0.78f);
+        copy.setContentDescription("Copy package name"); copy.setPadding(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(dp(18), dp(18)); copyLp.setMarginStart(dp(2));
         packageRow.addView(copy, copyLp);
 
         LinearLayout sourceRow = new LinearLayout(context);
