@@ -24,12 +24,15 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 import java.util.Objects;
+import java.util.HashSet;
+import java.util.Set;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
     public interface Listener { void onRemove(Script script, int position); void onEdit(Script script); void onClean(Script script); }
     private final List<Script> scripts;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Set<String> expandedLogPanels = new HashSet<>();
 
     public ScriptAdapter(List<Script> scripts, Listener listener) { this.scripts = scripts; this.listener = listener; }
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
@@ -48,9 +51,10 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView textName, textStatus, textFormat, textLog, textState;
         final EqualizerBarsView stateAnimation;
-        final View buttonRemove, buttonEdit, buttonClean;
+        final View buttonRemove, buttonEdit, buttonClean, logPanelToggle, logPanelContent;
         final EditText inputSearch;
         final ScrollView scrollLog;
+        final android.widget.ImageView logPanelExpandIcon;
         private TextWatcher searchWatcher;
         private String lastRawContent;
         private boolean hasRenderedContent;
@@ -80,6 +84,9 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             buttonClean = item.findViewById(R.id.button_clean);
             inputSearch = item.findViewById(R.id.input_search);
             scrollLog = item.findViewById(R.id.scroll_log);
+            logPanelToggle = item.findViewById(R.id.log_panel_toggle);
+            logPanelContent = item.findViewById(R.id.log_panel_content);
+            logPanelExpandIcon = item.findViewById(R.id.icon_log_panel_expand);
             scrollLog.setOnTouchListener((view, event) -> {
                 ViewParentRequest.disallow(view, event);
                 return false;
@@ -90,8 +97,31 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             handler.removeCallbacks(refresh);
             resetRenderedContent();
             textName.setText(log.name);
+            boolean logPanelExpanded = expandedLogPanels.contains(log.id);
+            logPanelContent.setVisibility(logPanelExpanded ? View.VISIBLE : View.GONE);
+            logPanelExpandIcon.setImageResource(logPanelExpanded
+                ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down);
+            logPanelToggle.setOnClickListener(v -> {
+                boolean expanded = expandedLogPanels.contains(log.id);
+                if (expanded) expandedLogPanels.remove(log.id);
+                else expandedLogPanels.add(log.id);
+                logPanelContent.setVisibility(expanded ? View.GONE : View.VISIBLE);
+                logPanelExpandIcon.setImageResource(expanded
+                    ? R.drawable.ic_chevron_down : R.drawable.ic_chevron_up);
+                logPanelExpandIcon.setContentDescription(itemView.getContext().getString(
+                    expanded ? R.string.expand_log_panel : R.string.collapse_log_panel));
+            });
             textStatus.setText(LogTailer.displayName(itemView.getContext(), android.net.Uri.parse(log.logUri)));
-            textFormat.setText(itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format)));
+            String formatLine = itemView.getContext().getString(R.string.label_format_value, LogFormat.label(log.format));
+            SpannableString styledFormat = new SpannableString(formatLine);
+            int formatLabelEnd = formatLine.indexOf(':') + 1;
+            styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
+                itemView.getContext(), R.color.home_text_secondary)), 0, formatLabelEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
+                itemView.getContext(), R.color.home_text_primary)), formatLabelEnd + 1,
+                styledFormat.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            textFormat.setText(styledFormat);
             if (searchWatcher != null) inputSearch.removeTextChangedListener(searchWatcher);
             inputSearch.setText("");
             buttonEdit.setOnClickListener(v -> listener.onEdit(log));
@@ -156,7 +186,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
-            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.text_log);
+            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.home_text_primary);
             CharSequence rendered = LogFormatRenderer.render(next, log.format, defaultColor);
             String term = query.trim();
             if (!term.isEmpty() && content != null) {
@@ -179,8 +209,8 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
                 textLog.setText(rendered);
             }
             textLog.post(() -> {
-                int minHeight = dp(110);
-                int maxHeight = dp(230);
+                int minHeight = dp(42);
+                int maxHeight = dp(290);
                 int contentHeight = textLog.getLineCount() * textLog.getLineHeight()
                     + textLog.getPaddingTop() + textLog.getPaddingBottom() + dp(20);
                 ViewGroup.LayoutParams params = scrollLog.getLayoutParams();
@@ -217,12 +247,12 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             String label = itemView.getContext().getString(R.string.state_label);
             SpannableString styled = new SpannableString(label + " " + value);
-            int labelColor = ContextCompat.getColor(itemView.getContext(), R.color.state_label);
+            int labelColor = ContextCompat.getColor(itemView.getContext(), R.color.home_text_secondary);
             styled.setSpan(new ForegroundColorSpan(labelColor), 0, label.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             int valueColor = ContextCompat.getColor(itemView.getContext(),
-                !configured ? R.color.text_secondary
-                    : (alive ? R.color.state_running : R.color.state_dead));
+                !configured ? R.color.home_text_secondary
+                    : (alive ? R.color.home_accent_green : R.color.home_accent_red));
             styled.setSpan(new ForegroundColorSpan(valueColor), label.length() + 1, styled.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             textState.setText(styled);

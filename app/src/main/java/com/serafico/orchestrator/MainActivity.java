@@ -1,21 +1,51 @@
 package com.serafico.orchestrator;
 
 import android.content.Intent;
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageManager;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.KeyEvent;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.animation.PathInterpolator;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.widget.Toast;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Choreographer;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.text.InputType;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.graphics.Typeface;
 import androidx.core.content.ContextCompat;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,8 +53,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.lang.ref.WeakReference;
 
 public class MainActivity extends AppCompatActivity implements ScriptAdapter.Listener {
+    private static WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
     private ScriptRepository repository;
     private final List<Script> scripts = new ArrayList<>();
     private ScriptAdapter adapter;
@@ -32,6 +69,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private View layoutEmpty;
     private View timeoutSection, configuredTimeoutsSection;
     private LinearLayout availableScriptsContainer, configuredTimeoutsContainer;
+    private RecyclerView recyclerScripts;
+    private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private SpatialDominoAnimator spatialAnimator;
+    private WebView rootCardWebView;
+    private boolean rootCardPageReady;
+    private boolean rootCardSequencePending;
+    private ScriptDeathMonitor deathMonitor;
+    private boolean firstResume = true;
+    private boolean initialSpatialLayoutHandled;
+    private boolean spatialNavigationPending;
+    private boolean useSpatialMiniCardEntrance = true;
+    private boolean returnEntrancePending;
+    private static final String DEAD_NOTIFICATION_CHANNEL = "script_dead";
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 7401;
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -48,6 +100,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                         Script updated = new Script(editId, name, uri, format, scripts.get(i).inactivityTimeoutMinutes);
                         scripts.set(i, updated);
                         repository.saveAll(scripts);
+                        if (deathMonitor != null) deathMonitor.updateScripts(scripts);
                         adapter.notifyItemChanged(i);
                         refreshUi();
                         return;
@@ -56,13 +109,81 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             }
             scripts.add(0, new Script(ScriptRepository.newId(), name, uri, format));
             repository.saveAll(scripts);
+            if (deathMonitor != null) deathMonitor.updateScripts(scripts);
             adapter.notifyItemInserted(0);
             refreshUi();
         });
 
+    private void postScriptStateNotification(Script script, boolean alive) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        NotificationManager manager =
+            (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                DEAD_NOTIFICATION_CHANNEL,
+                getString(R.string.dead_notification_channel),
+                NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription(getString(R.string.dead_notification_channel_description));
+            manager.createNotificationChannel(channel);
+        }
+
+        String title;
+        String message;
+        if (alive) {
+            title = getString(R.string.recovered_notification_title);
+            message = getString(R.string.recovered_notification_message, script.name);
+        } else {
+            int duration = script.inactivityTimeoutMinutes;
+            String elapsed = getResources().getQuantityString(
+                R.plurals.timeout_duration, duration, duration);
+            title = getString(R.string.dead_notification_title);
+            message = getString(R.string.dead_notification_message, script.name, elapsed);
+        }
+        Intent openApp = new Intent(this, MainActivity.class);
+        openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int notificationId = (script.id.hashCode() * 31
+            + (int) (System.currentTimeMillis() & 0x7fffffff)) & 0x7fffffff;
+        PendingIntent contentIntent = PendingIntent.getActivity(
+            this, notificationId, openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(
+                this, DEAD_NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+        try {
+            NotificationManagerCompat.from(this).notify(notificationId, notification.build());
+        } catch (SecurityException ignored) {
+            // Android 13+ may revoke notification permission while the app is running.
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                NOTIFICATION_PERMISSION_REQUEST);
+        }
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        new NavDockController(this);
+        activeInstance = new WeakReference<>(this);
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
         layoutEmpty = findViewById(R.id.layout_empty);
@@ -70,22 +191,275 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         configuredTimeoutsSection = findViewById(R.id.configured_timeouts_section);
         availableScriptsContainer = findViewById(R.id.container_available_scripts);
         configuredTimeoutsContainer = findViewById(R.id.container_configured_timeouts);
-        RecyclerView recycler = findViewById(R.id.recycler_scripts);
+        recyclerScripts = findViewById(R.id.recycler_scripts);
+        RecyclerView recycler = recyclerScripts;
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setNestedScrollingEnabled(false);
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
-        findViewById(R.id.fab_add).setOnClickListener(v -> addLogLauncher.launch(new Intent(this, AddScriptActivity.class)));
+        initializeRootCard();
+        findViewById(R.id.fab_add).setOnClickListener(v -> {
+            Intent intent = new Intent(this, AddScriptActivity.class);
+            putMotionOrigin(intent, v);
+            launchAddScriptAfterExit(intent);
+        });
         findViewById(R.id.button_clean_all).setOnClickListener(v -> confirmCleanAll());
         scripts.addAll(repository.loadAll());
         refreshUi();
+        deathMonitor = new ScriptDeathMonitor(this, this::postScriptStateNotification);
+        deathMonitor.start(scripts);
+
+        spatialAnimator = new SpatialDominoAnimator(this, collectSpatialTargets());
+        View content = findViewById(android.R.id.content);
+        content.getViewTreeObserver().addOnGlobalLayoutListener(
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    ViewTreeObserver observer = content.getViewTreeObserver();
+                    if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
+                    if (initialSpatialLayoutHandled || isFinishing()) return;
+                    initialSpatialLayoutHandled = true;
+                    spatialAnimator.setTargets(collectSpatialTargets());
+                    spatialAnimator.prepareInitialState();
+                    uiHandler.postDelayed(() -> {
+                        if (!isFinishing() && spatialAnimator != null) {
+                            useSpatialMiniCardEntrance = false;
+                            playRootCardSequence();
+                            spatialAnimator.playEntrance(null);
+                        }
+                    }, 120L);
+                }
+            });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (firstResume) {
+            firstResume = false;
+            return;
+        }
+        spatialNavigationPending = false;
+        if (returnEntrancePending) {
+            returnEntrancePending = false;
+            return;
+        }
+        if (spatialAnimator == null || isFinishing()) return;
+
+        useSpatialMiniCardEntrance = true;
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.prepareInitialState();
+        uiHandler.postDelayed(() -> {
+            if (isFinishing() || spatialAnimator == null) return;
+            spatialAnimator.setTargets(collectSpatialTargets());
+            spatialAnimator.prepareInitialState();
+            useSpatialMiniCardEntrance = false;
+            playRootCardSequence();
+            spatialAnimator.playEntrance(null);
+        }, 120L);
+    }
+
+    @Override public void onBackPressed() {
+        if (spatialNavigationPending) return;
+        if (spatialAnimator == null) {
+            super.onBackPressed();
+            return;
+        }
+        spatialNavigationPending = true;
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.playExit(() -> {
+            super.onBackPressed();
+            overridePendingTransition(0, 0);
+        });
+    }
+
+    private List<List<View>> collectSpatialTargets() {
+        List<List<View>> groups = new ArrayList<>(9);
+        addSpatialGroup(groups, findViewById(R.id.spatial_header));
+        if (rootCardWebView != null) groups.get(0).add(rootCardWebView);
+        addSpatialGroup(groups, findViewById(R.id.button_clean_all));
+        addSpatialGroup(groups, findViewById(R.id.timeout_section));
+        List<View> availableChips = new ArrayList<>();
+        for (int i = 0; i < availableScriptsContainer.getChildCount(); i++) {
+            availableChips.add(availableScriptsContainer.getChildAt(i));
+        }
+        groups.add(availableChips);
+
+        List<View> configuredChips = new ArrayList<>();
+        for (int i = 0; i < configuredTimeoutsContainer.getChildCount(); i++) {
+            configuredChips.add(configuredTimeoutsContainer.getChildAt(i));
+        }
+        groups.add(configuredChips);
+
+        List<View> scriptCards = new ArrayList<>();
+        List<View> actionRows = new ArrayList<>();
+        List<View> logPanelBars = new ArrayList<>();
+        if (recyclerScripts != null) {
+            for (int i = 0; i < recyclerScripts.getChildCount(); i++) {
+                View item = recyclerScripts.getChildAt(i);
+                View card = item.findViewById(R.id.script_card_root);
+                View actions = item.findViewById(R.id.script_actions_row);
+                View panel = item.findViewById(R.id.log_panel_toggle);
+                if (card != null) scriptCards.add(card);
+                if (actions != null) actionRows.add(actions);
+                if (panel != null) logPanelBars.add(panel);
+            }
+        }
+        groups.add(scriptCards);
+        groups.add(actionRows);
+        groups.add(logPanelBars);
+        addSpatialGroup(groups, findViewById(R.id.fab_add));
+
+        // Transformed cards intentionally grow beyond their original bounds.
+        // Remove clipping at every ancestor that could crop their 3D projection.
+        for (List<View> group : groups) {
+            for (View target : group) disableSpatialClipping(target);
+        }
+        return groups;
+    }
+
+    private void initializeRootCard() {
+        rootCardWebView = new WebView(this);
+        rootCardWebView.setBackgroundColor(Color.TRANSPARENT);
+        rootCardWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        rootCardWebView.setVerticalScrollBarEnabled(false);
+        rootCardWebView.setHorizontalScrollBarEnabled(false);
+        rootCardWebView.setFocusable(false);
+        rootCardWebView.getSettings().setJavaScriptEnabled(true);
+        rootCardWebView.getSettings().setDomStorageEnabled(false);
+        rootCardWebView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                rootCardPageReady = true;
+                if (rootCardSequencePending) playRootCardSequence();
+            }
+        });
+
+        ViewGroup parent = (ViewGroup) timeoutSection.getParent();
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
+        params.setMargins(dp(16), 0, dp(16), 0);
+        parent.setClipChildren(false);
+        parent.setClipToPadding(false);
+        View headerContainer = findViewById(R.id.spatial_header).getParent() instanceof View
+            ? (View) findViewById(R.id.spatial_header).getParent() : null;
+        int headerIndex = headerContainer != null ? parent.indexOfChild(headerContainer) : -1;
+        int insertionIndex = headerIndex >= 0 ? headerIndex + 1 : 0;
+        parent.addView(rootCardWebView, insertionIndex, params);
+        rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
+    }
+
+    private void playRootCardSequence() {
+        if (rootCardWebView == null) return;
+        rootCardSequencePending = true;
+        if (!rootCardPageReady) return;
+        rootCardSequencePending = false;
+        rootCardWebView.evaluateJavascript(
+            "window.playMagiskSequence && window.playMagiskSequence();", null);
+    }
+
+    private void disableSpatialClipping(View target) {
+        View current = target;
+        while (current != null) {
+            if (current instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) current;
+                group.setClipChildren(false);
+                group.setClipToPadding(false);
+                group.setClipToOutline(false);
+            }
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+    }
+
+    private void addSpatialGroup(List<List<View>> groups, View view) {
+        List<View> group = new ArrayList<>(1);
+        if (view != null) group.add(view);
+        groups.add(group);
+    }
+
+    private void launchAddScriptAfterExit(Intent intent) {
+        if (spatialNavigationPending) return;
+        spatialNavigationPending = true;
+        if (spatialAnimator == null) {
+            addLogLauncher.launch(intent);
+            overridePendingTransition(0, 0);
+            return;
+        }
+        spatialAnimator.setTargets(collectSpatialTargets());
+        spatialAnimator.playExit(null);
+        // AddScriptActivity is translucent: start it over the still-running
+        // home-screen exit so its sheet can rise while the background leaves.
+        addLogLauncher.launch(intent);
+        overridePendingTransition(0, 0);
+    }
+
+    static void beginReturnTransition() {
+        MainActivity activity = activeInstance.get();
+        if (activity == null || activity.isFinishing() || activity.spatialAnimator == null) return;
+        activity.returnEntrancePending = true;
+        activity.spatialNavigationPending = false;
+        activity.spatialAnimator.setTargets(activity.collectSpatialTargets());
+        activity.spatialAnimator.prepareInitialState();
+        activity.useSpatialMiniCardEntrance = false;
+        activity.playRootCardSequence();
+        activity.spatialAnimator.playEntrance(null);
+    }
+
+    static void setUnderlyingSheetProgress(float progress) {
+        MainActivity activity = activeInstance.get();
+        if (activity == null) return;
+        float p = Math.max(0f, Math.min(1f, progress));
+        View screen = activity.findViewById(android.R.id.content);
+        if (screen != null && screen.getWidth() > 0) {
+            screen.setPivotX(screen.getWidth() * 0.5f);
+            screen.setPivotY(0f);
+            float bgScale = 1f - p * 0.032f;
+            screen.setScaleX(bgScale);
+            screen.setScaleY(bgScale);
+            screen.setAlpha(1f - p * 0.34f);
+        }
+        View fab = activity.findViewById(R.id.fab_add);
+        if (fab != null && (activity.spatialAnimator == null || !activity.spatialAnimator.isRunning())) {
+            float fabScale = 1f - p * 0.14f;
+            fab.setScaleX(fabScale);
+            fab.setScaleY(fabScale);
+            fab.setRotation(p * 45f);
+            fab.setAlpha(Math.max(0f, 1f - p * 1.4f));
+        }
+    }
+
+    @Override protected void onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null);
+        if (spatialAnimator != null) spatialAnimator.cancel();
+        if (deathMonitor != null) deathMonitor.stop();
+        if (activeInstance.get() == this) {
+            setUnderlyingSheetProgress(0f);
+            activeInstance.clear();
+        }
+        super.onDestroy();
     }
 
     @Override public void onRemove(Script script, int position) {
-        scripts.remove(position);
-        repository.saveAll(scripts);
-        adapter.notifyItemRemoved(position);
-        refreshUi();
+        showTuiConfirmationDialog(
+            getString(R.string.remove_log_title),
+            getString(R.string.remove_log_message, script.name),
+            0xFFF2B84B,
+            getString(R.string.cancel),
+            getString(R.string.remove),
+            0xFFE06C75,
+            () -> {
+                int currentPosition = -1;
+                for (int i = 0; i < scripts.size(); i++) {
+                    if (scripts.get(i).id.equals(script.id)) {
+                        currentPosition = i;
+                        break;
+                    }
+                }
+                if (currentPosition == -1) return;
+                scripts.remove(currentPosition);
+                repository.saveAll(scripts);
+                if (deathMonitor != null) deathMonitor.updateScripts(scripts);
+                adapter.notifyItemRemoved(currentPosition);
+                refreshUi();
+            });
     }
 
 
@@ -95,21 +469,37 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_NAME, script.name);
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_URI, script.logUri);
         intent.putExtra(AddScriptActivity.EXTRA_INITIAL_FORMAT, script.format);
-        addLogLauncher.launch(intent);
+        int position = scripts.indexOf(script);
+        RecyclerView.ViewHolder holder = position >= 0
+            ? recyclerScripts.findViewHolderForAdapterPosition(position) : null;
+        View anchor = holder != null ? holder.itemView : findViewById(R.id.fab_add);
+        putMotionOrigin(intent, anchor);
+        launchAddScriptAfterExit(intent);
+    }
+
+    private void putMotionOrigin(Intent intent, View anchor) {
+        if (anchor == null) return;
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        intent.putExtra(AddScriptActivity.EXTRA_MOTION_ORIGIN_X,
+            location[0] + anchor.getWidth() / 2);
+        intent.putExtra(AddScriptActivity.EXTRA_MOTION_ORIGIN_Y,
+            location[1] + anchor.getHeight() / 2);
     }
 
     @Override public void onClean(Script script) {
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setCustomTitle(makeConfirmationTitle(getString(R.string.clean_log_title), 0xFFE7C66A))
-            .setMessage(getString(R.string.clean_log_message, script.name))
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.clean, (d, which) -> {
+        showTuiConfirmationDialog(
+            getString(R.string.clean_log_title),
+            getString(R.string.clean_log_message, script.name),
+            0xFFF2B84B,
+            getString(R.string.cancel),
+            getString(R.string.clean),
+            0xFFF2B84B,
+            () -> {
                 boolean ok = LogTailer.clear(this, script.logUri);
                 Toast.makeText(this, ok ? R.string.clean_success : R.string.clean_failed, Toast.LENGTH_SHORT).show();
                 adapter.notifyDataSetChanged();
-            }).create();
-        styleConfirmationDialog(dialog);
-        dialog.show();
+            });
     }
 
     private void confirmCleanAll() {
@@ -117,76 +507,180 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             Toast.makeText(this, R.string.no_logs_to_clean, Toast.LENGTH_SHORT).show();
             return;
         }
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setCustomTitle(makeConfirmationTitle(getString(R.string.clean_all_title), 0xFFE56A60))
-            .setMessage(R.string.clean_all_message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.clean_all, (d, which) -> {
+        showTuiConfirmationDialog(
+            getString(R.string.clean_all_title),
+            getString(R.string.clean_all_message),
+            0xFFE06C75,
+            getString(R.string.cancel),
+            getString(R.string.clean_all),
+            0xFFE06C75,
+            () -> {
                 int cleared = 0;
                 for (Script script : scripts) if (LogTailer.clear(this, script.logUri)) cleared++;
                 adapter.notifyDataSetChanged();
                 Toast.makeText(this, getString(R.string.clean_all_result, cleared, scripts.size()), Toast.LENGTH_LONG).show();
-            }).create();
-        styleConfirmationDialog(dialog);
-        dialog.show();
+            });
     }
 
-
-
-    private View makeConfirmationTitle(String title, int iconColor) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int horizontal = dp(24);
-        int vertical = dp(20);
-        row.setPadding(horizontal, vertical, horizontal, dp(8));
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.ic_alert_triangle);
-        icon.setColorFilter(iconColor);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(22), dp(22));
-        iconParams.setMarginEnd(dp(12));
-        row.addView(icon, iconParams);
-
-        TextView label = new TextView(this);
-        label.setText(title);
-        label.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        return row;
-    }
-
-    private int dp(int value) {
+    private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private void styleConfirmationDialog(AlertDialog dialog) {
-        dialog.setOnShowListener(ignored -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(
-                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+    private GradientDrawable dialogShape(int fill, int stroke, float radiusDp) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(radiusDp));
+        shape.setStroke(dp(1), stroke);
+        return shape;
+    }
+
+    private void showTuiConfirmationDialog(String title, String message, int iconColor,
+                                           String cancelText, String confirmText,
+                                           int confirmColor, Runnable onConfirm) {
+        final Dialog dialog = new Dialog(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(18), dp(18), dp(16));
+        card.setBackground(dialogShape(Color.rgb(12, 13, 16), 0xFF323846, 6f));
+        card.setElevation(dp(16));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout iconFrame = new FrameLayout(this);
+        LinearLayout.LayoutParams iconBox = new LinearLayout.LayoutParams(dp(22), dp(22));
+        iconBox.setMarginEnd(dp(10));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_alert_triangle);
+        icon.setColorFilter(iconColor);
+        FrameLayout.LayoutParams iconGlyph = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER);
+        iconFrame.addView(icon, iconGlyph);
+        header.addView(iconFrame, iconBox);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextColor(0xFFD8DEE9);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+        titleView.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        titleView.setLetterSpacing(-0.01f);
+        titleView.setLineHeight(dp(22));
+        header.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(header, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView body = new TextView(this);
+        body.setText(message);
+        body.setTextColor(0xFF8B949E);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        body.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+        body.setLineSpacing(0f, 1.30f);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bodyParams.topMargin = dp(12);
+        card.addView(body, bodyParams);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionsParams.topMargin = dp(12);
+
+        Button cancel = createDialogButton(cancelText, 0xFF8B949E,
+            0xFF121418, 0xFF22262F);
+        Button confirm = createDialogButton(confirmText, confirmColor,
+            confirmColor == 0xFFE06C75 ? 0x1FE06C75 : 0x1FF2B84B,
+            confirmColor == 0xFFE06C75 ? 0x61E06C75 : 0x59F2B84B);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cancelParams.setMarginEnd(dp(10));
+        actions.addView(cancel, cancelParams);
+        actions.addView(confirm);
+        card.addView(actions, actionsParams);
+
+        dialog.setContentView(card);
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.dimAmount = 0.32f;
+            window.setAttributes(attributes);
+            window.setGravity(Gravity.CENTER);
+        }
+
+        final boolean[] closing = {false};
+        Runnable dismissWithAnimation = () -> {
+            if (closing[0]) return;
+            closing[0] = true;
+            card.animate().cancel();
+            card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
+                .setDuration(300L)
+                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator animation) {
+                        dialog.dismiss();
+                    }
+                }).start();
+        };
+        dialog.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                dismissWithAnimation.run();
+                return true;
             }
-            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
-            TextView message = dialog.findViewById(android.R.id.message);
-            int primary = ContextCompat.getColor(this, R.color.text_primary);
-            int secondary = ContextCompat.getColor(this, R.color.text_secondary);
-            int accent = ContextCompat.getColor(this, R.color.accent_orange);
-            if (title != null) {
-                title.setTextColor(primary);
-                title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            }
-            if (message != null) message.setTextColor(secondary);
-            Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            for (Button button : new Button[]{negative, positive}) {
-                if (button != null) {
-                    button.setTextColor(accent);
-                    button.setAllCaps(false);
-                    button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-                }
-            }
+            return keyCode == KeyEvent.KEYCODE_BACK;
         });
+        cancel.setOnClickListener(v -> dismissWithAnimation.run());
+        confirm.setOnClickListener(v -> {
+            if (closing[0]) return;
+            closing[0] = true;
+            card.animate().cancel();
+            card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
+                .setDuration(300L)
+                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator animation) {
+                        dialog.dismiss();
+                        if (onConfirm != null && !isFinishing()) onConfirm.run();
+                    }
+                }).start();
+        });
+
+        card.setAlpha(0f);
+        card.setTranslationY(dp(12));
+        card.setScaleX(0.95f);
+        card.setScaleY(0.95f);
+        dialog.show();
+        Window shownWindow = dialog.getWindow();
+        if (shownWindow != null) {
+            float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+            shownWindow.setLayout(dp(Math.min(390f, screenWidthDp - 32f)),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(440L)
+            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .start();
+    }
+
+    private Button createDialogButton(String text, int textColor, int fillColor, int strokeColor) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextColor(textColor);
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+        button.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        button.setIncludeFontPadding(false);
+        button.setPadding(dp(12), dp(6), dp(12), dp(6));
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setBackground(dialogShape(fillColor, strokeColor, 4f));
+        return button;
     }
 
     private void refreshUi() {
@@ -196,28 +690,106 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     private void renderTimeoutSection() {
-        timeoutSection.setVisibility(scripts.isEmpty() ? View.GONE : View.VISIBLE);
-        availableScriptsContainer.removeAllViews();
-        configuredTimeoutsContainer.removeAllViews();
+        reconcileMiniCards(availableScriptsContainer, false);
+        reconcileMiniCards(configuredTimeoutsContainer, true);
+        updateMiniCardSectionVisibility();
+    }
+
+    private void reconcileMiniCards(LinearLayout container, boolean configured) {
+        Set<String> desiredIds = new HashSet<>();
+        int desiredPosition = 0;
+        int entryIndex = 0;
+        int gradientIndex = 0;
+
+        for (Script script : scripts) {
+            if (configured && script.inactivityTimeoutMinutes <= 0) continue;
+            desiredIds.add(script.id);
+
+            View chip = findMiniCard(container, script.id);
+            if (chip == null) {
+                chip = createTimeoutChip(script, configured, gradientIndex);
+                chip.setTag(script.id);
+                container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
+
+                MiniCardSpring spring = new MiniCardSpring(chip, dp(14), 0f, !configured);
+                miniCardSprings.put(chip, spring);
+                if (useSpatialMiniCardEntrance) {
+                    spring.setProgress(1f);
+                } else {
+                    spring.setProgress(0f);
+                    spring.animateTo(1f, entryIndex * 55L, null);
+                    entryIndex++;
+                }
+            } else {
+                bindTimeoutChip(chip, script, configured, gradientIndex);
+                MiniCardSpring spring = miniCardSprings.get(chip);
+                if (spring != null && !spring.isHeadingTo(1f)) {
+                    chip.setEnabled(true);
+                    chip.setClickable(true);
+                    spring.animateTo(1f, entryIndex * 55L, null);
+                    entryIndex++;
+                }
+                int currentPosition = container.indexOfChild(chip);
+                if (currentPosition != desiredPosition) {
+                    container.removeView(chip);
+                    container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
+                }
+            }
+            desiredPosition++;
+            if (configured) gradientIndex++;
+        }
+
+        int exitIndex = 0;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            Object tag = child.getTag();
+            String id = tag instanceof String ? (String) tag : null;
+            if (id != null && desiredIds.contains(id)) continue;
+
+            MiniCardSpring spring = miniCardSprings.get(child);
+            if (spring == null || spring.isHeadingTo(0f)) continue;
+            child.setEnabled(false);
+            child.setClickable(false);
+            final View exiting = child;
+            spring.animateTo(0f, exitIndex * 45L, () -> {
+                if (exiting.getParent() == container) container.removeView(exiting);
+                miniCardSprings.remove(exiting);
+                updateMiniCardSectionVisibility();
+            });
+            exitIndex++;
+        }
+    }
+
+    private View findMiniCard(LinearLayout container, String scriptId) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (scriptId.equals(child.getTag())) return child;
+        }
+        return null;
+    }
+
+    private void updateMiniCardSectionVisibility() {
         int configured = 0;
         for (Script script : scripts) {
-            availableScriptsContainer.addView(createTimeoutChip(script, false, 0));
-            if (script.inactivityTimeoutMinutes > 0) {
-                configuredTimeoutsContainer.addView(createTimeoutChip(script, true, configured));
-                configured++;
-            }
+            if (script.inactivityTimeoutMinutes > 0) configured++;
         }
-        configuredTimeoutsSection.setVisibility(configured > 0 ? View.VISIBLE : View.GONE);
+        timeoutSection.setVisibility(
+            scripts.isEmpty() && availableScriptsContainer.getChildCount() == 0
+                ? View.GONE : View.VISIBLE);
+        configuredTimeoutsSection.setVisibility(
+            configured == 0 && configuredTimeoutsContainer.getChildCount() == 0
+                ? View.GONE : View.VISIBLE);
     }
 
     private View createTimeoutChip(Script script, boolean configured, int gradientIndex) {
         LinearLayout chip = new LinearLayout(this);
-        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setOrientation(configured ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(dp(12), dp(9), dp(12), dp(9));
+        chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
+        chip.setMinimumHeight(dp(configured ? 58 : 35));
         chip.setBackground(configured
-            ? new TimeoutGradientDrawable(gradientIndex)
-            : ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
+            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
+            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -229,16 +801,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
-        name.setText(script.name);
-        name.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        name.setLineHeight(dp(19));
+        name.setTypeface(ResourcesCompat.getFont(this, configured ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nameRow.addView(name);
         ImageView code = new ImageView(this);
         code.setImageResource(R.drawable.ic_code_small);
+        code.setColorFilter(ContextCompat.getColor(this, R.color.home_text_muted));
         LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
         codeParams.setMarginStart(dp(7));
         nameRow.addView(code, codeParams);
@@ -248,123 +821,396 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout timeRow = new LinearLayout(this);
             timeRow.setOrientation(LinearLayout.HORIZONTAL);
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
-            timeRow.setPadding(0, dp(5), 0, 0);
+            timeRow.setPadding(0, dp(4), 0, 0);
             TextView time = new TextView(this);
-            time.setText(getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
-            time.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
+            time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            time.setLineHeight(dp(17));
+            time.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
             LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(12), dp(12));
             clockParams.setMarginStart(dp(6));
+            clock.setColorFilter(ContextCompat.getColor(this, R.color.home_accent_amber));
             timeRow.addView(clock, clockParams);
             chip.addView(timeRow);
         }
-        chip.setOnClickListener(v -> showTimeoutDialog(script));
+        bindTimeoutChip(chip, script, configured, gradientIndex);
         return chip;
     }
 
-    private void showTimeoutDialog(Script script) {
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(22), dp(16), dp(22), dp(4));
+    private void bindTimeoutChip(View chip, Script script, boolean configured, int gradientIndex) {
+        chip.setBackground(configured
+            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
+            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
+        LinearLayout card = (LinearLayout) chip;
+        LinearLayout nameRow = (LinearLayout) card.getChildAt(0);
+        ((TextView) nameRow.getChildAt(0)).setText(script.name);
+        if (configured && card.getChildCount() > 1) {
+            LinearLayout timeRow = (LinearLayout) card.getChildAt(1);
+            ((TextView) timeRow.getChildAt(0)).setText(
+                getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
+        }
+        chip.setOnClickListener(v -> showTimeoutDialog(script));
+    }
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+    /**
+     * Direct port of the reference HTML spring: semi-implicit Euler,
+     * dt capped at 32 ms, mass 1, identical spring constants and thresholds.
+     */
+    private static final class MiniCardSpring implements Choreographer.FrameCallback {
+        private final View view;
+        private final float translateDistance;
+        private final float blurRadius;
+        private final float exitStiffness;
+        private final float exitDamping;
+        private final float enterStiffness;
+        private final float enterDamping;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private float value = 1f;
+        private float velocity = 0f;
+        private float target = 1f;
+        private float scheduledTarget = 1f;
+        private long lastFrameNanos;
+        private boolean running;
+        private Runnable delayedTarget;
+        private Runnable onSettled;
+        private long transitionGeneration;
+
+        MiniCardSpring(View view, float translateDistance, float blurRadius,
+                       boolean availableScriptsCard) {
+            this.view = view;
+            this.translateDistance = translateDistance;
+            this.blurRadius = blurRadius;
+            exitStiffness = availableScriptsCard ? 260f : 240f;
+            exitDamping = availableScriptsCard ? 26f : 24f;
+            enterStiffness = availableScriptsCard ? 300f : 280f;
+            enterDamping = availableScriptsCard ? 19f : 18f;
+        }
+
+        void setProgress(float progress) {
+            value = progress;
+            velocity = 0f;
+            applyVisuals();
+        }
+
+        boolean isHeadingTo(float candidate) {
+            return scheduledTarget == candidate;
+        }
+
+        void animateTo(float nextTarget, long delayMillis, Runnable settled) {
+            // Invalidate any pending transition and its completion callback immediately.
+            // The current spring may keep moving during the stagger delay, but it must
+            // never execute a callback belonging to a transition that has been superseded.
+            final long generation = ++transitionGeneration;
+            if (delayedTarget != null) {
+                handler.removeCallbacks(delayedTarget);
+                delayedTarget = null;
+            }
+            onSettled = null;
+            scheduledTarget = nextTarget;
+
+            Runnable begin = () -> {
+                if (generation != transitionGeneration) return;
+                delayedTarget = null;
+                target = nextTarget;
+                onSettled = settled;
+                if (!running) {
+                    running = true;
+                    lastFrameNanos = 0L;
+                    Choreographer.getInstance().postFrameCallback(this);
+                }
+            };
+            if (delayMillis > 0L) {
+                delayedTarget = begin;
+                handler.postDelayed(begin, delayMillis);
+            } else {
+                begin.run();
+            }
+        }
+
+        @Override public void doFrame(long frameTimeNanos) {
+            if (!running) return;
+            float dt = lastFrameNanos == 0L ? 0f
+                : Math.min((frameTimeNanos - lastFrameNanos) / 1_000_000_000f, 0.032f);
+            lastFrameNanos = frameTimeNanos;
+
+            boolean entering = target > 0.5f;
+            float stiffness = entering ? enterStiffness : exitStiffness;
+            float damping = entering ? enterDamping : exitDamping;
+            float force = -stiffness * (value - target) - damping * velocity;
+            float acceleration = force; // mass = 1.0
+            velocity += acceleration * dt;
+            value += velocity * dt;
+            applyVisuals();
+
+            boolean settled = Math.abs(value - target) < 0.001f
+                && Math.abs(velocity) < 0.005f;
+            if (!settled) {
+                Choreographer.getInstance().postFrameCallback(this);
+                return;
+            }
+
+            value = target;
+            velocity = 0f;
+            running = false;
+            lastFrameNanos = 0L;
+            applyVisuals();
+            if (target == 1f) {
+                view.setScaleX(1f);
+                view.setScaleY(1f);
+                view.setTranslationY(0f);
+                view.setAlpha(1f);
+                if (Build.VERSION.SDK_INT >= 31) view.setRenderEffect(null);
+            }
+            Runnable callback = onSettled;
+            onSettled = null;
+            if (callback != null) callback.run();
+        }
+
+        private void applyVisuals() {
+            float progress = Math.max(0f, value);
+            float bounded = Math.min(1f, Math.max(0f, progress));
+            float scale = 0.82f + progress * 0.18f;
+            float translateY = (1f - bounded) * translateDistance;
+            float alpha = bounded;
+            float blur = (1f - bounded) * blurRadius;
+
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+            view.setTranslationY(translateY);
+            view.setAlpha(alpha);
+            if (Build.VERSION.SDK_INT >= 31) {
+                // Blur disabled for both entry and exit to keep mini-card rendering clean.
+                view.setRenderEffect(null);
+            }
+        }
+    }
+
+    private void showTimeoutDialog(Script script) {
+        final Dialog dialog = new Dialog(this);
+        final boolean[] closing = {false};
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(18), dp(18), dp(16));
+        card.setBackground(dialogShape(0xFF0C0D10, 0xFF323846, 6f));
+        card.setElevation(dp(16));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.TOP);
+        FrameLayout iconFrame = new FrameLayout(this);
+        LinearLayout.LayoutParams iconBox = new LinearLayout.LayoutParams(dp(22), dp(22));
+        iconBox.setMarginEnd(dp(10));
+        iconBox.topMargin = dp(1);
         ImageView clock = new ImageView(this);
         clock.setImageResource(R.drawable.ic_clock_small);
-        clock.setColorFilter(0xFFFF7656);
-        titleRow.addView(clock, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        clock.setColorFilter(0xFFF2B84B);
+        iconFrame.addView(clock, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        header.addView(iconFrame, iconBox);
+
         TextView title = new TextView(this);
         title.setText(R.string.timeout_dialog_title);
-        title.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0,
-            LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        titleParams.setMarginStart(dp(10));
-        titleRow.addView(title, titleParams);
-        content.addView(titleRow);
+        title.setTextColor(0xFFD8DEE9);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+        title.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        title.setLetterSpacing(-0.01f);
+        title.setLineHeight(dp(20));
+        header.addView(title, new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(header);
 
         TextView message = new TextView(this);
         message.setText(R.string.timeout_dialog_message);
-        message.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        message.setPadding(0, dp(12), 0, dp(14));
-        content.addView(message);
+        message.setTextColor(0xFF8B949E);
+        message.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        message.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+        message.setLineSpacing(0f, 1.55f);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        messageParams.topMargin = dp(13);
+        card.addView(message, messageParams);
 
         EditText minutes = new EditText(this);
         minutes.setSingleLine(true);
         minutes.setInputType(InputType.TYPE_CLASS_NUMBER);
-        minutes.setHint(R.string.timeout_minutes_hint);
-        minutes.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        minutes.setHintTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        minutes.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_input));
-        minutes.setPadding(dp(14), 0, dp(14), 0);
+        minutes.setFilters(new android.text.InputFilter[]{
+            new android.text.InputFilter.LengthFilter(4)
+        });
         minutes.setText(script.inactivityTimeoutMinutes > 0
-            ? String.valueOf(script.inactivityTimeoutMinutes) : "6");
-        content.addView(minutes, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+            ? String.valueOf(script.inactivityTimeoutMinutes) : "15");
+        minutes.setTextColor(0xFFD8DEE9);
+        minutes.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        minutes.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        minutes.setPadding(dp(12), dp(10), dp(12), dp(10));
+        minutes.setBackground(dialogShape(0xFF121418, 0xFF22262F, 4f));
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputParams.topMargin = dp(13);
+        card.addView(minutes, inputParams);
 
         LinearLayout presets = new LinearLayout(this);
         presets.setOrientation(LinearLayout.HORIZONTAL);
         presets.setGravity(Gravity.CENTER_VERTICAL);
-        presets.setPadding(0, dp(12), 0, 0);
         int[] values = {1, 3, 6, 10, 15};
-        for (int value : values) {
-            TextView preset = new TextView(this);
-            preset.setText(value + "m");
-            preset.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-            preset.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            preset.setGravity(Gravity.CENTER);
-            preset.setPadding(dp(9), dp(7), dp(9), dp(7));
-            preset.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_mini_card));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMarginEnd(dp(7));
-            presets.addView(preset, params);
-            preset.setOnClickListener(v -> minutes.setText(String.valueOf(value)));
-        }
-        content.addView(presets);
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setView(content)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.save_timeout, null)
-            .create();
-        dialog.setOnShowListener(ignored -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(
-                    ContextCompat.getDrawable(this, R.drawable.bg_dialog));
+        TextView[] chips = new TextView[values.length];
+        Runnable syncChips = () -> {
+            int selected = -1;
+            try { selected = Integer.parseInt(minutes.getText().toString().trim()); }
+            catch (Exception ignored) {}
+            for (int i = 0; i < values.length; i++) {
+                boolean active = values[i] == selected;
+                chips[i].setTextColor(active ? 0xFFF2B84B : 0xFF8B949E);
+                chips[i].setTypeface(ResourcesCompat.getFont(this,
+                    active ? R.font.jetbrains_mono_semibold : R.font.jetbrains_mono_medium));
+                GradientDrawable chipBg = new GradientDrawable();
+                chipBg.setColor(active ? 0x1FF2B84B : 0xFF121418);
+                chipBg.setCornerRadius(dp(4));
+                chipBg.setStroke(dp(1), active ? 0x73F2B84B : 0xFF22262F);
+                chips[i].setBackground(chipBg);
+                chips[i].setSelected(active);
             }
-            for (Button button : new Button[]{
-                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE),
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)}) {
-                if (button != null) {
-                    button.setTextColor(ContextCompat.getColor(this, R.color.accent_orange));
-                    button.setAllCaps(false);
-                    button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-                }
-            }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String raw = minutes.getText().toString().trim();
-                int value;
-                try { value = Integer.parseInt(raw); }
-                catch (Exception e) { value = 0; }
-                if (value <= 0 || value > 10080) {
-                    minutes.setError(getString(R.string.timeout_invalid));
-                    return;
-                }
-                script.inactivityTimeoutMinutes = value;
-                repository.saveAll(scripts);
-                adapter.notifyDataSetChanged();
-                renderTimeoutSection();
-                Toast.makeText(this, R.string.timeout_saved, Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
+        };
+        for (int i = 0; i < values.length; i++) {
+            final int presetValue = values[i];
+            TextView chip = new TextView(this);
+            chips[i] = chip;
+            chip.setText(presetValue + "m");
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+            chip.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+            chip.setOnClickListener(v -> {
+                if (closing[0] || !dialog.isShowing()) return;
+                minutes.setText(String.valueOf(presetValue));
+                minutes.setSelection(minutes.length());
+                syncChips.run();
             });
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) chipParams.setMarginStart(dp(8));
+            presets.addView(chip, chipParams);
+        }
+        LinearLayout.LayoutParams presetsParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        presetsParams.topMargin = dp(13);
+        card.addView(presets, presetsParams);
+
+        minutes.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                syncChips.run();
+                minutes.setBackground(dialogShape(
+                    minutes.hasFocus() ? 0xFF171A20 : 0xFF121418,
+                    minutes.hasFocus() ? 0xFFF2B84B : 0xFF22262F, 4f));
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
         });
+        minutes.setOnFocusChangeListener((v, hasFocus) -> {
+            minutes.setBackground(dialogShape(hasFocus ? 0xFF171A20 : 0xFF121418,
+                hasFocus ? 0xFFF2B84B : 0xFF22262F, 4f));
+        });
+        syncChips.run();
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionsParams.topMargin = dp(17);
+        Button cancel = createDialogButton(getString(R.string.cancel),
+            0xFF8B949E, 0xFF121418, 0xFF22262F);
+        Button save = createDialogButton(getString(R.string.save_timeout),
+            0xFFF2B84B, 0x1FF2B84B, 0x59F2B84B);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cancelParams.setMarginEnd(dp(10));
+        actions.addView(cancel, cancelParams);
+        actions.addView(save);
+        card.addView(actions, actionsParams);
+
+        dialog.setContentView(card);
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.dimAmount = 0.32f;
+            window.setAttributes(attributes);
+            window.setGravity(Gravity.CENTER);
+        }
+
+        Runnable dismissWithAnimation = () -> {
+            if (closing[0]) return;
+            closing[0] = true;
+            card.animate().cancel();
+            card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
+                .setDuration(280L)
+                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator animation) {
+                        dialog.dismiss();
+                    }
+                }).start();
+        };
+        dialog.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                dismissWithAnimation.run();
+                return true;
+            }
+            return keyCode == KeyEvent.KEYCODE_BACK;
+        });
+        cancel.setOnClickListener(v -> dismissWithAnimation.run());
+        save.setOnClickListener(v -> {
+            if (closing[0]) return;
+            String raw = minutes.getText().toString().trim();
+            int value;
+            try { value = Integer.parseInt(raw); }
+            catch (Exception e) { value = 0; }
+            if (value <= 0 || value > 9999) {
+                minutes.setError(getString(R.string.timeout_invalid));
+                return;
+            }
+            final int savedValue = value;
+            closing[0] = true;
+            card.animate().cancel();
+            card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
+                .setDuration(280L)
+                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator animation) {
+                        dialog.dismiss();
+                        if (isFinishing()) return;
+                        script.inactivityTimeoutMinutes = savedValue;
+                        repository.saveAll(scripts);
+                        requestNotificationPermissionIfNeeded();
+                        if (deathMonitor != null) deathMonitor.updateScripts(scripts);
+                        adapter.notifyDataSetChanged();
+                        renderTimeoutSection();
+                        Toast.makeText(MainActivity.this, R.string.timeout_saved,
+                            Toast.LENGTH_SHORT).show();
+                    }
+                }).start();
+        });
+
+        card.setAlpha(0f);
+        card.setTranslationY(dp(12));
+        card.setScaleX(0.95f);
+        card.setScaleY(0.95f);
         dialog.show();
+        Window shownWindow = dialog.getWindow();
+        if (shownWindow != null) {
+            float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+            shownWindow.setLayout(dp(Math.min(390f, screenWidthDp - 32f)),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(420L)
+            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .start();
     }
 }

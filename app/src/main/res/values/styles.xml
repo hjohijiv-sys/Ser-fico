@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SeraficoModalAnimation">
+        <item name="android:windowEnterAnimation">@anim/activity_modal_enter</item>
+        <item name="android:windowExitAnimation">@anim/activity_modal_exit</item>
+    </style>
+
+    <style name="Theme.Serafico.AddScript" parent="Theme.Serafico">
+        <item name="android:popupWindowStyle">@style/Widget.Serafico.PopupWindow</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.Serafico.PopupWindow" parent="@android:style/Widget.PopupWindow">
+        <item name="android:popupAnimationStyle">@style/SeraficoFormatPopupAnimation</item>
+    </style>
+
+    <style name="SeraficoFormatPopupAnimation">
+        <item name="android:windowEnterAnimation">@anim/format_popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/format_popup_exit</item>
+    </style>
+</resources>

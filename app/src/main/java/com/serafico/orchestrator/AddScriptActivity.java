@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -16,6 +17,8 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
 
 /** Adds a display name, format and existing .log file. */
 public class AddScriptActivity extends AppCompatActivity {
@@ -26,10 +29,13 @@ public class AddScriptActivity extends AppCompatActivity {
     public static final String EXTRA_INITIAL_NAME = "initial_name";
     public static final String EXTRA_INITIAL_URI = "initial_uri";
     public static final String EXTRA_INITIAL_FORMAT = "initial_format";
+    public static final String EXTRA_MOTION_ORIGIN_X = "motion_origin_x";
+    public static final String EXTRA_MOTION_ORIGIN_Y = "motion_origin_y";
     private EditText inputName;
     private TextView selectedFile;
     private Spinner spinnerFormat;
     private Uri selectedUri;
+    private boolean finishing;
 
     private final ActivityResultLauncher<Intent> filePicker =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -64,6 +70,20 @@ public class AddScriptActivity extends AppCompatActivity {
         };
         FormatAdapter formats = new FormatAdapter(formatLabels, formatIcons);
         spinnerFormat.setAdapter(formats);
+        spinnerFormat.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
+            }
+            return true;
+        });
+        spinnerFormat.setOnKeyListener((view, keyCode, event) -> {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP &&
+                (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER)) {
+                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
+                return true;
+            }
+            return false;
+        });
 
         String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
         if (editId != null) {
@@ -92,6 +112,11 @@ public class AddScriptActivity extends AppCompatActivity {
             filePicker.launch(intent);
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
+
+        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
+        int originX = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_X, -1);
+        int originY = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_Y, -1);
+        modalRoot.post(() -> modalRoot.enterFromScreenPoint(originX, originY));
     }
 
     private class FormatAdapter extends ArrayAdapter<String> {
@@ -105,23 +130,88 @@ public class AddScriptActivity extends AppCompatActivity {
         }
 
         @Override public View getView(int position, View convertView, ViewGroup parent) {
-            return makeRow(position, convertView, parent, R.layout.spinner_format_item, false);
+            return makeRow(position, parent, R.layout.spinner_format_item, false);
         }
 
         @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
-            return makeRow(position, convertView, parent, R.layout.spinner_format_dropdown, true);
+            return makeRow(position, parent, R.layout.spinner_format_dropdown, true);
         }
 
-        private View makeRow(int position, View convertView, ViewGroup parent, int layout, boolean dropdown) {
+        private View makeRow(int position, ViewGroup parent, int layout, boolean dropdown) {
             View row = LayoutInflater.from(AddScriptActivity.this).inflate(layout, parent, false);
             TextView label = row.findViewById(R.id.format_label);
             ImageView icon = row.findViewById(R.id.format_icon);
+            ImageView check = row.findViewById(R.id.format_check);
+            View option = row.findViewById(R.id.format_option_container);
             View divider = row.findViewById(R.id.format_divider);
+            boolean selected = dropdown && position == spinnerFormat.getSelectedItemPosition();
             label.setText(labels[position]);
+            label.setTextColor(androidx.core.content.ContextCompat.getColor(
+                AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.home_text_primary));
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f);
+            label.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
+                AddScriptActivity.this, selected ? R.font.jetbrains_mono_semibold : R.font.jetbrains_mono));
+            TextView badge = row.findViewById(R.id.format_badge);
+            if (badge != null) {
+                String[] badges = {"TXT", "</>", "HTML", "M↓", "JSON"};
+                badge.setText(badges[position]);
+                badge.setTextColor(androidx.core.content.ContextCompat.getColor(
+                    AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.home_text_muted));
+                badge.setSelected(selected);
+            }
             icon.setImageResource(icons[position]);
+            option.setActivated(false);
+            check.setVisibility(!dropdown || selected ? View.VISIBLE : View.GONE);
+            check.setImageResource(dropdown ? R.drawable.ic_check_selected : R.drawable.ic_chevron_down);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
             return row;
         }
+    }
+
+    private void animateDropdownRow(View row, int position) {
+        row.setAlpha(0f);
+        row.setTranslationY(dp(9));
+        row.postDelayed(() -> {
+            if (!row.isAttachedToWindow() || !ElasticModalFrameLayout.isMotionEnabled()) {
+                row.setAlpha(1f);
+                row.setTranslationY(0f);
+                return;
+            }
+            SpringAnimation alpha = new SpringAnimation(row, DynamicAnimation.ALPHA, 1f);
+            alpha.setStartValue(0f);
+            alpha.getSpring().setStiffness(650f).setDampingRatio(0.82f);
+            alpha.start();
+
+            SpringAnimation lift = new SpringAnimation(row, DynamicAnimation.TRANSLATION_Y, 0f);
+            lift.setStartValue(dp(9));
+            lift.getSpring().setStiffness(520f).setDampingRatio(0.72f);
+            lift.start();
+        }, position * 22L);
+    }
+
+    private float dp(float value) {
+        return value * getResources().getDisplayMetrics().density;
+    }
+
+    @Override public void finish() {
+        if (finishing) return;
+        finishing = true;
+        // Let touches reach MainActivity while the sheet is visually closing.
+        if (getWindow() != null) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        }
+        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
+        if (modalRoot == null || !ElasticModalFrameLayout.isMotionEnabled()) {
+            super.finish();
+            overridePendingTransition(0, 0);
+            return;
+        }
+        // Reveal the home screen while the sheet descends, rather than after it.
+        MainActivity.beginReturnTransition();
+        modalRoot.exit(() -> {
+            super.finish();
+            overridePendingTransition(0, 0);
+        });
     }
 
     private void save() {

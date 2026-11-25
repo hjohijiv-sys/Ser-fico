@@ -5,7 +5,8 @@
     <string name="edit">Edit</string>
     <string name="clean">Clean</string>
     <string name="clean_all">Clean all logs</string>
-    <string name="search_logs">Search within this log…</string>
+    <string name="log_panel">Log panel</string>
+    <string name="search_logs">Search within this log...</string>
     <string name="search_no_results">No matching log entries</string>
     <string name="clean_log_title">Clear log contents?</string>
     <string name="clean_log_message">This will permanently empty “%1$s”.</string>
@@ -34,6 +35,16 @@
     <string name="state_dead_value">Dead</string>
     <string name="state_in_execution">State: In execution</string>
     <string name="state_dead">State: Dead</string>
+    <string name="dead_notification_title">Script considered dead</string>
+    <string name="recovered_notification_title">Script active again</string>
+    <string name="recovered_notification_message">The script %1$s is displaying new logs again and is back in execution.</string>
+    <string name="dead_notification_channel">Script status</string>
+    <string name="dead_notification_channel_description">Notifications when a script stops producing new logs.</string>
+    <string name="dead_notification_message">The script %1$s has not displayed new logs for %2$s, so it was considered dead. Please check.</string>
+    <plurals name="timeout_duration">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="title_logs">Logs</string>
     <string name="subtitle_logs">%1$d log files</string>
     <string name="empty_state_title">No logs yet</string>
@@ -51,6 +62,8 @@
     <string name="save_changes">Save Changes</string>
     <string name="edit_write_permission_hint">For older entries, reselect the same file here to grant permission to clear its contents.</string>
     <string name="remove">Remove</string>
+    <string name="remove_log_title">Remove log?</string>
+    <string name="remove_log_message">Are you sure you want to remove “%1$s” from the app? The original log file will not be deleted.</string>
     <string name="error_log_file">Please choose a .log file.</string>
     <string name="error_name_required">Enter a name for this log.</string>
     <string name="error_file_required">Attach a .log file first.</string>
@@ -61,4 +74,6 @@
         <item>Markdown</item>
         <item>JSON</item>
     </string-array>
+    <string name="expand_log_panel">Expand log panel</string>
+    <string name="collapse_log_panel">Collapse log panel</string>
 </resources>

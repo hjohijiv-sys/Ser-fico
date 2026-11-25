@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Root Access Granted — Magisk Card</title>
+  <style>
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_regular.ttf') format('truetype'); font-weight: 400; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_medium.ttf') format('truetype'); font-weight: 500; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_semibold.ttf') format('truetype'); font-weight: 600; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('file:///android_res/font/jetbrains_mono_bold.ttf') format('truetype'); font-weight: 700; }
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #E2E4E9;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      padding: 14px 0 12px;
+    }
+
+    /* Card retangular horizontal */
+    .cli-card {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      min-height: 132px;
+      background-color: #141619;
+      border: 1px solid #262A30;
+      border-radius: 10px;
+      padding: 16px 24px 16px 26px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: none;
+      overflow: hidden;
+      transition: border-color 0.45s ease;
+    }
+
+    .cli-card.state-checking {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .cli-card.state-disabled {
+      border-color: #23272F;
+    }
+
+    /* Sutil brilho ambiente vindo da direita */
+    .cli-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 240px;
+      height: 100%;
+      background: radial-gradient(circle at 75% 82%, rgba(241, 183, 75, 0.08) 0%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.9s ease, background 0.6s ease;
+    }
+
+    .cli-card.state-checking::after {
+      background: radial-gradient(circle at 75% 65%, rgba(56, 189, 248, 0.10) 0%, transparent 72%);
+    }
+
+    .cli-card.state-disabled::after {
+      opacity: 0;
+    }
+
+    /* Coluna esquerda: texto compacto + botão interno Re-check */
+    .cli-content {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .cli-prompt {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: #8B909E;
+    }
+
+    .cli-prompt .user {
+      color: #D4D7DF;
+    }
+
+    .cli-prompt .su {
+      color: #F1B74B;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-checking .cli-prompt .su {
+      color: #38BDF8;
+    }
+
+    .cli-card.state-disabled .cli-prompt .su {
+      color: #6B7280;
+    }
+
+    .cli-prompt .sep {
+      color: #5C6170;
+    }
+
+    .cli-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cli-check {
+      color: #F1B74B;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: color 0.4s ease;
+    }
+
+    .cli-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #F1B74B;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-checking .cli-check,
+    .cli-card.state-checking .cli-title {
+      color: #38BDF8;
+    }
+
+    .cli-card.state-disabled .cli-check,
+    .cli-card.state-disabled .cli-title {
+      color: #7D8594;
+    }
+
+    .cli-subtitle {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #8E94A2;
+      max-width: 660px;
+      transition: color 0.4s ease;
+    }
+
+    .cli-card.state-disabled .cli-subtitle {
+      color: #626977;
+    }
+
+    .cli-subtitle .slash {
+      color: #5A606E;
+      margin-right: 4px;
+    }
+
+    /* Botão interno Re-check */
+    .cli-actions {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recheck-btn {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #F1B74B;
+      background-color: rgba(241, 183, 75, 0.08);
+      border: 1px solid rgba(241, 183, 75, 0.34);
+      border-radius: 6px;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .recheck-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .cli-card.state-checking .recheck-btn {
+      color: #38BDF8;
+      background-color: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+
+    .cli-card.state-disabled .recheck-btn {
+      color: #9CA3AF;
+      background-color: rgba(125, 133, 148, 0.10);
+      border-color: rgba(125, 133, 148, 0.34);
+    }
+
+    .cli-card.state-disabled .recheck-btn:hover:not(:disabled) {
+      color: #E2E4E9;
+      background-color: rgba(125, 133, 148, 0.18);
+      border-color: rgba(156, 163, 175, 0.55);
+    }
+
+    .recheck-icon {
+      display: inline-block;
+      line-height: 1;
+    }
+
+    /* Coluna direita: Palco da sequência cinematográfica */
+    .cli-visual {
+      position: relative;
+      z-index: 1;
+      width: 132px;
+      height: 106px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 1. Raio desenhado em linha + Onda de choque no solo */
+    .lightning-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .lightning-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .bolt-line-glow,
+    .bolt-line-core {
+      opacity: 0;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      will-change: stroke-dashoffset, opacity;
+    }
+
+    .ground-shockwave,
+    .ground-flash {
+      opacity: 0;
+      transform-origin: center bottom;
+    }
+
+    /* 2. Os 4 pedaços que surgem do impacto e se fundem */
+    .shards-layer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 78px;
+      height: 78px;
+      transform: translate(-50%, -68%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .shard {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .shard svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    /* Flash branco-dourado no instante exato da fusão dos 4 pedaços */
+    .fusion-burst {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 68px;
+      height: 68px;
+      transform: translate(-50%, -68%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 253, 240, 0.98) 0%,
+        rgba(255, 226, 154, 0.75) 38%,
+        rgba(241, 183, 75, 0) 72%
+      );
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+    }
+
+    /* 3. Aura luminosa pixel art na base */
+    .pixel-aura {
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 58px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 1.4s ease-out;
+    }
+
+    /* A aura some gradativamente durante o re-check e permanece apagada se desativada */
+    .is-checking .pixel-aura,
+    .is-disabled .pixel-aura {
+      opacity: 0;
+    }
+
+    .pixel-aura svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    .aura-outer,
+    .aura-mid,
+    .aura-core,
+    .aura-dither,
+    .aura-sparks-1,
+    .aura-sparks-2 {
+      opacity: 0;
+      transform-origin: center bottom;
+    }
+
+    /* 3B. Cenário pixel art de máquinas abandonadas (estado desativado) */
+    .abandoned-machines {
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 132px;
+      height: 76px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+    }
+
+    .abandoned-machines svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    .is-disabled .abandoned-machines {
+      opacity: 1;
+    }
+
+    /* 4. Ícone Magisk levitando */
+    .levitate {
+      position: relative;
+      z-index: 3;
+      margin-top: -28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .levitate svg {
+      width: 78px;
+      height: 78px;
+      display: block;
+      shape-rendering: crispEdges;
+      overflow: visible;
+    }
+
+    /* Camada base e reflexos físicos com transição suave de cor */
+    .mask-base {
+      fill: #F1B74B;
+      transition: fill 0.45s ease;
+    }
+
+    .mask-top-shade,
+    .mask-bounce-soft,
+    .mask-bounce-strong,
+    .mask-rim-sparkle {
+      opacity: 0;
+      transition: fill 0.45s ease, opacity 0.45s ease;
+    }
+
+    /* Interrogação pixel art "?" ao lado da cabeça durante o Re-check */
+    .curious-qmark {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .is-checking .curious-qmark {
+      opacity: 1;
+      animation: qmarkBob 0.85s steps(2, end) infinite;
+    }
+
+    /* Rachaduras e desgaste pixel art quando a máscara está desativada */
+    .mask-cracks {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .is-disabled .mask-cracks {
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       COREOGRAFIA COMPLETA DE ENTRADA (.is-playing):
+       ========================================================================= */
+
+    .is-playing.cli-visual {
+      animation: impactShake 0.30s ease-out 0.11s 1;
+    }
+
+    .is-playing .bolt-line-glow {
+      animation: boltGlowDrawAndFlash 0.42s linear 0s forwards;
+    }
+
+    .is-playing .bolt-line-core {
+      animation: boltCoreDrawAndFlash 0.38s linear 0s forwards;
+    }
+
+    .is-playing .ground-flash {
+      animation: groundFlashStrike 0.44s ease-out 0.11s forwards;
+    }
+
+    .is-playing .ground-shockwave {
+      animation: shockwaveExpand 0.50s cubic-bezier(0.16, 1, 0.3, 1) 0.11s forwards;
+    }
+
+    .is-playing .shard-tl {
+      animation: shardMergeTL 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.32s forwards;
+    }
+
+    .is-playing .shard-tr {
+      animation: shardMergeTR 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.35s forwards;
+    }
+
+    .is-playing .shard-bl {
+      animation: shardMergeBL 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.38s forwards;
+    }
+
+    .is-playing .shard-br {
+      animation: shardMergeBR 1.02s cubic-bezier(0.34, 1.15, 0.45, 1) 0.41s forwards;
+    }
+
+    .is-playing .fusion-burst {
+      animation: fusionBurstAnim 0.56s cubic-bezier(0.16, 1, 0.3, 1) 1.26s forwards;
+    }
+
+    .is-playing .levitate {
+      animation:
+        maskEmergeFromFusion 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) 1.28s forwards,
+        floatSlow 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-core {
+      animation:
+        buildAuraCore 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.62s forwards,
+        auraCoreFlicker 2.2s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-mid {
+      animation:
+        buildAuraMid 0.72s cubic-bezier(0.16, 1, 0.3, 1) 1.82s forwards,
+        auraMidPulse 2.9s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-outer {
+      animation:
+        buildAuraOuter 0.78s cubic-bezier(0.16, 1, 0.3, 1) 2.02s forwards,
+        auraOuterBreath 3.8s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .aura-dither {
+      animation:
+        buildAuraDither 0.65s steps(4, end) 2.20s forwards,
+        auraDitherShimmer 1.9s steps(2, end) 2.85s infinite;
+    }
+
+    .is-playing .aura-sparks-1 {
+      animation: sparkFloat1 3.4s steps(4, end) 2.38s infinite;
+    }
+
+    .is-playing .aura-sparks-2 {
+      animation: sparkFloat2 4.1s steps(5, end) 2.55s infinite;
+    }
+
+    .is-playing .mask-bounce-strong {
+      animation:
+        physicsBounceStrong 0.65s ease-out 1.72s forwards,
+        bounceLightStrong 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .mask-bounce-soft {
+      animation:
+        physicsBounceSoft 0.72s ease-out 1.95s forwards,
+        bounceLightSoft 4.5s ease-in-out 2.85s infinite;
+    }
+
+    .is-playing .mask-rim-sparkle {
+      animation:
+        physicsRimSparkle 0.65s ease-out 2.15s forwards,
+        rimShimmer 2.1s steps(2, end) 2.85s infinite;
+    }
+
+    .is-playing .mask-top-shade {
+      animation:
+        physicsTopShade 0.75s ease-out 2.05s forwards,
+        topShadeSync 4.5s ease-in-out 2.85s infinite;
+    }
+
+    /* =========================================================================
+       ESTADOS DO RE-CHECK:
+       1. .is-checking : Máscara azul, interrogação "?" e movimentos curiosos
+       2. .is-granted  : Volta a ser dourada, flutua e recupera a aura
+       3. .is-disabled : Apagada, cinza/desativada no chão ao lado de máquinas abandonadas
+       ========================================================================= */
+
+    .is-checking .levitate {
+      opacity: 1;
+      animation: curiousInspect 1.5s ease-in-out infinite;
+    }
+
+    .is-checking .mask-base {
+      fill: #38BDF8;
+    }
+
+    .is-checking .mask-bounce-soft {
+      fill: #7DD3FC;
+      opacity: 0.45;
+      animation: none;
+    }
+
+    .is-checking .mask-bounce-strong {
+      fill: #E0F2FE;
+      opacity: 0.38;
+      animation: none;
+    }
+
+    .is-checking .mask-rim-sparkle {
+      fill: #F0F9FF;
+      opacity: 0.60;
+      animation: rimShimmer 1.2s steps(2, end) infinite;
+    }
+
+    .is-checking .mask-top-shade {
+      opacity: 0.30;
+      animation: none;
+    }
+
+    .is-granted .levitate {
+      opacity: 1;
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .aura-core {
+      opacity: 0.82;
+      animation: auraCoreFlicker 2.2s ease-in-out infinite;
+    }
+
+    .is-granted .aura-mid {
+      opacity: 0.78;
+      animation: auraMidPulse 2.9s ease-in-out infinite;
+    }
+
+    .is-granted .aura-outer {
+      opacity: 0.72;
+      animation: auraOuterBreath 3.8s ease-in-out infinite;
+    }
+
+    .is-granted .aura-dither {
+      opacity: 0.55;
+      animation: auraDitherShimmer 1.9s steps(2, end) infinite;
+    }
+
+    .is-granted .aura-sparks-1 {
+      animation: sparkFloat1 3.4s steps(4, end) infinite;
+    }
+
+    .is-granted .aura-sparks-2 {
+      animation: sparkFloat2 4.1s steps(5, end) infinite;
+    }
+
+    .is-granted .mask-bounce-strong {
+      opacity: 0.92;
+      animation: bounceLightStrong 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .mask-bounce-soft {
+      opacity: 0.72;
+      animation: bounceLightSoft 4.5s ease-in-out infinite;
+    }
+
+    .is-granted .mask-rim-sparkle {
+      opacity: 0.45;
+      animation: rimShimmer 2.1s steps(2, end) infinite;
+    }
+
+    .is-granted .mask-top-shade {
+      opacity: 0.34;
+      animation: topShadeSync 4.5s ease-in-out infinite;
+    }
+
+    .is-disabled .levitate {
+      opacity: 1;
+      animation: none;
+      transform: translate(-3px, 24px) rotate(-11deg);
+    }
+
+    .is-disabled .mask-base {
+      fill: #4B525E;
+    }
+
+    .is-disabled .mask-top-shade {
+      opacity: 0.58;
+      animation: none;
+    }
+
+    .is-disabled .mask-bounce-soft,
+    .is-disabled .mask-bounce-strong,
+    .is-disabled .mask-rim-sparkle {
+      opacity: 0 !important;
+      animation: none;
+    }
+
+    @keyframes curiousInspect {
+      0%, 100% {
+        transform: translate(0px, -1px) rotate(0deg);
+      }
+      22% {
+        transform: translate(-3px, -5px) rotate(-9deg);
+      }
+      48% {
+        transform: translate(0px, -2px) rotate(2deg);
+      }
+      74% {
+        transform: translate(4px, -6px) rotate(10deg);
+      }
+    }
+
+    @keyframes qmarkBob {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-2px);
+      }
+    }
+
+    /* --- KEYFRAMES DO TRAÇADO GRADATIVO DO RAIO E IMPACTO --- */
+    @keyframes impactShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2px, 2px); }
+      45% { transform: translate(2px, -1px); }
+      70% { transform: translate(-1px, 1px); }
+    }
+
+    @keyframes boltCoreDrawAndFlash {
+      0% {
+        opacity: 1;
+        stroke-dashoffset: 120;
+      }
+      29% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+      48% {
+        opacity: 0.45;
+        stroke-dashoffset: 0;
+      }
+      68% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+      100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes boltGlowDrawAndFlash {
+      0% {
+        opacity: 0.8;
+        stroke-dashoffset: 120;
+      }
+      29% {
+        opacity: 0.95;
+        stroke-dashoffset: 0;
+      }
+      62% {
+        opacity: 0.55;
+        stroke-dashoffset: 0;
+      }
+      100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes groundFlashStrike {
+      0% {
+        opacity: 0;
+        transform: scaleX(0.3) scaleY(0.5);
+      }
+      28% {
+        opacity: 1;
+        transform: scaleX(1.15) scaleY(1.2);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(0.9) scaleY(0.8);
+      }
+    }
+
+    @keyframes shockwaveExpand {
+      0% {
+        opacity: 0.95;
+        transform: scaleX(0.2);
+      }
+      60% {
+        opacity: 0.75;
+        transform: scaleX(1.05);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(1.25);
+      }
+    }
+
+    /* --- KEYFRAMES DOS 4 PEDAÇOS --- */
+    @keyframes shardMergeTL {
+      0% {
+        opacity: 0;
+        transform: translate(12px, 26px) scale(0.4) rotate(-28deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(-24px, -14px) scale(0.95) rotate(-14deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(-27px, -17px) scale(1) rotate(-18deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(-2px, -2px) scale(1.03) rotate(-2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeTR {
+      0% {
+        opacity: 0;
+        transform: translate(-12px, 26px) scale(0.4) rotate(28deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(24px, -14px) scale(0.95) rotate(14deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(27px, -17px) scale(1) rotate(18deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(2px, -2px) scale(1.03) rotate(2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeBL {
+      0% {
+        opacity: 0;
+        transform: translate(10px, 14px) scale(0.4) rotate(22deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(-22px, 14px) scale(0.95) rotate(10deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(-25px, 16px) scale(1) rotate(14deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(-2px, 2px) scale(1.03) rotate(2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes shardMergeBR {
+      0% {
+        opacity: 0;
+        transform: translate(-10px, 14px) scale(0.4) rotate(-22deg);
+      }
+      28% {
+        opacity: 1;
+        transform: translate(22px, 14px) scale(0.95) rotate(-10deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(25px, 16px) scale(1) rotate(-14deg);
+      }
+      88% {
+        opacity: 1;
+        transform: translate(2px, 2px) scale(1.03) rotate(-2deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes fusionBurstAnim {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -68%) scale(0.25);
+      }
+      35% {
+        opacity: 1;
+        transform: translate(-50%, -68%) scale(1.25);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -68%) scale(1.65);
+      }
+    }
+
+    @keyframes maskEmergeFromFusion {
+      0% {
+        opacity: 0;
+        transform: scale(0.82);
+        filter: brightness(2.6);
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.06);
+        filter: brightness(1.5);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1);
+      }
+    }
+
+    /* --- KEYFRAMES DA CONSTRUÇÃO GRADATIVA DA AURA --- */
+    @keyframes buildAuraCore {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.15) scaleX(0.5);
+      }
+      100% {
+        opacity: 0.82;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraMid {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.2) scaleX(0.6);
+      }
+      100% {
+        opacity: 0.78;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraOuter {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.25) scaleX(0.7);
+      }
+      100% {
+        opacity: 0.72;
+        transform: scaleY(1) scaleX(1);
+      }
+    }
+
+    @keyframes buildAuraDither {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.55;
+      }
+    }
+
+    /* --- KEYFRAMES DA FÍSICA DE LUZ SUBINDO PELA MÁSCARA --- */
+    @keyframes physicsBounceStrong {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.92;
+      }
+    }
+
+    @keyframes physicsBounceSoft {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.72;
+      }
+    }
+
+    @keyframes physicsRimSparkle {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.45;
+      }
+    }
+
+    @keyframes physicsTopShade {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0.34;
+      }
+    }
+
+    /* --- KEYFRAMES DO LOOP INFINITO --- */
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-5px);
+      }
+    }
+
+    @keyframes topShadeSync {
+      0%, 100% {
+        opacity: 0.34;
+      }
+      50% {
+        opacity: 0.24;
+      }
+    }
+
+    @keyframes bounceLightSoft {
+      0%, 100% {
+        opacity: 0.72;
+      }
+      50% {
+        opacity: 0.36;
+      }
+    }
+
+    @keyframes bounceLightStrong {
+      0%, 100% {
+        opacity: 0.92;
+      }
+      50% {
+        opacity: 0.45;
+      }
+    }
+
+    @keyframes rimShimmer {
+      0%, 100% {
+        opacity: 0.45;
+      }
+      50% {
+        opacity: 0.95;
+      }
+    }
+
+    @keyframes auraOuterBreath {
+      0%, 100% {
+        opacity: 0.72;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes auraMidPulse {
+      0%, 100% {
+        opacity: 0.78;
+      }
+      45% {
+        opacity: 1;
+      }
+      75% {
+        opacity: 0.85;
+      }
+    }
+
+    @keyframes auraCoreFlicker {
+      0%, 100% {
+        opacity: 0.82;
+      }
+      35% {
+        opacity: 1;
+      }
+      65% {
+        opacity: 0.9;
+      }
+      85% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes auraDitherShimmer {
+      0%, 100% {
+        opacity: 0.55;
+      }
+      50% {
+        opacity: 0.95;
+      }
+    }
+
+    @keyframes sparkFloat1 {
+      0% {
+        opacity: 0;
+        transform: translateY(2px);
+      }
+      30% {
+        opacity: 0.85;
+      }
+      80% {
+        opacity: 0.55;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+
+    @keyframes sparkFloat2 {
+      0% {
+        opacity: 0;
+        transform: translateY(3px);
+      }
+      40% {
+        opacity: 0.75;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-5px);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .cli-card {
+        padding: 12px 14px 12px 16px;
+        gap: 12px;
+      }
+
+      .cli-title {
+        font-size: 15px;
+      }
+
+      .cli-subtitle {
+        font-size: 11px;
+      }
+
+      .cli-visual {
+        width: 104px;
+        height: 92px;
+      }
+
+      .pixel-aura {
+        width: 102px;
+        height: 48px;
+      }
+
+      .abandoned-machines {
+        width: 104px;
+        height: 62px;
+      }
+
+      .shards-layer,
+      .levitate {
+        width: 64px;
+        height: 64px;
+      }
+
+      .levitate {
+        margin-top: -22px;
+      }
+
+      .levitate svg {
+        width: 64px;
+        height: 64px;
+      }
+
+      .is-disabled .levitate {
+        transform: translate(-2px, 19px) rotate(-11deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <article class="cli-card" id="cliCard">
+      <div class="cli-content">
+        <div class="cli-prompt">
+          <span class="user">root</span><span class="su">[su]</span><span class="sep">@magisk $</span>
+        </div>
+
+        <div class="cli-title-row">
+          <span class="cli-check" id="cliCheck">[✓]</span>
+          <h1 class="cli-title" id="cliTitle">Root Access Granted</h1>
+        </div>
+
+        <p class="cli-subtitle" id="cliSubtitle">
+          <span class="slash">//</span>The process can now make full use of all available resources
+        </p>
+
+        <div class="cli-actions">
+          <button type="button" class="recheck-btn" id="recheckBtn">
+            <span class="recheck-icon" aria-hidden="true">↻</span>
+            <span id="recheckLabel">Re-check</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cli-visual" id="magiskVisual">
+        <!-- 1. Raio desenhado em linha até o chão + impacto no solo (grade 64x52) -->
+        <div class="lightning-layer" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52">
+            <!-- Halo dourado traçado gradativamente -->
+            <polyline
+              class="bolt-line-glow"
+              fill="none"
+              stroke="#F1B74B"
+              stroke-opacity="0.48"
+              stroke-width="4.5"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+              pathLength="120"
+              points="36,0 33,9 31,14 33,17 33,24 31,30 32,47"
+            />
+
+            <!-- Núcleo branco-dourado traçado gradativamente -->
+            <polyline
+              class="bolt-line-core"
+              fill="none"
+              stroke="#FFFDF2"
+              stroke-width="2"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+              pathLength="120"
+              points="36,0 33,9 31,14 33,17 33,24 31,30 32,47"
+            />
+
+            <!-- Clarão no ponto de impacto no chão -->
+            <g class="ground-flash" shape-rendering="crispEdges">
+              <rect x="22" y="45" width="20" height="4" fill="#F1B74B" fill-opacity="0.7"/>
+              <rect x="26" y="46" width="12" height="3" fill="#FFFDF2"/>
+            </g>
+
+            <!-- Onda de choque horizontal pixelada -->
+            <g class="ground-shockwave" fill="#FFE29A" shape-rendering="crispEdges">
+              <rect x="8" y="48" width="48" height="2" fill-opacity="0.65"/>
+              <rect x="14" y="47" width="36" height="1" fill-opacity="0.85"/>
+              <rect x="4" y="49" width="2" height="1" fill-opacity="0.5"/>
+              <rect x="58" y="49" width="2" height="1" fill-opacity="0.5"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 2. Os 4 pedaços que surgem do chão e convergem para formar a máscara -->
+        <div class="shards-layer" aria-hidden="true">
+          <!-- Pedaço 1: Superior Esquerdo -->
+          <div class="shard shard-tl">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+              <g fill="#F1B74B">
+                <rect x="18" y="0" width="4" height="2"/>
+                <rect x="14" y="1" width="3" height="2"/>
+                <rect x="13" y="2" width="4" height="3"/>
+                <rect x="19" y="2" width="4" height="3"/>
+                <rect x="12" y="4" width="6" height="4"/>
+                <rect x="20" y="4" width="4" height="5"/>
+                <rect x="9" y="6" width="3" height="4"/>
+                <rect x="14" y="8" width="5" height="4"/>
+                <rect x="9" y="10" width="5" height="3"/>
+                <rect x="10" y="12" width="6" height="3"/>
+                <rect x="21" y="10" width="3" height="5"/>
+                <rect x="10" y="16" width="9" height="3"/>
+                <rect x="12" y="19" width="7" height="2"/>
+              </g>
+              <g fill="#FFF3D1" fill-opacity="0.7">
+                <rect x="21" y="12" width="3" height="3"/>
+                <rect x="15" y="18" width="4" height="2"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Pedaço 2: Superior Direito -->
+          <div class="shard shard-tr">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+              <g fill="#F1B74B">
+                <rect x="26" y="0" width="4" height="2"/>
+                <rect x="31" y="1" width="3" height="2"/>
+                <rect x="31" y="2" width="4" height="3"/>
+                <rect x="25" y="2" width="4" height="3"/>
+                <rect x="30" y="4" width="6" height="4"/>
+                <rect x="24" y="4" width="4" height="5"/>
+                <rect x="36" y="6" width="3" height="4"/>
+                <rect x="29" y="8" width="5" height="4"/>
+                <rect x="34" y="10" width="5" height="3"/>
+                <rect x="32" y="12" width="6" height="3"/>
+                <rect x="24" y="10" width="3" height="5"/>
+                <rect x="29" y="16" width="9" height="3"/>
+                <rect x="29" y="19" width="7" height="2"/>
+              </g>
+              <g fill="#FFF3D1" fill-opacity="0.7">
+                <rect x="24" y="12" width="3" height="3"/>
+                <rect x="29" y="18" width="4" height="2"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Pedaço 3: Inferior Esquerdo -->
+          <div class="shard shard-bl">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+              <g fill="#F1B74B">
+                <rect x="8" y="21" width="7" height="2"/>
+                <rect x="9" y="23" width="7" height="2"/>
+                <rect x="19" y="24" width="5" height="3"/>
+                <rect x="16" y="27" width="5" height="2"/>
+                <rect x="8" y="29" width="11" height="2"/>
+                <rect x="11" y="31" width="5" height="1"/>
+                <rect x="13" y="33" width="7" height="3"/>
+                <rect x="15" y="36" width="5" height="2"/>
+                <rect x="17" y="38" width="3" height="2"/>
+                <rect x="22" y="35" width="2" height="7"/>
+                <rect x="23" y="42" width="1" height="4"/>
+              </g>
+              <g fill="#FFF3D1" fill-opacity="0.75">
+                <rect x="21" y="24" width="3" height="3"/>
+                <rect x="22" y="38" width="2" height="5"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Pedaço 4: Inferior Direito -->
+          <div class="shard shard-br">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+              <g fill="#F1B74B">
+                <rect x="33" y="21" width="7" height="2"/>
+                <rect x="32" y="23" width="7" height="2"/>
+                <rect x="24" y="24" width="5" height="3"/>
+                <rect x="27" y="27" width="5" height="2"/>
+                <rect x="29" y="29" width="11" height="2"/>
+                <rect x="32" y="31" width="5" height="1"/>
+                <rect x="28" y="33" width="7" height="3"/>
+                <rect x="28" y="36" width="5" height="2"/>
+                <rect x="28" y="38" width="3" height="2"/>
+                <rect x="24" y="35" width="2" height="7"/>
+                <rect x="24" y="42" width="1" height="4"/>
+              </g>
+              <g fill="#FFF3D1" fill-opacity="0.75">
+                <rect x="24" y="24" width="3" height="3"/>
+                <rect x="24" y="38" width="2" height="5"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Clarão central no momento da fusão -->
+        <div class="fusion-burst" aria-hidden="true"></div>
+
+        <!-- 3. Aura luminosa pixel art na base (construída camada por camada) -->
+        <div class="pixel-aura">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 34" shape-rendering="crispEdges">
+            <g class="aura-outer" fill="#F1B74B">
+              <rect x="2" y="2" width="60" height="2" fill-opacity="0.04"/>
+              <rect x="0" y="4" width="64" height="3" fill-opacity="0.06"/>
+              <rect x="3" y="7" width="58" height="3" fill-opacity="0.09"/>
+              <rect x="6" y="10" width="52" height="3" fill-opacity="0.12"/>
+              <rect x="9" y="13" width="46" height="3" fill-opacity="0.15"/>
+              <rect x="12" y="16" width="40" height="3" fill-opacity="0.18"/>
+              <rect x="15" y="19" width="34" height="3" fill-opacity="0.21"/>
+              <rect x="17" y="22" width="30" height="3" fill-opacity="0.24"/>
+              <rect x="19" y="25" width="26" height="3" fill-opacity="0.27"/>
+              <rect x="20" y="28" width="24" height="3" fill-opacity="0.30"/>
+              <rect x="21" y="31" width="22" height="3" fill-opacity="0.32"/>
+            </g>
+
+            <g class="aura-mid" fill="#F1B74B">
+              <rect x="10" y="6" width="44" height="2" fill-opacity="0.06"/>
+              <rect x="12" y="8" width="40" height="3" fill-opacity="0.09"/>
+              <rect x="14" y="11" width="36" height="3" fill-opacity="0.13"/>
+              <rect x="16" y="14" width="32" height="3" fill-opacity="0.17"/>
+              <rect x="18" y="17" width="28" height="3" fill-opacity="0.22"/>
+              <rect x="20" y="20" width="24" height="3" fill-opacity="0.27"/>
+              <rect x="21" y="23" width="22" height="3" fill-opacity="0.32"/>
+              <rect x="22" y="26" width="20" height="3" fill-opacity="0.36"/>
+              <rect x="23" y="29" width="18" height="3" fill-opacity="0.40"/>
+              <rect x="23" y="32" width="18" height="2" fill-opacity="0.44"/>
+            </g>
+
+            <g class="aura-core" fill="#F1B74B">
+              <rect x="22" y="14" width="20" height="2" fill-opacity="0.08"/>
+              <rect x="23" y="16" width="18" height="3" fill-opacity="0.12"/>
+              <rect x="24" y="19" width="16" height="3" fill-opacity="0.17"/>
+              <rect x="25" y="22" width="14" height="3" fill-opacity="0.22"/>
+              <rect x="25" y="25" width="14" height="3" fill-opacity="0.28"/>
+              <rect x="26" y="28" width="12" height="3" fill-opacity="0.35"/>
+              <rect x="25" y="31" width="14" height="2" fill-opacity="0.45"/>
+              <rect x="24" y="33" width="16" height="1" fill-opacity="0.58"/>
+            </g>
+
+            <g class="aura-dither" fill="#F1B74B">
+              <rect x="6" y="1" width="1" height="1" fill-opacity="0.12"/>
+              <rect x="12" y="1" width="1" height="1" fill-opacity="0.14"/>
+              <rect x="19" y="1" width="1" height="1" fill-opacity="0.16"/>
+              <rect x="27" y="1" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="36" y="1" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="44" y="1" width="1" height="1" fill-opacity="0.16"/>
+              <rect x="51" y="1" width="1" height="1" fill-opacity="0.14"/>
+              <rect x="57" y="1" width="1" height="1" fill-opacity="0.12"/>
+
+              <rect x="4" y="3" width="1" height="1" fill-opacity="0.14"/>
+              <rect x="9" y="3" width="1" height="1" fill-opacity="0.16"/>
+              <rect x="15" y="3" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="23" y="3" width="1" height="1" fill-opacity="0.20"/>
+              <rect x="31" y="3" width="2" height="1" fill-opacity="0.22"/>
+              <rect x="40" y="3" width="1" height="1" fill-opacity="0.20"/>
+              <rect x="48" y="3" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="54" y="3" width="1" height="1" fill-opacity="0.16"/>
+              <rect x="59" y="3" width="1" height="1" fill-opacity="0.14"/>
+
+              <rect x="2" y="7" width="1" height="1" fill-opacity="0.14"/>
+              <rect x="61" y="7" width="1" height="1" fill-opacity="0.14"/>
+              <rect x="5" y="10" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="58" y="10" width="1" height="1" fill-opacity="0.18"/>
+              <rect x="8" y="13" width="1" height="1" fill-opacity="0.22"/>
+              <rect x="55" y="13" width="1" height="1" fill-opacity="0.22"/>
+              <rect x="11" y="16" width="1" height="1" fill-opacity="0.26"/>
+              <rect x="52" y="16" width="1" height="1" fill-opacity="0.26"/>
+              <rect x="14" y="19" width="1" height="1" fill-opacity="0.30"/>
+              <rect x="49" y="19" width="1" height="1" fill-opacity="0.30"/>
+              <rect x="16" y="22" width="1" height="1" fill-opacity="0.34"/>
+              <rect x="47" y="22" width="1" height="1" fill-opacity="0.34"/>
+              <rect x="18" y="25" width="1" height="1" fill-opacity="0.38"/>
+              <rect x="45" y="25" width="1" height="1" fill-opacity="0.38"/>
+              <rect x="19" y="28" width="1" height="1" fill-opacity="0.42"/>
+              <rect x="44" y="28" width="1" height="1" fill-opacity="0.42"/>
+              <rect x="20" y="31" width="1" height="1" fill-opacity="0.46"/>
+              <rect x="43" y="31" width="1" height="1" fill-opacity="0.46"/>
+
+              <rect x="18" y="15" width="1" height="1" fill-opacity="0.28"/>
+              <rect x="45" y="15" width="1" height="1" fill-opacity="0.28"/>
+              <rect x="21" y="21" width="1" height="1" fill-opacity="0.36"/>
+              <rect x="42" y="21" width="1" height="1" fill-opacity="0.36"/>
+              <rect x="23" y="27" width="1" height="1" fill-opacity="0.48"/>
+              <rect x="40" y="27" width="1" height="1" fill-opacity="0.48"/>
+            </g>
+
+            <g class="aura-sparks-1" fill="#F1B74B">
+              <rect x="14" y="8" width="1" height="1" fill-opacity="0.55"/>
+              <rect x="26" y="11" width="1" height="1" fill-opacity="0.65"/>
+              <rect x="41" y="9" width="1" height="1" fill-opacity="0.55"/>
+              <rect x="33" y="17" width="1" height="1" fill-opacity="0.75"/>
+              <rect x="21" y="24" width="1" height="1" fill-opacity="0.70"/>
+            </g>
+
+            <g class="aura-sparks-2" fill="#F1B74B">
+              <rect x="19" y="6" width="1" height="1" fill-opacity="0.45"/>
+              <rect x="37" y="13" width="1" height="1" fill-opacity="0.65"/>
+              <rect x="48" y="11" width="1" height="1" fill-opacity="0.50"/>
+              <rect x="29" y="20" width="1" height="1" fill-opacity="0.75"/>
+              <rect x="42" y="26" width="1" height="1" fill-opacity="0.70"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 3B. Cenário pixel art de máquinas abandonadas (aparece quando root está desativado) -->
+        <div class="abandoned-machines" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 38" shape-rendering="crispEdges">
+            <!-- Solo poeirento e sucata -->
+            <rect x="2" y="35" width="62" height="2" fill="#23272F"/>
+            <rect x="6" y="34" width="54" height="1" fill="#2D323C"/>
+
+            <!-- Máquina abandonada esquerda: Rack/Terminal enferrujado e inclinado -->
+            <g fill="#282C35">
+              <rect x="3" y="13" width="15" height="22"/>
+              <rect x="4" y="11" width="13" height="2"/>
+            </g>
+            <!-- Moldura metálica e tela CRT apagada/trincada -->
+            <rect x="5" y="14" width="11" height="8" fill="#17191E"/>
+            <rect x="6" y="15" width="9" height="6" fill="#0E1014"/>
+            <!-- Trincado na tela apagada -->
+            <rect x="11" y="16" width="1" height="2" fill="#2F3540"/>
+            <rect x="10" y="18" width="1" height="2" fill="#2F3540"/>
+            <!-- Gavetas de servidor quebradas e tortas -->
+            <rect x="5" y="24" width="11" height="3" fill="#1F222A"/>
+            <rect x="6" y="25" width="2" height="1" fill="#3B2923"/>
+            <rect x="5" y="29" width="10" height="3" fill="#1D2027"/>
+            <!-- Manchas de ferrugem -->
+            <rect x="3" y="30" width="4" height="5" fill="#462D22"/>
+            <rect x="14" y="19" width="4" height="4" fill="#3D271E"/>
+            <!-- Cabos partidos pendurados -->
+            <rect x="18" y="17" width="2" height="1" fill="#1E2229"/>
+            <rect x="19" y="18" width="1" height="5" fill="#1E2229"/>
+            <rect x="20" y="23" width="1" height="3" fill="#4B3124"/>
+
+            <!-- Máquina abandonada direita: Gerador/Relé desativado com antena quebrada -->
+            <g fill="#262A33">
+              <rect x="48" y="18" width="15" height="17"/>
+              <rect x="50" y="16" width="11" height="2"/>
+            </g>
+            <!-- Antena torta e partida -->
+            <rect x="58" y="10" width="1" height="6" fill="#383E4A"/>
+            <rect x="59" y="8" width="1" height="3" fill="#383E4A"/>
+            <rect x="60" y="7" width="2" height="1" fill="#4E3326"/>
+            <!-- Grade de ventilação e visor morto -->
+            <rect x="50" y="20" width="6" height="5" fill="#14161B"/>
+            <rect x="51" y="21" width="4" height="1" fill="#2B303A"/>
+            <rect x="51" y="23" width="4" height="1" fill="#2B303A"/>
+            <rect x="58" y="20" width="3" height="3" fill="#14161B"/>
+            <!-- Ferrugem e musgo seco -->
+            <rect x="48" y="31" width="5" height="4" fill="#442B20"/>
+            <rect x="60" y="27" width="3" height="6" fill="#3D271E"/>
+            <rect x="46" y="33" width="3" height="2" fill="#26332B"/>
+
+            <!-- Engrenagens caídas e parafusos no chão -->
+            <rect x="21" y="33" width="3" height="2" fill="#363B46"/>
+            <rect x="43" y="33" width="4" height="2" fill="#323742"/>
+            <rect x="44" y="32" width="2" height="1" fill="#473024"/>
+          </svg>
+        </div>
+
+        <!-- 4. Máscara Magisk completa com reflexão física da luz que sobe -->
+        <div class="levitate">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+            <!-- Interrogação pixel art "?" ao lado da cabeça (visível no Re-check) -->
+            <g class="curious-qmark">
+              <rect x="42" y="2" width="3" height="1" fill="#BAE6FD"/>
+              <rect x="41" y="3" width="1" height="1" fill="#38BDF8"/>
+              <rect x="45" y="3" width="1" height="2" fill="#38BDF8"/>
+              <rect x="44" y="5" width="1" height="1" fill="#38BDF8"/>
+              <rect x="43" y="6" width="1" height="2" fill="#7DD3FC"/>
+              <rect x="43" y="10" width="1" height="1" fill="#E0F2FE"/>
+            </g>
+
+            <g class="mask-base" fill="#F1B74B">
+              <rect x="18" y="0" width="4" height="1"/>
+              <rect x="26" y="0" width="4" height="1"/>
+              <rect x="14" y="1" width="3" height="1"/>
+              <rect x="18" y="1" width="4" height="1"/>
+              <rect x="26" y="1" width="4" height="1"/>
+              <rect x="31" y="1" width="3" height="1"/>
+              <rect x="13" y="2" width="4" height="1"/>
+              <rect x="19" y="2" width="4" height="1"/>
+              <rect x="25" y="2" width="4" height="1"/>
+              <rect x="31" y="2" width="4" height="1"/>
+              <rect x="12" y="3" width="6" height="1"/>
+              <rect x="20" y="3" width="8" height="1"/>
+              <rect x="30" y="3" width="6" height="1"/>
+              <rect x="12" y="4" width="6" height="1"/>
+              <rect x="20" y="4" width="8" height="1"/>
+              <rect x="30" y="4" width="6" height="1"/>
+              <rect x="10" y="5" width="1" height="1"/>
+              <rect x="12" y="5" width="6" height="1"/>
+              <rect x="20" y="5" width="8" height="1"/>
+              <rect x="30" y="5" width="6" height="1"/>
+              <rect x="37" y="5" width="1" height="1"/>
+              <rect x="9" y="6" width="3" height="1"/>
+              <rect x="13" y="6" width="5" height="1"/>
+              <rect x="20" y="6" width="8" height="1"/>
+              <rect x="30" y="6" width="5" height="1"/>
+              <rect x="36" y="6" width="3" height="1"/>
+              <rect x="9" y="7" width="3" height="1"/>
+              <rect x="14" y="7" width="4" height="1"/>
+              <rect x="20" y="7" width="8" height="1"/>
+              <rect x="30" y="7" width="4" height="1"/>
+              <rect x="36" y="7" width="3" height="1"/>
+              <rect x="8" y="8" width="5" height="1"/>
+              <rect x="14" y="8" width="5" height="1"/>
+              <rect x="20" y="8" width="8" height="1"/>
+              <rect x="29" y="8" width="5" height="1"/>
+              <rect x="35" y="8" width="5" height="1"/>
+              <rect x="9" y="9" width="4" height="1"/>
+              <rect x="15" y="9" width="4" height="1"/>
+              <rect x="21" y="9" width="6" height="1"/>
+              <rect x="29" y="9" width="4" height="1"/>
+              <rect x="35" y="9" width="4" height="1"/>
+              <rect x="9" y="10" width="5" height="1"/>
+              <rect x="16" y="10" width="3" height="1"/>
+              <rect x="21" y="10" width="6" height="1"/>
+              <rect x="29" y="10" width="3" height="1"/>
+              <rect x="34" y="10" width="5" height="1"/>
+              <rect x="8" y="11" width="1" height="1"/>
+              <rect x="10" y="11" width="5" height="1"/>
+              <rect x="16" y="11" width="3" height="1"/>
+              <rect x="21" y="11" width="6" height="1"/>
+              <rect x="29" y="11" width="3" height="1"/>
+              <rect x="33" y="11" width="5" height="1"/>
+              <rect x="39" y="11" width="1" height="1"/>
+              <rect x="8" y="12" width="1" height="1"/>
+              <rect x="11" y="12" width="5" height="1"/>
+              <rect x="17" y="12" width="2" height="1"/>
+              <rect x="21" y="12" width="6" height="1"/>
+              <rect x="29" y="12" width="2" height="1"/>
+              <rect x="32" y="12" width="5" height="1"/>
+              <rect x="39" y="12" width="1" height="1"/>
+              <rect x="8" y="13" width="3" height="1"/>
+              <rect x="13" y="13" width="4" height="1"/>
+              <rect x="18" y="13" width="2" height="1"/>
+              <rect x="22" y="13" width="4" height="1"/>
+              <rect x="28" y="13" width="2" height="1"/>
+              <rect x="31" y="13" width="4" height="1"/>
+              <rect x="37" y="13" width="3" height="1"/>
+              <rect x="9" y="14" width="4" height="1"/>
+              <rect x="16" y="14" width="2" height="1"/>
+              <rect x="19" y="14" width="1" height="1"/>
+              <rect x="22" y="14" width="4" height="1"/>
+              <rect x="28" y="14" width="1" height="1"/>
+              <rect x="30" y="14" width="2" height="1"/>
+              <rect x="35" y="14" width="4" height="1"/>
+              <rect x="7" y="15" width="1" height="1"/>
+              <rect x="9" y="15" width="7" height="1"/>
+              <rect x="20" y="15" width="1" height="1"/>
+              <rect x="22" y="15" width="4" height="1"/>
+              <rect x="27" y="15" width="1" height="1"/>
+              <rect x="32" y="15" width="7" height="1"/>
+              <rect x="40" y="15" width="1" height="1"/>
+              <rect x="7" y="16" width="2" height="1"/>
+              <rect x="10" y="16" width="9" height="1"/>
+              <rect x="22" y="16" width="4" height="1"/>
+              <rect x="29" y="16" width="9" height="1"/>
+              <rect x="39" y="16" width="2" height="1"/>
+              <rect x="7" y="17" width="2" height="1"/>
+              <rect x="10" y="17" width="10" height="1"/>
+              <rect x="23" y="17" width="2" height="1"/>
+              <rect x="28" y="17" width="10" height="1"/>
+              <rect x="39" y="17" width="2" height="1"/>
+              <rect x="7" y="18" width="3" height="1"/>
+              <rect x="11" y="18" width="9" height="1"/>
+              <rect x="23" y="18" width="2" height="1"/>
+              <rect x="28" y="18" width="9" height="1"/>
+              <rect x="38" y="18" width="3" height="1"/>
+              <rect x="8" y="19" width="3" height="1"/>
+              <rect x="12" y="19" width="7" height="1"/>
+              <rect x="23" y="19" width="2" height="1"/>
+              <rect x="29" y="19" width="7" height="1"/>
+              <rect x="37" y="19" width="3" height="1"/>
+              <rect x="8" y="20" width="4" height="1"/>
+              <rect x="15" y="20" width="2" height="1"/>
+              <rect x="23" y="20" width="2" height="1"/>
+              <rect x="31" y="20" width="2" height="1"/>
+              <rect x="36" y="20" width="4" height="1"/>
+              <rect x="8" y="21" width="7" height="1"/>
+              <rect x="16" y="21" width="3" height="1"/>
+              <rect x="29" y="21" width="3" height="1"/>
+              <rect x="33" y="21" width="7" height="1"/>
+              <rect x="8" y="22" width="9" height="1"/>
+              <rect x="31" y="22" width="9" height="1"/>
+              <rect x="9" y="23" width="7" height="1"/>
+              <rect x="21" y="23" width="2" height="1"/>
+              <rect x="25" y="23" width="2" height="1"/>
+              <rect x="32" y="23" width="7" height="1"/>
+              <rect x="9" y="24" width="6" height="1"/>
+              <rect x="19" y="24" width="10" height="1"/>
+              <rect x="33" y="24" width="6" height="1"/>
+              <rect x="10" y="25" width="4" height="1"/>
+              <rect x="18" y="25" width="12" height="1"/>
+              <rect x="34" y="25" width="4" height="1"/>
+              <rect x="6" y="26" width="1" height="1"/>
+              <rect x="10" y="26" width="4" height="1"/>
+              <rect x="17" y="26" width="14" height="1"/>
+              <rect x="34" y="26" width="4" height="1"/>
+              <rect x="41" y="26" width="1" height="1"/>
+              <rect x="6" y="27" width="2" height="1"/>
+              <rect x="12" y="27" width="1" height="1"/>
+              <rect x="16" y="27" width="5" height="1"/>
+              <rect x="27" y="27" width="5" height="1"/>
+              <rect x="35" y="27" width="1" height="1"/>
+              <rect x="40" y="27" width="2" height="1"/>
+              <rect x="7" y="28" width="2" height="1"/>
+              <rect x="15" y="28" width="5" height="1"/>
+              <rect x="28" y="28" width="5" height="1"/>
+              <rect x="39" y="28" width="2" height="1"/>
+              <rect x="8" y="29" width="11" height="1"/>
+              <rect x="20" y="29" width="1" height="1"/>
+              <rect x="27" y="29" width="1" height="1"/>
+              <rect x="29" y="29" width="11" height="1"/>
+              <rect x="9" y="30" width="9" height="1"/>
+              <rect x="19" y="30" width="2" height="1"/>
+              <rect x="22" y="30" width="4" height="1"/>
+              <rect x="27" y="30" width="2" height="1"/>
+              <rect x="30" y="30" width="9" height="1"/>
+              <rect x="11" y="31" width="5" height="1"/>
+              <rect x="18" y="31" width="3" height="1"/>
+              <rect x="22" y="31" width="4" height="1"/>
+              <rect x="27" y="31" width="3" height="1"/>
+              <rect x="32" y="31" width="5" height="1"/>
+              <rect x="17" y="32" width="3" height="1"/>
+              <rect x="22" y="32" width="4" height="1"/>
+              <rect x="28" y="32" width="3" height="1"/>
+              <rect x="13" y="33" width="7" height="1"/>
+              <rect x="22" y="33" width="4" height="1"/>
+              <rect x="28" y="33" width="7" height="1"/>
+              <rect x="13" y="34" width="7" height="1"/>
+              <rect x="22" y="34" width="4" height="1"/>
+              <rect x="28" y="34" width="7" height="1"/>
+              <rect x="14" y="35" width="6" height="1"/>
+              <rect x="21" y="35" width="6" height="1"/>
+              <rect x="28" y="35" width="6" height="1"/>
+              <rect x="15" y="36" width="5" height="1"/>
+              <rect x="21" y="36" width="6" height="1"/>
+              <rect x="28" y="36" width="5" height="1"/>
+              <rect x="16" y="37" width="4" height="1"/>
+              <rect x="22" y="37" width="4" height="1"/>
+              <rect x="28" y="37" width="4" height="1"/>
+              <rect x="17" y="38" width="3" height="1"/>
+              <rect x="22" y="38" width="4" height="1"/>
+              <rect x="28" y="38" width="3" height="1"/>
+              <rect x="17" y="39" width="3" height="1"/>
+              <rect x="22" y="39" width="4" height="1"/>
+              <rect x="28" y="39" width="3" height="1"/>
+              <rect x="18" y="40" width="3" height="1"/>
+              <rect x="22" y="40" width="4" height="1"/>
+              <rect x="27" y="40" width="3" height="1"/>
+              <rect x="20" y="41" width="1" height="1"/>
+              <rect x="22" y="41" width="4" height="1"/>
+              <rect x="27" y="41" width="1" height="1"/>
+              <rect x="22" y="42" width="4" height="1"/>
+              <rect x="23" y="43" width="2" height="1"/>
+              <rect x="23" y="44" width="2" height="1"/>
+              <rect x="23" y="45" width="2" height="1"/>
+              <rect x="23" y="46" width="2" height="1"/>
+            </g>
+
+            <!-- Oclusão superior -->
+            <g class="mask-top-shade" fill="#141619">
+              <rect x="18" y="0" width="4" height="1"/>
+              <rect x="26" y="0" width="4" height="1"/>
+              <rect x="14" y="1" width="3" height="1"/>
+              <rect x="18" y="1" width="4" height="1" fill-opacity="0.5"/>
+              <rect x="26" y="1" width="4" height="1" fill-opacity="0.5"/>
+              <rect x="31" y="1" width="3" height="1"/>
+              <rect x="13" y="2" width="4" height="1" fill-opacity="0.5"/>
+              <rect x="31" y="2" width="4" height="1" fill-opacity="0.5"/>
+              <rect x="12" y="3" width="2" height="1" fill-opacity="0.4"/>
+              <rect x="20" y="3" width="8" height="1" fill-opacity="0.65"/>
+              <rect x="34" y="3" width="2" height="1" fill-opacity="0.4"/>
+              <rect x="20" y="4" width="8" height="1" fill-opacity="0.35"/>
+
+              <rect x="10" y="5" width="1" height="1"/>
+              <rect x="37" y="5" width="1" height="1"/>
+              <rect x="9" y="6" width="3" height="1" fill-opacity="0.6"/>
+              <rect x="36" y="6" width="3" height="1" fill-opacity="0.6"/>
+              <rect x="8" y="8" width="2" height="1" fill-opacity="0.5"/>
+              <rect x="38" y="8" width="2" height="1" fill-opacity="0.5"/>
+
+              <rect x="7" y="15" width="1" height="1"/>
+              <rect x="40" y="15" width="1" height="1"/>
+              <rect x="7" y="16" width="2" height="1" fill-opacity="0.45"/>
+              <rect x="10" y="16" width="9" height="1" fill-opacity="0.4"/>
+              <rect x="29" y="16" width="9" height="1" fill-opacity="0.4"/>
+              <rect x="39" y="16" width="2" height="1" fill-opacity="0.45"/>
+
+              <rect x="21" y="23" width="2" height="1" fill-opacity="0.55"/>
+              <rect x="25" y="23" width="2" height="1" fill-opacity="0.55"/>
+              <rect x="19" y="24" width="10" height="1" fill-opacity="0.35"/>
+              <rect x="6" y="26" width="1" height="1" fill-opacity="0.6"/>
+              <rect x="41" y="26" width="1" height="1" fill-opacity="0.6"/>
+            </g>
+
+            <!-- Rebate intermediário da luz subindo -->
+            <g class="mask-bounce-soft" fill="#FFE29A">
+              <rect x="14" y="7" width="4" height="1" fill-opacity="0.45"/>
+              <rect x="30" y="7" width="4" height="1" fill-opacity="0.45"/>
+              <rect x="15" y="9" width="4" height="1" fill-opacity="0.55"/>
+              <rect x="29" y="9" width="4" height="1" fill-opacity="0.55"/>
+              <rect x="21" y="11" width="6" height="1" fill-opacity="0.45"/>
+              <rect x="21" y="12" width="6" height="1" fill-opacity="0.65"/>
+
+              <rect x="9" y="14" width="4" height="1" fill-opacity="0.55"/>
+              <rect x="35" y="14" width="4" height="1" fill-opacity="0.55"/>
+              <rect x="12" y="19" width="7" height="1" fill-opacity="0.65"/>
+              <rect x="29" y="19" width="7" height="1" fill-opacity="0.65"/>
+              <rect x="15" y="20" width="2" height="1" fill-opacity="0.85"/>
+              <rect x="31" y="20" width="2" height="1" fill-opacity="0.85"/>
+
+              <rect x="8" y="22" width="9" height="1" fill-opacity="0.5"/>
+              <rect x="31" y="22" width="9" height="1" fill-opacity="0.5"/>
+              <rect x="9" y="23" width="7" height="1" fill-opacity="0.7"/>
+              <rect x="32" y="23" width="7" height="1" fill-opacity="0.7"/>
+              <rect x="9" y="24" width="6" height="1" fill-opacity="0.8"/>
+              <rect x="33" y="24" width="6" height="1" fill-opacity="0.8"/>
+
+              <rect x="16" y="27" width="5" height="1" fill-opacity="0.65"/>
+              <rect x="27" y="27" width="5" height="1" fill-opacity="0.65"/>
+              <rect x="15" y="28" width="5" height="1" fill-opacity="0.75"/>
+              <rect x="28" y="28" width="5" height="1" fill-opacity="0.75"/>
+              <rect x="9" y="30" width="9" height="1" fill-opacity="0.75"/>
+              <rect x="30" y="30" width="9" height="1" fill-opacity="0.75"/>
+
+              <rect x="14" y="35" width="6" height="1" fill-opacity="0.5"/>
+              <rect x="28" y="35" width="6" height="1" fill-opacity="0.5"/>
+              <rect x="15" y="36" width="5" height="1" fill-opacity="0.65"/>
+              <rect x="28" y="36" width="5" height="1" fill-opacity="0.65"/>
+              <rect x="16" y="37" width="4" height="1" fill-opacity="0.75"/>
+              <rect x="28" y="37" width="4" height="1" fill-opacity="0.75"/>
+              <rect x="17" y="38" width="3" height="1" fill-opacity="0.8"/>
+              <rect x="28" y="38" width="3" height="1" fill-opacity="0.8"/>
+              <rect x="22" y="40" width="4" height="1" fill-opacity="0.7"/>
+            </g>
+
+            <!-- Rebate direto intenso nas bordas inferiores -->
+            <g class="mask-bounce-strong" fill="#FFF3D1">
+              <rect x="10" y="26" width="4" height="1" fill-opacity="0.85"/>
+              <rect x="34" y="26" width="4" height="1" fill-opacity="0.85"/>
+              <rect x="12" y="27" width="1" height="1"/>
+              <rect x="35" y="27" width="1" height="1"/>
+              <rect x="7" y="28" width="2" height="1" fill-opacity="0.8"/>
+              <rect x="39" y="28" width="2" height="1" fill-opacity="0.8"/>
+
+              <rect x="11" y="31" width="5" height="1" fill-opacity="0.9"/>
+              <rect x="18" y="31" width="3" height="1" fill-opacity="0.75"/>
+              <rect x="27" y="31" width="3" height="1" fill-opacity="0.75"/>
+              <rect x="32" y="31" width="5" height="1" fill-opacity="0.9"/>
+              <rect x="17" y="32" width="3" height="1" fill-opacity="0.85"/>
+              <rect x="28" y="32" width="3" height="1" fill-opacity="0.85"/>
+
+              <rect x="17" y="39" width="3" height="1" fill-opacity="0.75"/>
+              <rect x="28" y="39" width="3" height="1" fill-opacity="0.75"/>
+              <rect x="18" y="40" width="3" height="1" fill-opacity="0.9"/>
+              <rect x="27" y="40" width="3" height="1" fill-opacity="0.9"/>
+              <rect x="20" y="41" width="1" height="1"/>
+              <rect x="22" y="41" width="4" height="1" fill-opacity="0.85"/>
+              <rect x="27" y="41" width="1" height="1"/>
+              <rect x="22" y="42" width="4" height="1" fill-opacity="0.95"/>
+              <rect x="23" y="43" width="2" height="1"/>
+              <rect x="23" y="44" width="2" height="1"/>
+              <rect x="23" y="45" width="2" height="1"/>
+              <rect x="23" y="46" width="2" height="1"/>
+            </g>
+
+            <!-- Cintilação especular nas bordas -->
+            <g class="mask-rim-sparkle" fill="#FFFFFF">
+              <rect x="11" y="31" width="2" height="1" fill-opacity="0.6"/>
+              <rect x="35" y="31" width="2" height="1" fill-opacity="0.6"/>
+              <rect x="19" y="40" width="1" height="1" fill-opacity="0.7"/>
+              <rect x="28" y="40" width="1" height="1" fill-opacity="0.7"/>
+              <rect x="23" y="45" width="2" height="2" fill-opacity="0.75"/>
+            </g>
+
+            <!-- Rachaduras pixel art quando a máscara está desativada -->
+            <g class="mask-cracks" fill="#141619">
+              <rect x="32" y="11" width="1" height="2"/>
+              <rect x="31" y="13" width="1" height="2"/>
+              <rect x="30" y="15" width="1" height="2"/>
+              <rect x="16" y="27" width="1" height="2"/>
+              <rect x="17" y="29" width="1" height="2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+  </div>
+  <script>
+    (function () {
+      const cliCard = document.getElementById("cliCard");
+      const cliCheck = document.getElementById("cliCheck");
+      const cliTitle = document.getElementById("cliTitle");
+      const cliSubtitle = document.getElementById("cliSubtitle");
+      const recheckBtn = document.getElementById("recheckBtn");
+      const recheckLabel = document.getElementById("recheckLabel");
+      const visualEl = document.getElementById("magiskVisual");
+      const RECHECK_DURATION = 2200;
+
+      function showGranted() {
+        cliCard.classList.remove("state-checking", "state-disabled");
+        cliCheck.textContent = "[✓]";
+        cliTitle.textContent = "Root Access Granted";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
+        visualEl.classList.remove("is-playing", "is-checking", "is-disabled");
+        visualEl.classList.add("is-granted");
+      }
+
+      function showDisabled() {
+        cliCard.classList.remove("state-checking");
+        cliCard.classList.add("state-disabled");
+        cliCheck.textContent = "[×]";
+        cliTitle.textContent = "Root Access Disabled";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process is running without elevated privileges';
+        visualEl.classList.remove("is-playing", "is-checking", "is-granted");
+        visualEl.classList.add("is-disabled");
+      }
+
+      window.playMagiskSequence = function () {
+        cliCard.classList.remove("state-checking", "state-disabled");
+        cliCheck.textContent = "[✓]";
+        cliTitle.textContent = "Root Access Granted";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>The process can now make full use of all available resources';
+        visualEl.classList.remove("is-playing", "is-checking", "is-granted", "is-disabled");
+        void visualEl.offsetWidth;
+        visualEl.classList.add("is-playing");
+      };
+
+      function runRecheck() {
+        if (recheckBtn.disabled) return;
+
+        recheckBtn.disabled = true;
+        recheckLabel.textContent = "Checking...";
+        cliCard.classList.remove("state-disabled");
+        cliCard.classList.add("state-checking");
+        cliCheck.textContent = "[?]";
+        cliTitle.textContent = "Checking Root Access";
+        cliSubtitle.innerHTML = '<span class="slash">//</span>Re-evaluating elevated privileges...';
+
+        visualEl.classList.remove("is-playing", "is-granted", "is-disabled", "is-checking");
+        visualEl.classList.add("is-checking");
+
+        window.setTimeout(function () {
+          if (Math.random() < 0.5) {
+            showGranted();
+          } else {
+            showDisabled();
+          }
+          recheckLabel.textContent = "Re-check";
+          recheckBtn.disabled = false;
+        }, RECHECK_DURATION);
+      }
+
+      recheckBtn.addEventListener("click", runRecheck);
+    })();
+  </script>
+</body>
+</html>
