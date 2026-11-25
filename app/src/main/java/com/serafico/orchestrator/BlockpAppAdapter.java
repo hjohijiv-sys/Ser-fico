@@ -1,19 +1,20 @@
 package com.serafico.orchestrator;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.Locale;
 public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapter.AppViewHolder> {
     public interface Listener { void onAppSelected(AppEntry entry); }
     public static final int SOURCE_SYSTEM = 0, SOURCE_SIDELOAD = 1, SOURCE_PLAY_STORE = 2;
+    public static final int FILTER_ALL = -1;
 
     public static final class AppEntry {
         public final String label, packageName;
@@ -38,20 +40,31 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
     private final SharedPreferences preferences;
     private final List<AppEntry> allApps = new ArrayList<>();
     private final List<AppEntry> visibleApps = new ArrayList<>();
+    private String query = "";
+    private int sourceFilter = FILTER_ALL;
 
     public BlockpAppAdapter(Context context, Listener listener) {
         this.context = context; this.listener = listener;
         this.preferences = context.getSharedPreferences("blockp_app_toggles", Context.MODE_PRIVATE);
     }
 
-    public void setApps(List<AppEntry> apps) { allApps.clear(); allApps.addAll(apps); filter(""); }
+    public void setApps(List<AppEntry> apps) { allApps.clear(); allApps.addAll(apps); applyFilters(); }
 
-    public void filter(String query) {
-        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+    public void filter(String value) {
+        query = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        applyFilters();
+    }
+
+    public void setSourceFilter(int filter) { sourceFilter = filter; applyFilters(); }
+
+    private void applyFilters() {
         visibleApps.clear();
         for (AppEntry app : allApps) {
-            if (q.isEmpty() || app.label.toLowerCase(Locale.ROOT).contains(q)
-                    || app.packageName.toLowerCase(Locale.ROOT).contains(q)) visibleApps.add(app);
+            boolean matchesQuery = query.isEmpty()
+                || app.label.toLowerCase(Locale.ROOT).contains(query)
+                || app.packageName.toLowerCase(Locale.ROOT).contains(query);
+            boolean matchesSource = sourceFilter == FILTER_ALL || app.source == sourceFilter;
+            if (matchesQuery && matchesSource) visibleApps.add(app);
         }
         notifyDataSetChanged();
     }
@@ -67,11 +80,17 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         card.setForeground(context.getDrawable(android.R.drawable.list_selector_background));
         card.setClickable(true); card.setFocusable(true);
 
+        FrameLayout iconFrame = new FrameLayout(context);
+        GradientDrawable iconBg = new GradientDrawable();
+        iconBg.setColor(0xFF191D24); iconBg.setCornerRadius(dp(7));
+        iconBg.setStroke(dp(1), 0xFF2A303B);
+        iconFrame.setBackground(iconBg);
         ImageView appIcon = new ImageView(context);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(38), dp(38));
-        iconLp.setMarginEnd(dp(11));
-        card.addView(appIcon, iconLp);
+        FrameLayout.LayoutParams imageLp = new FrameLayout.LayoutParams(dp(27), dp(27), Gravity.CENTER);
+        iconFrame.addView(appIcon, imageLp);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(43), dp(43));
+        iconLp.setMarginEnd(dp(11)); card.addView(iconFrame, iconLp);
 
         LinearLayout details = new LinearLayout(context);
         details.setOrientation(LinearLayout.VERTICAL);
@@ -95,7 +114,6 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         sourceRow.setOrientation(LinearLayout.HORIZONTAL); sourceRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams sourceLp = new LinearLayout.LayoutParams(-2, -2);
         sourceLp.topMargin = dp(7); details.addView(sourceRow, sourceLp);
-
         ImageView sourceIcon = new ImageView(context);
         LinearLayout.LayoutParams sourceIconLp = new LinearLayout.LayoutParams(dp(13), dp(13));
         sourceIconLp.setMarginEnd(dp(5)); sourceRow.addView(sourceIcon, sourceIconLp);
@@ -104,18 +122,9 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         sourceLabel.setTypeface(ResourcesCompat.getFont(context, R.font.jetbrains_mono_medium));
         sourceRow.addView(sourceLabel);
 
-        SwitchCompat toggle = new SwitchCompat(context);
-        toggle.setShowText(false);
-        toggle.setClickable(true); toggle.setFocusable(true);
-        toggle.setThumbTintList(new ColorStateList(
-            new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-            new int[] { 0xFFF2B84B, 0xFF58606E }));
-        toggle.setTrackTintList(new ColorStateList(
-            new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-            new int[] { 0x665B4826, 0xFF292D35 }));
-        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(-2, -2);
+        AppToggle toggle = new AppToggle(context);
+        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(dp(38), dp(26));
         toggleLp.setMarginStart(dp(8)); card.addView(toggle, toggleLp);
-
         RecyclerView.LayoutParams cardLp = new RecyclerView.LayoutParams(-1, -2);
         cardLp.bottomMargin = dp(8); card.setLayoutParams(cardLp);
         return new AppViewHolder(card, appIcon, name, pkg, sourceIcon, sourceLabel, toggle);
@@ -138,10 +147,9 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         holder.sourceIcon.setColorFilter(color);
         holder.sourceLabel.setText(label);
         holder.sourceLabel.setTextColor(color);
-
         holder.toggle.setOnCheckedChangeListener(null);
-        holder.toggle.setChecked(preferences.getBoolean(entry.packageName, false));
-        holder.toggle.setOnCheckedChangeListener((button, checked) ->
+        holder.toggle.setChecked(preferences.getBoolean(entry.packageName, false), false);
+        holder.toggle.setOnCheckedChangeListener(checked ->
             preferences.edit().putBoolean(entry.packageName, checked).apply());
         holder.itemView.setOnClickListener(v -> { if (listener != null) listener.onAppSelected(entry); });
     }
@@ -152,11 +160,69 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
     static final class AppViewHolder extends RecyclerView.ViewHolder {
         final ImageView appIcon, sourceIcon;
         final TextView name, packageName, sourceLabel;
-        final SwitchCompat toggle;
+        final AppToggle toggle;
         AppViewHolder(View view, ImageView appIcon, TextView name, TextView packageName,
-                ImageView sourceIcon, TextView sourceLabel, SwitchCompat toggle) {
+                ImageView sourceIcon, TextView sourceLabel, AppToggle toggle) {
             super(view); this.appIcon = appIcon; this.name = name; this.packageName = packageName;
             this.sourceIcon = sourceIcon; this.sourceLabel = sourceLabel; this.toggle = toggle;
+        }
+    }
+
+    private static final class AppToggle extends View {
+        interface OnCheckedChangeListener { void onCheckedChanged(boolean checked); }
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF track = new RectF();
+        private boolean checked;
+        private float position;
+        private OnCheckedChangeListener listener;
+        private final float density;
+        AppToggle(Context context) {
+            super(context);
+            density = getResources().getDisplayMetrics().density;
+            setClickable(true); setFocusable(true);
+            setContentDescription("App selection");
+            setOnClickListener(v -> {
+                checked = !checked;
+                animatePosition(checked ? 1f : 0f);
+                setContentDescription(checked ? "Selected" : "Not selected");
+                if (listener != null) listener.onCheckedChanged(checked);
+            });
+        }
+        void setOnCheckedChangeListener(OnCheckedChangeListener value) { listener = value; }
+        void setChecked(boolean value, boolean animate) {
+            checked = value;
+            if (animate) animatePosition(value ? 1f : 0f);
+            else { position = value ? 1f : 0f; invalidate(); }
+            setContentDescription(value ? "Selected" : "Not selected");
+        }
+        private void animatePosition(float target) {
+            ValueAnimator animator = ValueAnimator.ofFloat(position, target);
+            animator.setDuration(170L);
+            animator.addUpdateListener(a -> { position = (float) a.getAnimatedValue(); invalidate(); });
+            animator.start();
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            float trackW = 34f * density, trackH = 18f * density;
+            float left = (w - trackW) / 2f, top = (h - trackH) / 2f;
+            track.set(left, top, left + trackW, top + trackH);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(checked ? 0x665B4826 : 0xFF292D35);
+            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1f * density);
+            paint.setColor(checked ? 0x99F2B84B : 0xFF3A414D);
+            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            float radius = 6.5f * density;
+            float cx = left + radius + 2f * density
+                + position * (trackW - 2f * (radius + 2f * density));
+            float cy = top + trackH / 2f;
+            paint.setColor(checked ? 0xFFF2B84B : 0xFF77808E);
+            canvas.drawCircle(cx, cy, radius, paint);
+        }
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            setMeasuredDimension((int)(38f * density), (int)(26f * density));
         }
     }
 }

@@ -287,6 +287,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             blockpSearchInput.setText(entry.label);
             blockpSearchInput.setSelection(blockpSearchInput.length());
         });
+        initializeBlockpFilters();
         blockpAppsRecycler.setLayoutManager(new LinearLayoutManager(this));
         blockpAppsRecycler.setNestedScrollingEnabled(false);
         blockpAppsRecycler.setAdapter(blockpAppAdapter);
@@ -350,6 +351,67 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         renderRecentBlockpApps();
     }
 
+    private void initializeBlockpFilters() {
+        LinearLayout row = findViewById(R.id.blockp_filter_row);
+        row.removeAllViews();
+        addBlockpFilter(row, "All", -1, 0xFFF2B84B, R.drawable.ic_blockp_filter_all, true);
+        addBlockpFilter(row, "System", BlockpAppAdapter.SOURCE_SYSTEM, 0xFFE58AB5, R.drawable.ic_blockp_source_system, false);
+        addBlockpFilter(row, "Sideload", BlockpAppAdapter.SOURCE_SIDELOAD, 0xFFF2B84B, R.drawable.ic_blockp_source_sideload, false);
+        addBlockpFilter(row, "Play Store", BlockpAppAdapter.SOURCE_PLAY_STORE, 0xFF75C995, R.drawable.ic_blockp_source_playstore, false);
+    }
+
+    private int blockpSelectedFilter = BlockpAppAdapter.FILTER_ALL;
+    private void addBlockpFilter(LinearLayout row, String label, int filter, int color, int iconRes, boolean selected) {
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(8), dp(8), dp(8), dp(8));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(color);
+        chip.addView(icon, new LinearLayout.LayoutParams(dp(13), dp(13)));
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(color);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f);
+        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(-2, -2);
+        textLp.setMarginStart(dp(5));
+        chip.addView(text, textLp);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(selected ? 0xFF20242C : 0xFF121418);
+        background.setCornerRadius(dp(4));
+        background.setStroke(dp(1), selected ? color & 0x99FFFFFF : 0xFF252B35);
+        chip.setBackground(background);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(v -> {
+            blockpSelectedFilter = filter;
+            blockpAppAdapter.setSourceFilter(filter);
+            refreshBlockpFilterStyles(row);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(35), 1f);
+        if (row.getChildCount() > 0) lp.setMarginStart(dp(5));
+        row.addView(chip, lp);
+        chip.setTag(new Object[]{filter, color});
+    }
+
+    private void refreshBlockpFilterStyles(LinearLayout row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            Object[] data = (Object[]) child.getTag();
+            int filter = (Integer) data[0];
+            int color = (Integer) data[1];
+            boolean selected = filter == blockpSelectedFilter;
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(selected ? 0xFF20242C : 0xFF121418);
+            background.setCornerRadius(dp(4));
+            background.setStroke(dp(1), selected ? color : 0xFF252B35);
+            child.setBackground(background);
+            child.setAlpha(selected ? 1f : 0.78f);
+        }
+    }
+
     private void renderRecentBlockpApps() {
         if (blockpRecentContainer == null) return;
         blockpRecentContainer.removeAllViews();
@@ -360,7 +422,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             empty.setTextColor(getColor(R.color.home_text_muted));
             empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
             empty.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-            empty.setPadding(dp(2), dp(5), dp(2), dp(5));
+            empty.setPadding(dp(2), dp(8), dp(2), dp(8));
             blockpRecentContainer.addView(empty);
             return;
         }
@@ -369,20 +431,60 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             for (BlockpAppAdapter.AppEntry entry : installedBlockpApps) if (entry.packageName.equals(packageName)) { found = entry; break; }
             if (found == null) continue;
             final BlockpAppAdapter.AppEntry entry = found;
-            TextView chip = new TextView(this);
-            chip.setText(entry.label); chip.setSingleLine(true);
-            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            chip.setTextColor(getColor(R.color.home_text_secondary));
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
-            chip.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
-            chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(12), dp(10), dp(14), dp(10));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(getColor(R.color.home_bg_surface)); bg.setCornerRadius(dp(4));
-            bg.setStroke(dp(1), getColor(R.color.home_border_hairline)); chip.setBackground(bg);
-            chip.setClickable(true); chip.setFocusable(true);
-            chip.setOnClickListener(v -> { blockpSearchInput.setText(entry.label); blockpSearchInput.setSelection(blockpSearchInput.length()); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMarginEnd(dp(7));
-            blockpRecentContainer.addView(chip, lp);
+            bg.setColor(0xFF171A20);
+            bg.setCornerRadius(dp(5));
+            bg.setStroke(dp(1), 0xFF303744);
+            card.setBackground(bg);
+            FrameLayout iconFrame = new FrameLayout(this);
+            GradientDrawable iconBg = new GradientDrawable();
+            iconBg.setColor(0xFF222832);
+            iconBg.setCornerRadius(dp(7));
+            iconBg.setStroke(dp(1), 0xFF394250);
+            iconFrame.setBackground(iconBg);
+            ImageView appIcon = new ImageView(this);
+            appIcon.setImageDrawable(entry.icon);
+            appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iconFrame.addView(appIcon, new FrameLayout.LayoutParams(dp(31), dp(31), Gravity.CENTER));
+            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(47), dp(47)));
+            LinearLayout textColumn = new LinearLayout(this);
+            textColumn.setOrientation(LinearLayout.VERTICAL);
+            textColumn.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams textColumnLp = new LinearLayout.LayoutParams(dp(116), -2);
+            textColumnLp.setMarginStart(dp(10));
+            card.addView(textColumn, textColumnLp);
+            TextView name = new TextView(this);
+            name.setText(entry.label);
+            name.setTextColor(getColor(R.color.home_text_primary));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
+            name.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            textColumn.addView(name);
+            int sourceColor = entry.source == BlockpAppAdapter.SOURCE_SYSTEM ? 0xFFE58AB5
+                : entry.source == BlockpAppAdapter.SOURCE_PLAY_STORE ? 0xFF75C995 : 0xFFF2B84B;
+            TextView source = new TextView(this);
+            source.setText(entry.source == BlockpAppAdapter.SOURCE_SYSTEM ? "SYSTEM"
+                : entry.source == BlockpAppAdapter.SOURCE_PLAY_STORE ? "PLAY STORE" : "SIDELOAD");
+            source.setTextColor(sourceColor);
+            source.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f);
+            source.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+            LinearLayout.LayoutParams sourceLp = new LinearLayout.LayoutParams(-2, -2);
+            sourceLp.topMargin = dp(4);
+            textColumn.addView(source, sourceLp);
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setOnClickListener(v -> {
+                blockpSearchInput.setText(entry.label);
+                blockpSearchInput.setSelection(blockpSearchInput.length());
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginEnd(dp(9));
+            blockpRecentContainer.addView(card, lp);
         }
     }
     private void selectBlockpSection(int section) {
