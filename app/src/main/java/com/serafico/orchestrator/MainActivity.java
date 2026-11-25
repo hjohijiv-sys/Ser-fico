@@ -82,6 +82,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private EditText blockpSearchInput;
     private LinearLayout blockpRecentContainer;
     private RecyclerView blockpAppsRecycler;
+    private TextView blockpSelectionCount;
+    private WebView bappsRootCardWebView;
+    private boolean bappsRootCardPageReady;
     private BlockpAppAdapter blockpAppAdapter;
     private final List<BlockpAppAdapter.AppEntry> installedBlockpApps = new ArrayList<>();
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
@@ -282,11 +285,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpSearchInput = findViewById(R.id.blockp_apps_search);
         blockpRecentContainer = findViewById(R.id.blockp_recent_apps);
         blockpAppsRecycler = findViewById(R.id.blockp_apps_recycler);
+        blockpSelectionCount = findViewById(R.id.blockp_selection_count);
         blockpAppAdapter = new BlockpAppAdapter(this, entry -> {
             rememberRecentBlockpApp(entry);
             blockpSearchInput.setText(entry.label);
             blockpSearchInput.setSelection(blockpSearchInput.length());
-        });
+        }, this::updateBlockpSelectionCount);
+        ImageView clearSearch = findViewById(R.id.blockp_search_clear);
+        clearSearch.setOnClickListener(v -> { blockpSearchInput.setText(""); blockpSearchInput.requestFocus(); });
         initializeBlockpFilters();
         blockpAppsRecycler.setLayoutManager(new LinearLayoutManager(this));
         blockpAppsRecycler.setNestedScrollingEnabled(false);
@@ -318,6 +324,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         } catch (SecurityException ignored) { }
         Collections.sort(installedBlockpApps, (a, b) -> a.label.compareToIgnoreCase(b.label));
         blockpAppAdapter.setApps(installedBlockpApps);
+        updateBlockpSelectionCount();
+    }
+
+    private void updateBlockpSelectionCount() {
+        if (blockpSelectionCount != null && blockpAppAdapter != null) {
+            blockpSelectionCount.setText(blockpAppAdapter.getSelectedCount() + "/" + blockpAppAdapter.getTotalCount());
+        }
     }
 
     private int resolveBlockpAppSource(PackageManager pm, ApplicationInfo info) {
@@ -631,6 +644,37 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         int insertionIndex = headerIndex >= 0 ? headerIndex + 1 : 0;
         parent.addView(rootCardWebView, insertionIndex, params);
         rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
+
+        bappsRootCardWebView = new WebView(this);
+        bappsRootCardWebView.setBackgroundColor(Color.TRANSPARENT);
+        bappsRootCardWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        bappsRootCardWebView.setVerticalScrollBarEnabled(false);
+        bappsRootCardWebView.setHorizontalScrollBarEnabled(false);
+        bappsRootCardWebView.setFocusable(false);
+        bappsRootCardWebView.getSettings().setJavaScriptEnabled(true);
+        bappsRootCardWebView.getSettings().setDomStorageEnabled(false);
+        bappsRootCardWebView.addJavascriptInterface(new RootCardJavascriptBridge(), "AndroidRootChecker");
+        bappsRootCardWebView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                bappsRootCardPageReady = true;
+                if (rootChecker != null) {
+                    RootChecker.Status status = rootChecker.getLastStatus();
+                    String js = "window.applyRootStatus && window.applyRootStatus("
+                        + JSONObject.quote(status.state.name()) + ","
+                        + JSONObject.quote(status.icon) + ","
+                        + JSONObject.quote(status.title) + ","
+                        + JSONObject.quote(status.subtitle) + ");";
+                    bappsRootCardWebView.evaluateJavascript(js, null);
+                    if (status.state == RootChecker.State.GRANTED)
+                        bappsRootCardWebView.evaluateJavascript("window.playMagiskSequence && window.playMagiskSequence();", null);
+                }
+            }
+        });
+        LinearLayout.LayoutParams bappsParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
+        bappsParams.setMargins(0, 0, 0, dp(14));
+        ((ViewGroup) blockpBappsContent).addView(bappsRootCardWebView, 0, bappsParams);
+        bappsRootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
     }
 
     private void applyRootCardStatus(@androidx.annotation.NonNull RootChecker.Status status) {
@@ -644,6 +688,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             + JSONObject.quote(status.title) + ","
             + JSONObject.quote(status.subtitle) + ");";
         rootCardWebView.evaluateJavascript(javascript, null);
+        if (bappsRootCardWebView != null && bappsRootCardPageReady)
+            bappsRootCardWebView.evaluateJavascript(javascript, null);
         if (status.state == RootChecker.State.GRANTED && rootCardSequencePending) {
             playRootCardSequence();
         } else if (status.state == RootChecker.State.DISABLED) {
@@ -752,6 +798,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         if (deathMonitor != null) deathMonitor.stop();
         if (rootChecker != null) rootChecker.release();
         if (rootCardWebView != null) rootCardWebView.destroy();
+        if (bappsRootCardWebView != null) bappsRootCardWebView.destroy();
         if (activeInstance.get() == this) {
             setUnderlyingSheetProgress(0f);
             activeInstance.clear();

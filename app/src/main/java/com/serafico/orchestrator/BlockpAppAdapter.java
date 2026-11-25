@@ -1,6 +1,9 @@
 package com.serafico.orchestrator;
 
 import android.animation.ValueAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.widget.Toast;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -37,18 +40,21 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
 
     private final Context context;
     private final Listener listener;
+    private final Runnable selectionChanged;
     private final SharedPreferences preferences;
     private final List<AppEntry> allApps = new ArrayList<>();
     private final List<AppEntry> visibleApps = new ArrayList<>();
     private String query = "";
     private int sourceFilter = FILTER_ALL;
 
-    public BlockpAppAdapter(Context context, Listener listener) {
-        this.context = context; this.listener = listener;
+    public BlockpAppAdapter(Context context, Listener listener, Runnable selectionChanged) {
+        this.context = context; this.listener = listener; this.selectionChanged = selectionChanged;
         this.preferences = context.getSharedPreferences("blockp_app_toggles", Context.MODE_PRIVATE);
     }
 
     public void setApps(List<AppEntry> apps) { allApps.clear(); allApps.addAll(apps); applyFilters(); }
+    public int getSelectedCount() { int count = 0; for (AppEntry app : allApps) if (preferences.getBoolean(app.packageName, false)) count++; return count; }
+    public int getTotalCount() { return allApps.size(); }
 
     public void filter(String value) {
         query = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
@@ -110,6 +116,18 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         LinearLayout.LayoutParams pkgLp = new LinearLayout.LayoutParams(-1, -2);
         pkgLp.topMargin = dp(3); details.addView(pkg, pkgLp);
 
+        LinearLayout packageRow = new LinearLayout(context);
+        packageRow.setOrientation(LinearLayout.HORIZONTAL); packageRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams packageRowLp = new LinearLayout.LayoutParams(-1, -2); packageRowLp.topMargin = dp(3);
+        details.addView(packageRow, packageRowLp);
+        details.removeView(pkg);
+        packageRow.addView(pkg, new LinearLayout.LayoutParams(0, -2, 1f));
+        ImageView copy = new ImageView(context);
+        copy.setImageResource(R.drawable.ic_blockp_copy); copy.setColorFilter(0xFF697382);
+        copy.setContentDescription("Copy package name"); copy.setPadding(dp(5), dp(4), dp(5), dp(4));
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(dp(25), dp(24)); copyLp.setMarginStart(dp(3));
+        packageRow.addView(copy, copyLp);
+
         LinearLayout sourceRow = new LinearLayout(context);
         sourceRow.setOrientation(LinearLayout.HORIZONTAL); sourceRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams sourceLp = new LinearLayout.LayoutParams(-2, -2);
@@ -127,7 +145,7 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         toggleLp.setMarginStart(dp(8)); card.addView(toggle, toggleLp);
         RecyclerView.LayoutParams cardLp = new RecyclerView.LayoutParams(-1, -2);
         cardLp.bottomMargin = dp(8); card.setLayoutParams(cardLp);
-        return new AppViewHolder(card, appIcon, name, pkg, sourceIcon, sourceLabel, toggle);
+        return new AppViewHolder(card, appIcon, name, pkg, copy, sourceIcon, sourceLabel, toggle);
     }
 
     @Override public void onBindViewHolder(AppViewHolder holder, int position) {
@@ -147,23 +165,43 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         holder.sourceIcon.setColorFilter(color);
         holder.sourceLabel.setText(label);
         holder.sourceLabel.setTextColor(color);
+        boolean selected = preferences.getBoolean(entry.packageName, false);
+        holder.itemView.setBackground(cardBackground(selected));
         holder.toggle.setOnCheckedChangeListener(null);
-        holder.toggle.setChecked(preferences.getBoolean(entry.packageName, false), false);
-        holder.toggle.setOnCheckedChangeListener(checked ->
-            preferences.edit().putBoolean(entry.packageName, checked).apply());
+        holder.toggle.setChecked(selected, false);
+        holder.toggle.setOnCheckedChangeListener(checked -> {
+            preferences.edit().putBoolean(entry.packageName, checked).apply();
+            holder.itemView.setBackground(cardBackground(checked));
+            if (selectionChanged != null) selectionChanged.run();
+        });
+        holder.copy.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Package name", entry.packageName));
+                Toast.makeText(context, "Package copied", Toast.LENGTH_SHORT).show();
+            }
+        });
         holder.itemView.setOnClickListener(v -> { if (listener != null) listener.onAppSelected(entry); });
+    }
+
+    private GradientDrawable cardBackground(boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(selected ? 0xFF211619 : 0xFF121418);
+        bg.setCornerRadius(dp(4));
+        bg.setStroke(dp(1), selected ? 0xFF59313A : 0xFF22262F);
+        return bg;
     }
 
     @Override public int getItemCount() { return visibleApps.size(); }
     private int dp(float value) { return (int)(value * context.getResources().getDisplayMetrics().density + 0.5f); }
 
     static final class AppViewHolder extends RecyclerView.ViewHolder {
-        final ImageView appIcon, sourceIcon;
+        final ImageView appIcon, copy, sourceIcon;
         final TextView name, packageName, sourceLabel;
         final AppToggle toggle;
         AppViewHolder(View view, ImageView appIcon, TextView name, TextView packageName,
-                ImageView sourceIcon, TextView sourceLabel, AppToggle toggle) {
-            super(view); this.appIcon = appIcon; this.name = name; this.packageName = packageName;
+                ImageView copy, ImageView sourceIcon, TextView sourceLabel, AppToggle toggle) {
+            super(view); this.appIcon = appIcon; this.name = name; this.packageName = packageName; this.copy = copy;
             this.sourceIcon = sourceIcon; this.sourceLabel = sourceLabel; this.toggle = toggle;
         }
     }
