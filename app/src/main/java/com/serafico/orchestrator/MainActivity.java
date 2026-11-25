@@ -256,6 +256,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
         incoming.animate().alpha(1f).translationY(0f).setDuration(220L)
             .setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f)).start();
+        if (layoutEmpty != null) layoutEmpty.setVisibility(showBlockP
+            ? View.GONE : (scripts.isEmpty() ? View.VISIBLE : View.GONE));
         View fab = findViewById(R.id.fab_add);
         if (fab != null) fab.setVisibility(showBlockP ? View.GONE : View.VISIBLE);
     }
