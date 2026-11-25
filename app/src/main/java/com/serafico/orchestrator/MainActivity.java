@@ -6,6 +6,9 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
+import android.text.TextWatcher;
+import android.text.Editable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.appcompat.app.AlertDialog;
@@ -75,6 +78,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private View logsContentScroll, blockpContentScroll, blockpAppsContent, blockpBappsContent;
     private TextView blockpAppsTab, blockpBappsTab;
     private int blockpSection = 0;
+    private EditText blockpSearchInput;
+    private LinearLayout blockpRecentContainer;
+    private RecyclerView blockpAppsRecycler;
+    private BlockpAppAdapter blockpAppAdapter;
+    private final List<BlockpAppAdapter.AppEntry> installedBlockpApps = new ArrayList<>();
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
@@ -197,6 +205,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpBappsTab = findViewById(R.id.blockp_tab_bapps);
         blockpAppsTab.setOnClickListener(v -> selectBlockpSection(0));
         blockpBappsTab.setOnClickListener(v -> selectBlockpSection(1));
+        initializeBlockpApps();
         activeInstance = new WeakReference<>(this);
         repository = new ScriptRepository(this);
         textSubtitle = findViewById(R.id.text_subtitle);
@@ -268,6 +277,91 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         if (fab != null) fab.setVisibility(showBlockP ? View.GONE : View.VISIBLE);
     }
 
+    private void initializeBlockpApps() {
+        blockpSearchInput = findViewById(R.id.blockp_apps_search);
+        blockpRecentContainer = findViewById(R.id.blockp_recent_apps);
+        blockpAppsRecycler = findViewById(R.id.blockp_apps_recycler);
+        blockpAppAdapter = new BlockpAppAdapter(this, entry -> {
+            rememberRecentBlockpApp(entry);
+            blockpSearchInput.setText(entry.label);
+            blockpSearchInput.setSelection(blockpSearchInput.length());
+        });
+        blockpAppsRecycler.setLayoutManager(new LinearLayoutManager(this));
+        blockpAppsRecycler.setNestedScrollingEnabled(false);
+        blockpAppsRecycler.setAdapter(blockpAppAdapter);
+        blockpSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                blockpAppAdapter.filter(s == null ? "" : s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        loadInstalledBlockpApps();
+        renderRecentBlockpApps();
+    }
+
+    private void loadInstalledBlockpApps() {
+        installedBlockpApps.clear();
+        PackageManager pm = getPackageManager();
+        try {
+            for (ApplicationInfo info : pm.getInstalledApplications(PackageManager.GET_META_DATA)) {
+                if (info.packageName == null || info.packageName.isEmpty()) continue;
+                CharSequence label = pm.getApplicationLabel(info);
+                installedBlockpApps.add(new BlockpAppAdapter.AppEntry(label == null ? info.packageName : label.toString(), info.packageName));
+            }
+        } catch (SecurityException ignored) { }
+        Collections.sort(installedBlockpApps, (a, b) -> a.label.compareToIgnoreCase(b.label));
+        blockpAppAdapter.setApps(installedBlockpApps);
+    }
+
+    private void rememberRecentBlockpApp(BlockpAppAdapter.AppEntry entry) {
+        android.content.SharedPreferences prefs = getSharedPreferences("blockp_app_searches", MODE_PRIVATE);
+        String stored = prefs.getString("recent_packages", "");
+        List<String> recent = new ArrayList<>();
+        if (!stored.isEmpty()) for (String value : stored.split("\\n")) {
+            if (!value.isEmpty() && !value.equals(entry.packageName)) recent.add(value);
+        }
+        recent.add(0, entry.packageName);
+        while (recent.size() > 8) recent.remove(recent.size() - 1);
+        prefs.edit().putString("recent_packages", android.text.TextUtils.join("\\n", recent)).apply();
+        renderRecentBlockpApps();
+    }
+
+    private void renderRecentBlockpApps() {
+        if (blockpRecentContainer == null) return;
+        blockpRecentContainer.removeAllViews();
+        String stored = getSharedPreferences("blockp_app_searches", MODE_PRIVATE).getString("recent_packages", "");
+        if (stored.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Your searched apps will appear here");
+            empty.setTextColor(getColor(R.color.home_text_muted));
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+            empty.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+            empty.setPadding(dp(2), dp(5), dp(2), dp(5));
+            blockpRecentContainer.addView(empty);
+            return;
+        }
+        for (String packageName : stored.split("\\n")) {
+            BlockpAppAdapter.AppEntry found = null;
+            for (BlockpAppAdapter.AppEntry entry : installedBlockpApps) if (entry.packageName.equals(packageName)) { found = entry; break; }
+            if (found == null) continue;
+            final BlockpAppAdapter.AppEntry entry = found;
+            TextView chip = new TextView(this);
+            chip.setText(entry.label); chip.setSingleLine(true);
+            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            chip.setTextColor(getColor(R.color.home_text_secondary));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+            chip.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+            chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(getColor(R.color.home_bg_surface)); bg.setCornerRadius(dp(4));
+            bg.setStroke(dp(1), getColor(R.color.home_border_hairline)); chip.setBackground(bg);
+            chip.setClickable(true); chip.setFocusable(true);
+            chip.setOnClickListener(v -> { blockpSearchInput.setText(entry.label); blockpSearchInput.setSelection(blockpSearchInput.length()); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMarginEnd(dp(7));
+            blockpRecentContainer.addView(chip, lp);
+        }
+    }
     private void selectBlockpSection(int section) {
         if (section == blockpSection) return;
         blockpSection = section;
