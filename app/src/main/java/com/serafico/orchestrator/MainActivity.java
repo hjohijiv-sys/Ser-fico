@@ -308,11 +308,34 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             for (ApplicationInfo info : pm.getInstalledApplications(PackageManager.GET_META_DATA)) {
                 if (info.packageName == null || info.packageName.isEmpty()) continue;
                 CharSequence label = pm.getApplicationLabel(info);
-                installedBlockpApps.add(new BlockpAppAdapter.AppEntry(label == null ? info.packageName : label.toString(), info.packageName));
+                int source = resolveBlockpAppSource(pm, info);
+                android.graphics.drawable.Drawable icon;
+                try { icon = pm.getApplicationIcon(info); }
+                catch (PackageManager.NameNotFoundException ignored) { icon = getDrawable(R.mipmap.ic_launcher); }
+                installedBlockpApps.add(new BlockpAppAdapter.AppEntry(
+                    label == null ? info.packageName : label.toString(), info.packageName, icon, source));
             }
         } catch (SecurityException ignored) { }
         Collections.sort(installedBlockpApps, (a, b) -> a.label.compareToIgnoreCase(b.label));
         blockpAppAdapter.setApps(installedBlockpApps);
+    }
+
+    private int resolveBlockpAppSource(PackageManager pm, ApplicationInfo info) {
+        if ((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                || (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) {
+            return BlockpAppAdapter.SOURCE_SYSTEM;
+        }
+        String installer = null;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.content.pm.InstallSourceInfo installInfo = pm.getInstallSourceInfo(info.packageName);
+                installer = installInfo.getInstallingPackageName();
+            } else {
+                installer = pm.getInstallerPackageName(info.packageName);
+            }
+        } catch (Exception ignored) { }
+        if ("com.android.vending".equals(installer)) return BlockpAppAdapter.SOURCE_PLAY_STORE;
+        return BlockpAppAdapter.SOURCE_SIDELOAD;
     }
 
     private void rememberRecentBlockpApp(BlockpAppAdapter.AppEntry entry) {
