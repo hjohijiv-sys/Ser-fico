@@ -21,6 +21,7 @@ import java.util.List;
 
 /** UI-only port of the HTML dock spring, active-pill deformation and icon pulses. */
 public final class NavDockController implements Choreographer.FrameCallback {
+    public interface Listener { void onNavigationSelected(int index); }
     private final Activity activity;
     private final FrameLayout surface;
     private final LinearLayout itemsContainer;
@@ -134,6 +135,7 @@ public final class NavDockController implements Choreographer.FrameCallback {
         int previous = currentIndex;
         int direction = next > previous ? 1 : -1;
         currentIndex = next;
+        if (activity instanceof Listener) ((Listener) activity).onNavigationSelected(next);
         targetPos = next;
         pillVel += direction * (3.2f + Math.abs(next - previous) * 1.4f);
         applySelection(next, direction);
