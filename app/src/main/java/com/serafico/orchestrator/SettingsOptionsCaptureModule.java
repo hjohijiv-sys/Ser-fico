@@ -463,6 +463,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 entry.put("visible", true);
                 entry.put("selectable", booleanValue(
                     invokeOptional(preference, "isSelectable"), false));
+                entry.put("structure", buildPreferenceStructure(preference, position).toString(2));
                 output.put(entry);
             }
         } catch (Throwable error) {
@@ -488,12 +489,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 button.setClickable(false);
                 button.setFocusable(false);
                 button.setAlpha(0.42f);
-                View parent = (View) button.getParent();
-                if (parent != null) {
-                    parent.setEnabled(false);
-                    parent.setClickable(false);
-                    parent.setAlpha(0.42f);
-                }
                 log(Log.INFO, TAG, "Applied disabled visual lock to App Action: package="
                     + packageName + ", action=" + actionId);
             }
@@ -533,6 +528,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         entry.put("category", "app_action");
                         entry.put("source", "action_buttons");
                         entry.put("element_type", view.getClass().getName());
+                        entry.put("structure", buildViewStructure(view).toString(2));
                         output.put(entry);
                     } catch (Exception ignored) { }
                 }
@@ -544,6 +540,58 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 collectActionButtons(group.getChildAt(i), output);
             }
         }
+    }
+
+    private JSONObject buildPreferenceStructure(Object preference, int position) throws Exception {
+        JSONObject node = new JSONObject();
+        node.put("node", "Preference");
+        node.put("class", preference.getClass().getName());
+        node.put("adapterPosition", position);
+        putOptional(node, "key", invokeOptional(preference, "getKey"));
+        putOptional(node, "title", invokeOptional(preference, "getTitle"));
+        putOptional(node, "summary", invokeOptional(preference, "getSummary"));
+        putOptional(node, "enabled", invokeOptional(preference, "isEnabled"));
+        putOptional(node, "selectable", invokeOptional(preference, "isSelectable"));
+        putOptional(node, "visible", invokeOptional(preference, "isVisible"));
+        putOptional(node, "order", invokeOptional(preference, "getOrder"));
+        putOptional(node, "layoutResource", invokeOptional(preference, "getLayoutResource"));
+        putOptional(node, "widgetLayoutResource", invokeOptional(preference, "getWidgetLayoutResource"));
+        putOptional(node, "persistent", invokeOptional(preference, "isPersistent"));
+        putOptional(node, "dependency", invokeOptional(preference, "getDependency"));
+        putOptional(node, "fragment", invokeOptional(preference, "getFragment"));
+        return node;
+    }
+
+    private JSONObject buildViewStructure(View view) throws Exception {
+        JSONObject node = new JSONObject();
+        node.put("node", view instanceof Button ? "Button" : "View");
+        node.put("class", view.getClass().getName());
+        node.put("id", view.getId());
+        node.put("enabled", view.isEnabled());
+        node.put("clickable", view.isClickable());
+        node.put("focusable", view.isFocusable());
+        node.put("visibility", view.getVisibility());
+        node.put("alpha", view.getAlpha());
+        node.put("contentDescription", String.valueOf(view.getContentDescription()));
+        if (view instanceof TextView) node.put("text", ((TextView) view).getText().toString());
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params != null) {
+            JSONObject layout = new JSONObject();
+            layout.put("class", params.getClass().getName());
+            layout.put("width", params.width);
+            layout.put("height", params.height);
+            node.put("layoutParams", layout);
+        }
+        ViewParent parent = view.getParent();
+        if (parent instanceof View) node.put("parentClass", parent.getClass().getName());
+        return node;
+    }
+
+    private void putOptional(JSONObject target, String key, Object value) throws Exception {
+        if (value == null) return;
+        if (value instanceof Number || value instanceof Boolean) target.put(key, value);
+        else if (value instanceof CharSequence || value instanceof Enum) target.put(key, value.toString());
+        else target.put(key, value.getClass().getName());
     }
 
     private boolean sendInventory(Context context, String packageName, JSONArray options, String scope) {
