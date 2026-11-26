@@ -30,6 +30,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         "com.android.settings.applications.appinfo.AppInfoDashboardFragment";
     private static final Uri CAPTURE_URI =
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
+    private static volatile String activePackageName;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -90,6 +91,48 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.WARN, TAG, "App-info menu hook unavailable; preference capture remains active.", error);
             }
 
+            try {
+                Class<?> actionPreferenceClass = Class.forName(
+                    "com.android.settingslib.widget.ActionButtonsPreference", false,
+                    param.getClassLoader());
+                Class<?> holderClass = Class.forName(
+                    "androidx.preference.PreferenceViewHolder", false, param.getClassLoader());
+                Method bindMethod = findMethod(actionPreferenceClass, "onBindViewHolder",
+                    new Class<?>[]{holderClass});
+                hook(bindMethod).intercept(chain -> {
+                    Object result = chain.proceed();
+                    try {
+                        Object preference = chain.getThisObject();
+                        Object key = invokeOptional(preference, "getKey");
+                        if ("action_buttons".equals(String.valueOf(key))) {
+                            String packageName = activePackageName;
+                            Object contextObject = invokeOptional(preference, "getContext");
+                            if (packageName != null && contextObject instanceof Context) {
+                                Object holder = chain.getArg(0);
+                                java.lang.reflect.Field itemViewField =
+                                    findField(holder.getClass(), "itemView");
+                                itemViewField.setAccessible(true);
+                                Object itemView = itemViewField.get(holder);
+                                if (itemView instanceof View) {
+                                    JSONArray actions = new JSONArray();
+                                    collectActionButtons((View) itemView, actions);
+                                    sendInventory((Context) contextObject, packageName,
+                                        actions, "app_actions");
+                                    log(Log.INFO, TAG, "Captured ActionButtonsPreference for "
+                                        + packageName + ": " + actions.length() + " actions.");
+                                }
+                            }
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not capture ActionButtonsPreference.", error);
+                    }
+                    return result;
+                });
+                log(Log.INFO, TAG, "Installed ActionButtonsPreference.onBindViewHolder hook.");
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "ActionButtonsPreference hook unavailable.", error);
+            }
+
             if (!installed) {
                 log(Log.ERROR, TAG, "No App Info capture hooks could be installed.");
             } else {
@@ -103,6 +146,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     private void captureFragment(Object fragment) throws Exception {
         Context context = (Context) invoke(fragment, "getContext");
         String packageName = resolvePackageName(fragment);
+        activePackageName = packageName;
         log(Log.INFO, TAG, "Capture started: context=" + (context != null)
             + ", targetPackage=" + packageName + ", fragment=" + fragment.getClass().getName());
         if (context == null) {
@@ -126,19 +170,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             log(Log.WARN, TAG, "getPreferenceScreen() returned null.");
         }
 
-        Object root = invoke(fragment, "getView");
-        if (root instanceof View) {
-            int before = options.length();
-            collectActionButtons((View) root, options);
-            log(Log.INFO, TAG, "View hierarchy scanned; found "
-                + (options.length() - before) + " action buttons.");
-        } else {
-            log(Log.WARN, TAG, "Fragment root view is not available: " + root);
-        }
-
         log(Log.INFO, TAG, "Capture inventory ready for " + packageName
             + ": " + options.length() + " options; payload=" + options);
-        sendInventory(context, packageName, options);
+        sendInventory(context, packageName, options, "app_preferences");
     }
 
     private void captureMenu(Object fragment, Menu menu) throws Exception {
@@ -181,14 +215,20 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 Object summary = invoke(preference, "getSummary");
                 String id = key == null ? "" : key.toString();
                 String titleText = title == null ? "" : title.toString();
-                if (!id.isEmpty() || !titleText.isEmpty()) {
+                boolean visible = booleanValue(invokeOptional(preference, "isVisible"), true);
+                if ((!id.isEmpty() || !titleText.isEmpty()) && !titleText.trim().isEmpty() && visible) {
                     entry.put("id", id.isEmpty() ? normalize(titleText) : id);
                     entry.put("key", id);
                     entry.put("title", titleText);
                     entry.put("summary", summary == null ? "" : summary.toString());
+                    entry.put("type", "preference");
+                    entry.put("category", "app_preference");
+                    entry.put("source", "app_info_preference");
+                    entry.put("element_type", preference.getClass().getName());
                     entry.put("present", true);
                     entry.put("enabled", booleanValue(invokeOptional(preference, "isEnabled"), true));
-                    entry.put("visible", booleanValue(invokeOptional(preference, "isVisible"), true));
+                    entry.put("visible", true);
+                    entry.put("selectable", booleanValue(invokeOptional(preference, "isSelectable"), false));
                     output.put(entry);
                 }
 
@@ -221,6 +261,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         entry.put("present", true);
                         entry.put("enabled", view.isEnabled());
                         entry.put("visible", view.getVisibility() == View.VISIBLE);
+                        entry.put("category", "app_action");
+                        entry.put("source", "action_buttons");
+                        entry.put("element_type", view.getClass().getName());
                         output.put(entry);
                     } catch (Exception ignored) { }
                 }
@@ -234,11 +277,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
-    private void sendInventory(Context context, String packageName, JSONArray options) {
+    private void sendInventory(Context context, String packageName, JSONArray options, String scope) {
         try {
             Bundle extras = new Bundle();
             extras.putString("package_name", packageName);
             extras.putString("options_json", options.toString());
+            extras.putString("inventory_scope", scope);
             log(Log.INFO, TAG, "Sending inventory to provider: target=" + packageName
                 + ", count=" + options.length() + ", uri=" + CAPTURE_URI);
             ContentResolver resolver = context.getContentResolver();

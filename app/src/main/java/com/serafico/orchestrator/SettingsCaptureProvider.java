@@ -67,40 +67,33 @@ public final class SettingsCaptureProvider extends ContentProvider {
                 + ", payload=" + additionsForLog);
             SharedPreferences preferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             String key = "inventory:" + packageName;
-            JSONObject inventory;
-            String previous = preferences.getString(key, null);
-            if (previous == null) {
-                inventory = new JSONObject();
-                inventory.put("packageName", packageName);
-                inventory.put("options", new JSONArray());
-            } else {
-                inventory = new JSONObject(previous);
-            }
-
-            JSONArray merged = inventory.optJSONArray("options");
-            if (merged == null) merged = new JSONArray();
+            String scope = extras.getString("inventory_scope", "all");
             JSONArray additions = new JSONArray(incoming);
-            for (int i = 0; i < additions.length(); i++) {
-                JSONObject item = additions.optJSONObject(i);
-                if (item == null) continue;
-                String identity = item.optString("type") + ":" + item.optString("id");
-                boolean replaced = false;
-                for (int j = 0; j < merged.length(); j++) {
-                    JSONObject old = merged.optJSONObject(j);
-                    if (old != null && identity.equals(old.optString("type") + ":" + old.optString("id"))) {
-                        merged.put(j, item);
-                        replaced = true;
-                        break;
+            JSONObject inventory = new JSONObject();
+            inventory.put("packageName", packageName);
+            JSONArray merged = new JSONArray();
+            String previous = preferences.getString(key, null);
+            if (previous != null && ("app_actions".equals(scope)
+                    || "app_preferences".equals(scope))) {
+                JSONArray oldOptions = new JSONObject(previous).optJSONArray("options");
+                if (oldOptions != null) {
+                    String preserve = "app_actions".equals(scope)
+                        ? "app_preference" : "app_action";
+                    for (int i = 0; i < oldOptions.length(); i++) {
+                        JSONObject old = oldOptions.optJSONObject(i);
+                        if (old != null && preserve.equals(old.optString("category"))) merged.put(old);
                     }
                 }
-                if (!replaced) merged.put(item);
             }
-
+            for (int i = 0; i < additions.length(); i++) {
+                JSONObject item = additions.optJSONObject(i);
+                if (item != null) merged.put(item);
+            }
             inventory.put("options", merged);
             inventory.put("capturedAt", System.currentTimeMillis());
             preferences.edit().putString(key, inventory.toString()).apply();
-            Log.i(TAG, "Stored Settings inventory: target=" + packageName
-                + ", mergedCount=" + merged.length());
+            Log.i(TAG, "Updated Settings inventory: target=" + packageName
+                + ", scope=" + scope + ", optionCount=" + merged.length());
 
             Bundle result = new Bundle();
             result.putBoolean("stored", true);
