@@ -108,32 +108,50 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 Method bindPreference = findMethod(preferenceClass, "onBindViewHolder",
                     new Class<?>[]{holderClass});
                 hook(bindPreference).intercept(chain -> {
-                    Object result = chain.proceed();
+                    Object preference = chain.getThisObject();
+                    String packageName = activePackageName;
+                    String optionId = "";
+                    boolean locked = false;
                     try {
-                        Object preference = chain.getThisObject();
-                        String packageName = activePackageName;
                         Object keyValue = invokeOptional(preference, "getKey");
-                        String optionId = keyValue == null ? "" : keyValue.toString();
-                        if (packageName != null && !packageName.isEmpty()
-                                && !optionId.isEmpty() && isOptionLocked(
-                                    (Context) invoke(preference, "getContext"),
-                                    packageName, optionId)) {
-                            invoke(preference, "setEnabled", new Class<?>[]{boolean.class}, new Object[]{false});
-                            invoke(preference, "setSelectable", new Class<?>[]{boolean.class}, new Object[]{false});
+                        optionId = keyValue == null ? "" : keyValue.toString();
+                        Object contextObject = invokeOptional(preference, "getContext");
+                        if (contextObject instanceof Context && packageName != null
+                                && !packageName.isEmpty() && !optionId.isEmpty()) {
+                            locked = isOptionLocked((Context) contextObject, packageName, optionId);
+                        }
+                        // Set the Preference state BEFORE Android binds its row. The
+                        // original implementation did this after chain.proceed(), too
+                        // late for Preference.onBindViewHolder() to render disabled state.
+                        if (locked) {
+                            invoke(preference, "setEnabled",
+                                new Class<?>[]{boolean.class}, new Object[]{false});
+                            invoke(preference, "setSelectable",
+                                new Class<?>[]{boolean.class}, new Object[]{false});
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not resolve App Info preference lock before binding.", error);
+                    }
+                    Object result = chain.proceed();
+                    if (locked) {
+                        try {
                             Object holder = chain.getArg(0);
                             java.lang.reflect.Field itemViewField = findField(holder.getClass(), "itemView");
                             itemViewField.setAccessible(true);
                             Object itemView = itemViewField.get(holder);
                             if (itemView instanceof View) {
-                                ((View) itemView).setAlpha(0.42f);
-                                ((View) itemView).setClickable(false);
-                                ((View) itemView).setLongClickable(false);
+                                View row = (View) itemView;
+                                row.setAlpha(0.42f);
+                                row.setEnabled(false);
+                                row.setClickable(false);
+                                row.setLongClickable(false);
+                                row.setFocusable(false);
                             }
                             log(Log.INFO, TAG, "Applied disabled visual lock: package="
                                 + packageName + ", preferenceKey=" + optionId);
+                        } catch (Throwable error) {
+                            log(Log.WARN, TAG, "Could not render App Info preference lock.", error);
                         }
-                    } catch (Throwable error) {
-                        log(Log.WARN, TAG, "Could not apply App Info preference lock.", error);
                     }
                     return result;
                 });
