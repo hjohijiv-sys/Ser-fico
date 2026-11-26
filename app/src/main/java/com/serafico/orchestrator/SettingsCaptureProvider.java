@@ -79,9 +79,11 @@ public final class SettingsCaptureProvider extends ContentProvider {
             String optionId = extras.getString("option_id", "");
             if (!isValidPackageName(packageName) || optionId.isEmpty()
                     || optionId.length() > 512) return Bundle.EMPTY;
+            boolean appSelected = getContext().getSharedPreferences(
+                "blockp_app_toggles", Context.MODE_PRIVATE).getBoolean(packageName, false);
             String granularKey = optionId.startsWith("action:")
                 ? optionId : "preference:" + optionId;
-            boolean locked = getContext().getSharedPreferences(
+            boolean locked = appSelected && getContext().getSharedPreferences(
                 "contp_granular_" + packageName, Context.MODE_PRIVATE)
                 .getBoolean(granularKey, false);
             Bundle result = new Bundle();
