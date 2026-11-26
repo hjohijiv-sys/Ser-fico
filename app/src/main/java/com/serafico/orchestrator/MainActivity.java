@@ -362,6 +362,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         Button blockButton = createDialogButton("BlockP", 0xFFF2B84B, 0x1FF2B84B, 0x66F2B84B);
         Button freezeButton = createDialogButton("Freeze", 0xFFD8DEE9, 0xFF171A20, 0xFF323846);
+        setDialogButtonIcon(blockButton, R.drawable.ic_contp_lock, 0xFFF2B84B);
+        setDialogButtonIcon(freezeButton, R.drawable.ic_contp_freeze, 0xFFD8DEE9);
         LinearLayout.LayoutParams actionButtonParams = new LinearLayout.LayoutParams(0, -1, 1f);
         actions.addView(blockButton, actionButtonParams);
         LinearLayout.LayoutParams freezeParams = new LinearLayout.LayoutParams(0, -1, 1f);
@@ -369,20 +371,32 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         actions.addView(freezeButton, freezeParams);
         card.addView(actions, actionsParams);
 
-        TextView selectiveTitle = new TextView(this);
-        selectiveTitle.setText("Selective shutdown");
-        selectiveTitle.setTextColor(0xFF8B949E);
-        selectiveTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
-        LinearLayout.LayoutParams selectiveTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        selectiveTitleParams.topMargin = dp(19);
-        card.addView(selectiveTitle, selectiveTitleParams);
-
-        View selectiveField = new View(this);
-        selectiveField.setBackground(dialogShape(0xFF121418, 0xFF22262F, 4f));
-        LinearLayout.LayoutParams selectiveFieldParams = new LinearLayout.LayoutParams(-1, dp(42));
-        selectiveFieldParams.topMargin = dp(8);
-        card.addView(selectiveField, selectiveFieldParams);
+        LinearLayout selectiveButton = new LinearLayout(this);
+        selectiveButton.setOrientation(LinearLayout.HORIZONTAL);
+        selectiveButton.setGravity(Gravity.CENTER_VERTICAL);
+        selectiveButton.setPadding(dp(13), 0, dp(13), 0);
+        selectiveButton.setBackground(dialogShape(0xFF121418, 0xFF323846, 4f));
+        selectiveButton.setClickable(true);
+        selectiveButton.setFocusable(true);
+        ImageView selectiveIcon = new ImageView(this);
+        selectiveIcon.setImageResource(R.drawable.ic_contp_granular);
+        selectiveIcon.setColorFilter(0xFF8B949E);
+        LinearLayout.LayoutParams selectiveIconParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+        selectiveIconParams.setMarginEnd(dp(10));
+        selectiveButton.addView(selectiveIcon, selectiveIconParams);
+        TextView selectiveLabel = new TextView(this);
+        selectiveLabel.setText("Selective shutdown");
+        selectiveLabel.setTextColor(0xFFD8DEE9);
+        selectiveLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
+        selectiveLabel.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        selectiveButton.addView(selectiveLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        View selectiveChevron = new View(this);
+        selectiveChevron.setBackgroundResource(android.R.drawable.arrow_down_float);
+        selectiveChevron.setAlpha(0.45f);
+        selectiveButton.addView(selectiveChevron, new LinearLayout.LayoutParams(dp(12), dp(12)));
+        LinearLayout.LayoutParams selectiveButtonParams = new LinearLayout.LayoutParams(-1, dp(42));
+        selectiveButtonParams.topMargin = dp(19);
+        card.addView(selectiveButton, selectiveButtonParams);
 
         dialog.setContentView(card);
         dialog.setCancelable(true);
@@ -413,6 +427,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setDuration(420L)
             .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
             .start();
+    }
+
+    private void setDialogButtonIcon(Button button, int drawableRes, int tint) {
+        android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(this, drawableRes);
+        if (icon == null) return;
+        icon = icon.mutate();
+        icon.setTint(tint);
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+        button.setCompoundDrawablePadding(dp(7));
+        button.setGravity(Gravity.CENTER);
     }
 
     private void loadInstalledBlockpApps() {
