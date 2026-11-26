@@ -99,6 +99,33 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.WARN, TAG, "App Info onCreate package hook unavailable.", error);
             }
 
+            // Protect the App Storage destination itself, not only its App Info entry.
+            // Android 12 exposes this page as AppStorageSettings; Settings routes such as
+            // the global storage app list and the direct APP_STORAGE_SETTINGS intent converge
+            // on this fragment, so checking it closes those alternate UI paths as well.
+            try {
+                Class<?> storageFragmentClass = Class.forName(
+                    "com.android.settings.applications.AppStorageSettings",
+                    false, param.getClassLoader());
+                Method onResume = findMethod(storageFragmentClass, "onResume",
+                    new Class<?>[0]);
+                hook(onResume).intercept(chain -> {
+                    Object fragment = chain.getThisObject();
+                    try {
+                        if (enforceStorageDestinationLock(fragment)) {
+                            // Do not let the destination initialize its storage controls.
+                            return null;
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not enforce App Storage destination lock.", error);
+                    }
+                    return chain.proceed();
+                });
+                log(Log.INFO, TAG, "Installed AppStorageSettings destination guard.");
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "AppStorageSettings destination hook unavailable.", error);
+            }
+
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
             try {
                 Class<?> preferenceClass = Class.forName(
@@ -382,6 +409,33 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
         }
+    }
+
+    private boolean enforceStorageDestinationLock(Object fragment) throws Exception {
+        if (fragment == null || !"com.android.settings.applications.AppStorageSettings"
+                .equals(fragment.getClass().getName())) return false;
+
+        String packageName = resolvePackageName(fragment);
+        Object contextObject = invokeOptional(fragment, "getContext");
+        if (!(contextObject instanceof Context) || packageName == null || packageName.isEmpty()) {
+            log(Log.WARN, TAG, "Storage destination guard could not resolve its target package.");
+            return false;
+        }
+
+        // This is the App Info preference key used by Android 12's AppStoragePreferenceController.
+        boolean locked = isOptionLocked((Context) contextObject, packageName, "storage_settings");
+        if (!locked) return false;
+
+        Object activity = invokeOptional(fragment, "getActivity");
+        if (activity != null) {
+            invoke(activity, "finish", new Class<?>[0], new Object[0]);
+            log(Log.INFO, TAG, "Blocked alternate App Storage route: package=" + packageName
+                + ", destination=" + fragment.getClass().getName()
+                + ", option=preference:storage_settings");
+            return true;
+        }
+        log(Log.WARN, TAG, "Storage destination was locked but its host Activity was unavailable.");
+        return false;
     }
 
     private boolean isOptionLocked(Context context, String packageName, String optionId) {
