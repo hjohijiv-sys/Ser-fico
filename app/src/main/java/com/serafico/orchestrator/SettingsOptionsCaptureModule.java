@@ -844,98 +844,71 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             String packageName) {
         try {
             Object registry = readFieldOptional(fragment, "mPreferenceControllers");
-            if (!(registry instanceof java.util.Map)) return;
-            int mapped = 0;
-            for (Object group : ((java.util.Map<?, ?>) registry).values()) {
-                if (!(group instanceof Iterable)) continue;
-                for (Object controller : (Iterable<?>) group) {
-                    Object keyValue = readFieldOptional(controller, "mPreferenceKey");
-                    Object destinationValue = readFieldOptional(controller, "mDetailFragmentClass");
-                    if (!(keyValue instanceof String) || !(destinationValue instanceof Class)) continue;
-                    String optionKey = (String) keyValue;
-                    String destination = ((Class<?>) destinationValue).getName();
-                    Bundle extras = new Bundle();
-                    extras.putString("package_name", packageName);
-                    extras.putString("option_key", optionKey);
-                    extras.putString("destination_type", "fragment");
-                    extras.putString("destination", destination);
-                    Bundle response = context.getContentResolver().call(
-                        CAPTURE_URI, "record_destination_mapping", null, extras);
-                    if (response != null && response.getBoolean("stored", false)) mapped++;
-                }
-            }
+            int mapped = captureControllerDestinationEntries(registry, context, packageName);
             log(Log.INFO, TAG, "Captured controller destination mappings: package="
-                + packageName + ", mapped=" + mapped);
+                + packageName + ", mapped=" + mapped + ", registryType="
+                + (registry == null ? "null" : registry.getClass().getName()));
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Could not snapshot App Info controller destination mappings.", error);
         }
     }
 
-    private void hideTransientSettingsWindow(Object fragment) {
-        try {
-            Object activityObject = invokeOptional(fragment, "getActivity");
-            if (!(activityObject instanceof android.app.Activity)) return;
-            android.app.Activity activity = (android.app.Activity) activityObject;
-            activity.runOnUiThread(() -> {
-                try {
-                    android.view.Window window = activity.getWindow();
-                    if (window == null) return;
-                    WindowManager.LayoutParams attributes = window.getAttributes();
-                    attributes.alpha = 0f;
-                    attributes.dimAmount = 0f;
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                    window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-                    window.setAttributes(attributes);
-                    View decor = window.getDecorView();
-                    if (decor != null) decor.setAlpha(0f);
-                    log(Log.INFO, TAG, "Transient Settings window made fully transparent for capture.");
-                } catch (Throwable error) {
-                    log(Log.WARN, TAG, "Could not hide transient Settings window; capture will continue visibly.", error);
-                }
-            });
-        } catch (Throwable error) {
-            log(Log.WARN, TAG, "Could not schedule Settings window hiding; capture will continue.", error);
-        }
-    }
-
-    private void finishSettingsActivity(Object fragment) {
-        try {
-            Object activity = invokeOptional(fragment, "getActivity");
-            if (activity instanceof android.app.Activity) {
-                ((android.app.Activity) activity).runOnUiThread(() -> {
-                    log(Log.INFO, TAG, "Finishing transient Settings activity after internal capture.");
-                    ((android.app.Activity) activity).finish();
-                });
+    /**
+     * Android 12 DashboardFragment stores mPreferenceControllers as a List, not a Map.
+     * Accept both collection shapes because OEM Settings builds can wrap controller groups
+     * differently. Nested collections are traversed; actual controller instances are
+     * inspected for AppInfoPreferenceControllerBase's key and destination class.
+     */
+    private int captureControllerDestinationEntries(Object value, Context context,
+            String packageName) {
+        if (value == null) return 0;
+        int mapped = 0;
+        if (value instanceof java.util.Map) {
+            for (Object nested : ((java.util.Map<?, ?>) value).values()) {
+                mapped += captureControllerDestinationEntries(nested, context, packageName);
             }
-        } catch (Throwable error) {
-            log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
+            return mapped;
         }
-    }
+        if (value instanceof Iterable) {
+            for (Object nested : (Iterable<?>) value) {
+                mapped += captureControllerDestinationEntries(nested, context, packageName);
+            }
+            return mapped;
+        }
+        if (value.getClass().isArray()) {
+            int length = java.lang.reflect.Array.getLength(value);
+            for (int i = 0; i < length; i++) {
+                mapped += captureControllerDestinationEntries(
+                    java.lang.reflect.Array.get(value, i), context, packageName);
+            }
+            return mapped;
+        }
 
-    private boolean isOptionLocked(Context context, String packageName, String optionId) {
+        Object keyValue = readFieldOptional(value, "mPreferenceKey");
+        Object destinationValue = readFieldOptional(value, "mDetailFragmentClass");
+        if (!(keyValue instanceof String) || !(destinationValue instanceof Class)) return 0;
+        String optionKey = (String) keyValue;
+        String destination = ((Class<?>) destinationValue).getName();
+        if (optionKey.isEmpty() || destination.isEmpty()) return 0;
+
         try {
             Bundle extras = new Bundle();
             extras.putString("package_name", packageName);
-            extras.putString("option_id", optionId);
+            extras.putString("option_key", optionKey);
+            extras.putString("destination_type", "fragment");
+            extras.putString("destination", destination);
             Bundle response = context.getContentResolver().call(
-                CAPTURE_URI, "is_option_locked", null, extras);
-            return response != null && response.getBoolean("locked", false);
+                CAPTURE_URI, "record_destination_mapping", null, extras);
+            if (response != null && response.getBoolean("stored", false)) {
+                log(Log.DEBUG, TAG, "Mapped App Info controller: "
+                    + optionKey + " -> " + destination);
+                return 1;
+            }
         } catch (Throwable error) {
-            log(Log.WARN, TAG, "Could not read option lock for " + packageName
-                + "/" + optionId, error);
-            return false;
+            log(Log.WARN, TAG, "Could not persist controller destination "
+                + optionKey + " -> " + destination, error);
         }
-    }
-
-    private boolean consumeCaptureRequest(Context context, String packageName) {
-        try {
-            Bundle response = context.getContentResolver().call(
-                CAPTURE_URI, "consume_capture_request", packageName, null);
-            return response != null && response.getBoolean("capture_requested", false);
-        } catch (Throwable error) {
-            log(Log.WARN, TAG, "Could not verify manual capture request.", error);
-            return false;
-        }
+        return 0;
     }
 
     /**
