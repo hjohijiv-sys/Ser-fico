@@ -10,8 +10,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      SIGNING_ENABLED: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,21 +27,19 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Decode persistent release keystore
-        if: env.SIGNING_ENABLED == 'true'
+      - name: Build signed release APK when signing secrets are configured
         env:
           KEYSTORE_BASE64: ${{ secrets.SERAFICO_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/serafico-release.jks"
-
-      - name: Build signed release APK
-        if: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
-        env:
-          SERAFICO_KEYSTORE_PATH: ${{ runner.temp }}/serafico-release.jks
           SERAFICO_KEYSTORE_PASSWORD: ${{ secrets.SERAFICO_KEYSTORE_PASSWORD }}
           SERAFICO_KEY_ALIAS: ${{ secrets.SERAFICO_KEY_ALIAS }}
           SERAFICO_KEY_PASSWORD: ${{ secrets.SERAFICO_KEYSTORE_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" && -n "$SERAFICO_KEYSTORE_PASSWORD" && -n "$SERAFICO_KEY_ALIAS" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/serafico-release.jks"
+            SERAFICO_KEYSTORE_PATH="$RUNNER_TEMP/serafico-release.jks" ./gradlew assembleRelease --no-daemon
+          else
+            echo "Release signing skipped: configure the three SERAFICO_* repository secrets."
+          fi
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
