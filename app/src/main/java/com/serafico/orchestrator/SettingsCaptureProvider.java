@@ -111,8 +111,13 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                 } else {
                                     mappedDestination = structure.optString("intentComponent", "");
                                     if (mappedDestination.contains("/")) {
+                                        String ownerPackage = mappedDestination.substring(
+                                            0, mappedDestination.indexOf('/'));
                                         mappedDestination = mappedDestination.substring(
                                             mappedDestination.indexOf('/') + 1);
+                                        if (mappedDestination.startsWith(".")) {
+                                            mappedDestination = ownerPackage + mappedDestination;
+                                        }
                                     }
                                 }
                                 boolean matches = destination.equals(mappedDestination);
