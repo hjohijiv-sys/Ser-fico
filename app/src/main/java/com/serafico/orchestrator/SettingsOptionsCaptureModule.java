@@ -100,6 +100,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             }
 
             installSettingsFragmentDestinationGuard(param.getClassLoader());
+            installAppInfoControllerDestinationCapture(param.getClassLoader());
 
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
             try {
@@ -257,6 +258,53 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             log(Log.INFO, TAG, "Installed generic SettingsActivity fragment destination guard.");
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Generic Settings fragment destination hook unavailable.", error);
+        }
+    }
+
+    /**
+     * Android's AppInfoPreferenceControllerBase owns the real destination class for many
+     * controller-backed rows. Learn that mapping from the controller itself, rather than
+     * maintaining a hand-written list of Settings section names.
+     */
+    private void installAppInfoControllerDestinationCapture(ClassLoader loader) {
+        try {
+            Class<?> controllerClass = Class.forName(
+                "com.android.settings.applications.appinfo.AppInfoPreferenceControllerBase",
+                false, loader);
+            Class<?> preferenceClass = Class.forName(
+                "androidx.preference.Preference", false, loader);
+            Method click = findMethod(controllerClass, "handlePreferenceTreeClick",
+                new Class<?>[]{preferenceClass});
+            hook(click).intercept(chain -> {
+                try {
+                    Object controller = chain.getThisObject();
+                    Object preference = chain.getArg(0);
+                    Object keyValue = invokeOptional(preference, "getKey");
+                    Object destinationValue = readFieldOptional(controller, "mDetailFragmentClass");
+                    Object contextValue = invokeOptional(preference, "getContext");
+                    String packageName = activePackageName;
+                    if (keyValue != null && destinationValue instanceof Class
+                            && contextValue instanceof Context
+                            && packageName != null && !packageName.isEmpty()) {
+                        String optionKey = keyValue.toString();
+                        String destination = ((Class<?>) destinationValue).getName();
+                        Bundle extras = new Bundle();
+                        extras.putString("package_name", packageName);
+                        extras.putString("option_key", optionKey);
+                        extras.putString("destination", destination);
+                        ((Context) contextValue).getContentResolver().call(
+                            CAPTURE_URI, "record_destination_mapping", null, extras);
+                        log(Log.INFO, TAG, "Learned controller destination mapping: "
+                            + optionKey + " -> " + destination);
+                    }
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Could not learn App Info controller destination.", error);
+                }
+                return chain.proceed();
+            });
+            log(Log.INFO, TAG, "Installed generic AppInfoPreferenceControllerBase destination mapping hook.");
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "App Info controller destination mapping hook unavailable.", error);
         }
     }
 
