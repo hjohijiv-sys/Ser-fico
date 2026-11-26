@@ -79,9 +79,11 @@ public final class SettingsCaptureProvider extends ContentProvider {
             String optionId = extras.getString("option_id", "");
             if (!isValidPackageName(packageName) || optionId.isEmpty()
                     || optionId.length() > 512) return Bundle.EMPTY;
+            String granularKey = optionId.startsWith("action:")
+                ? optionId : "preference:" + optionId;
             boolean locked = getContext().getSharedPreferences(
                 "contp_granular_" + packageName, Context.MODE_PRIVATE)
-                .getBoolean("preference:" + optionId, false);
+                .getBoolean(granularKey, false);
             Bundle result = new Bundle();
             result.putBoolean("locked", locked);
             return result;
