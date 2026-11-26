@@ -25,6 +25,36 @@ public final class SettingsCaptureProvider extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         if (getContext() == null) return Bundle.EMPTY;
 
+        if ("request_capture".equals(method)) {
+            if (Binder.getCallingUid() != android.os.Process.myUid() || extras == null) {
+                Log.w(TAG, "Rejected manual capture request.");
+                return Bundle.EMPTY;
+            }
+            String requestedPackage = extras.getString("package_name", "");
+            if (!isValidPackageName(requestedPackage)) return Bundle.EMPTY;
+            getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putString("pending_capture_package", requestedPackage).apply();
+            Bundle response = new Bundle();
+            response.putBoolean("requested", true);
+            return response;
+        }
+
+        if ("consume_capture_request".equals(method)) {
+            if (!isSettingsCaller()) {
+                Log.w(TAG, "Rejected capture request check from non-Settings caller.");
+                return Bundle.EMPTY;
+            }
+            String requestedPackage = arg == null ? "" : arg;
+            if (!isValidPackageName(requestedPackage)) return Bundle.EMPTY;
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String pending = prefs.getString("pending_capture_package", null);
+            boolean matches = requestedPackage.equals(pending);
+            if (matches) prefs.edit().remove("pending_capture_package").apply();
+            Bundle response = new Bundle();
+            response.putBoolean("capture_requested", matches);
+            return response;
+        }
+
         if ("read_inventory".equals(method)) {
             if (Binder.getCallingUid() != android.os.Process.myUid()) {
                 Log.w(TAG, "Rejected inventory read from uid " + Binder.getCallingUid());
