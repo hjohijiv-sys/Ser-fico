@@ -322,6 +322,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     private void showBlockpAppDialog(BlockpAppAdapter.AppEntry entry) {
         final Dialog dialog = new Dialog(this);
+        final boolean rootAvailable = rootChecker != null
+            && rootChecker.getLastStatus().state == RootChecker.State.GRANTED;
+        final List<View> rootRequiredViews = new ArrayList<>();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -370,7 +373,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         primaryOptions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(-1, dp(48));
         primaryParams.topMargin = dp(18);
-        primaryOptions.addView(createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
+        LinearLayout blockpOption = createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
             0xFFE58AB5, (checked, toggle) -> {
                 if (!checked) { saveContpToggle(entry.packageName, "blockp", false); return; }
                 toggle.setChecked(false, true);
@@ -379,10 +382,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
                     0xFFE06C75, "No", "Yes", 0xFFE06C75,
                     () -> saveContpToggle(entry.packageName, "blockp", true), true);
-            }));
+            });
+        primaryOptions.addView(blockpOption);
+        rootRequiredViews.add(blockpOption);
         View primaryDivider = new View(this);
         primaryOptions.addView(primaryDivider, new LinearLayout.LayoutParams(dp(9), 1));
-        primaryOptions.addView(createContpToggleOption("Freeze", R.drawable.ic_contp_freeze,
+        LinearLayout freezeOption = createContpToggleOption("Freeze", R.drawable.ic_contp_freeze,
             0xFF79A9F5, (checked, toggle) -> {
                 if (!checked) { saveContpToggle(entry.packageName, "freeze", false); return; }
                 toggle.setChecked(false, true);
@@ -391,7 +396,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
                     0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
                     () -> saveContpToggle(entry.packageName, "freeze", true), true);
-            }));
+            });
+        primaryOptions.addView(freezeOption);
+        rootRequiredViews.add(freezeOption);
         ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(0)).getChildAt(2))
             .setChecked(getContpToggle(entry.packageName, "blockp"), false);
         ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(2)).getChildAt(2))
@@ -407,12 +414,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         selectiveTitleParams.topMargin = dp(20);
         selectiveTitleParams.bottomMargin = dp(10);
         card.addView(selectiveTitle, selectiveTitleParams);
+        rootRequiredViews.add(selectiveTitle);
 
         LinearLayout globalRow = createContpSettingRow("Fechamento global",
             R.drawable.ic_contp_globe, 0xFF8B949E);
         ModalToggle globalToggle = new ModalToggle(this);
         globalToggle.setChecked(getContpToggle(entry.packageName, "global"), false);
         globalRow.addView(globalToggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
+        rootRequiredViews.add(globalRow);
         globalToggle.setOnCheckedChangeListener(checked -> {
             if (!checked) {
                 saveContpToggle(entry.packageName, "global", false);
@@ -440,6 +449,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appInfoTitleParams.topMargin = dp(18);
         appInfoTitleParams.bottomMargin = dp(8);
         card.addView(appInfoTitle, appInfoTitleParams);
+        rootRequiredViews.add(appInfoTitle);
 
         android.content.SharedPreferences granularPrefs =
             getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
@@ -464,6 +474,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
             rowParams.bottomMargin = dp(5);
             card.addView(row, rowParams);
+            rootRequiredViews.add(row);
             displayedOptions++;
         }
 
@@ -477,6 +488,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             emptyOptions.setPadding(dp(10), dp(16), dp(10), dp(16));
             emptyOptions.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
             card.addView(emptyOptions, new LinearLayout.LayoutParams(-1, -2));
+            rootRequiredViews.add(emptyOptions);
+        }
+
+        for (View protectedView : rootRequiredViews) {
+            setRootRequirementEnabled(protectedView, rootAvailable);
         }
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
@@ -514,6 +530,19 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setDuration(420L)
             .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
             .start();
+    }
+
+    private void setRootRequirementEnabled(View view, boolean enabled) {
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1f : 0.34f);
+        view.setClickable(enabled && view.isClickable());
+        view.setFocusable(enabled && view.isFocusable());
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setRootRequirementEnabled(group.getChildAt(i), enabled);
+            }
+        }
     }
 
     private interface ContpToggleListener { void onChanged(boolean checked, ModalToggle toggle); }
