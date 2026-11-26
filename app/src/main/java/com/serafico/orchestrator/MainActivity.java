@@ -82,7 +82,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private EditText blockpSearchInput;
     private LinearLayout blockpRecentContainer;
     private RecyclerView blockpAppsRecycler;
-    private TextView blockpSelectionCount;
     private WebView bappsRootCardWebView;
     private boolean bappsRootCardPageReady;
     private BlockpAppAdapter blockpAppAdapter;
@@ -285,12 +284,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpSearchInput = findViewById(R.id.blockp_apps_search);
         blockpRecentContainer = findViewById(R.id.blockp_recent_apps);
         blockpAppsRecycler = findViewById(R.id.blockp_apps_recycler);
-        blockpSelectionCount = findViewById(R.id.blockp_selection_count);
         blockpAppAdapter = new BlockpAppAdapter(this, entry -> {
             rememberRecentBlockpApp(entry);
             blockpSearchInput.setText(entry.label);
             blockpSearchInput.setSelection(blockpSearchInput.length());
-        }, this::updateBlockpSelectionCount);
+        });
         ImageView clearSearch = findViewById(R.id.blockp_search_clear);
         clearSearch.setOnClickListener(v -> { blockpSearchInput.setText(""); blockpSearchInput.requestFocus(); });
         initializeBlockpFilters();
@@ -324,13 +322,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         } catch (SecurityException ignored) { }
         Collections.sort(installedBlockpApps, (a, b) -> a.label.compareToIgnoreCase(b.label));
         blockpAppAdapter.setApps(installedBlockpApps);
-        updateBlockpSelectionCount();
-    }
-
-    private void updateBlockpSelectionCount() {
-        if (blockpSelectionCount != null && blockpAppAdapter != null) {
-            blockpSelectionCount.setText(blockpAppAdapter.getSelectedCount() + "/" + blockpAppAdapter.getTotalCount());
-        }
     }
 
     private int resolveBlockpAppSource(PackageManager pm, ApplicationInfo info) {
