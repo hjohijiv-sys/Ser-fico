@@ -455,28 +455,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
         JSONArray capturedOptions = loadCapturedSettingsOptions(entry.packageName);
         int displayedOptions = 0;
-        for (int i = 0; i < capturedOptions.length(); i++) {
-            JSONObject option = capturedOptions.optJSONObject(i);
-            if (option == null || !option.optBoolean("present", true)) continue;
-            String label = option.optString("title", "").trim();
-            if (label.isEmpty()) continue;
-
-            String type = option.optString("type", "preference");
-            String optionId = option.optString("id", "");
-            if (optionId.isEmpty()) {
-                optionId = label.toLowerCase(java.util.Locale.ROOT)
-                    .replaceAll("[^a-z0-9]+", "_");
-            }
-            String preferenceKey = type + ":" + optionId;
-            boolean hidden = granularPrefs.getBoolean(preferenceKey, false);
-            LinearLayout row = createGranularSettingRow(
-                preferenceKey, label, hidden, granularPrefs);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
-            rowParams.bottomMargin = dp(5);
-            card.addView(row, rowParams);
-            rootRequiredViews.add(row);
-            displayedOptions++;
-        }
+        displayedOptions += addCapturedOptionSection(card, rootRequiredViews,
+            capturedOptions, granularPrefs, "app_action", "App Actions");
+        displayedOptions += addCapturedOptionSection(card, rootRequiredViews,
+            capturedOptions, granularPrefs, "app_preference", "App Preferences");
 
         if (displayedOptions == 0) {
             TextView emptyOptions = new TextView(this);
@@ -595,6 +577,58 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         textParams.setMarginStart(dp(9));
         row.addView(text, textParams);
         return row;
+    }
+
+    private int addCapturedOptionSection(LinearLayout card, List<View> protectedViews,
+            JSONArray options, android.content.SharedPreferences preferences,
+            String category, String heading) {
+        java.util.ArrayList<JSONObject> matching = new java.util.ArrayList<>();
+        for (int i = 0; i < options.length(); i++) {
+            JSONObject option = options.optJSONObject(i);
+            if (option == null || !option.optBoolean("present", true)) continue;
+            String optionCategory = option.optString("category", "");
+            if (optionCategory.isEmpty()) {
+                String legacyType = option.optString("type", "");
+                optionCategory = "action".equals(legacyType) ? "app_action"
+                    : ("preference".equals(legacyType) ? "app_preference" : "");
+            }
+            if (!category.equals(optionCategory)) continue;
+            if (option.optString("title", "").trim().isEmpty()) continue;
+            matching.add(option);
+        }
+        if (matching.isEmpty()) return 0;
+
+        TextView sectionTitle = new TextView(this);
+        sectionTitle.setText(heading);
+        sectionTitle.setTextColor(0xFF8B949E);
+        sectionTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f);
+        sectionTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
+        sectionTitle.setLetterSpacing(0.075f);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.topMargin = dp(11);
+        titleParams.bottomMargin = dp(7);
+        card.addView(sectionTitle, titleParams);
+        protectedViews.add(sectionTitle);
+
+        for (JSONObject option : matching) {
+            String label = option.optString("title", "").trim();
+            String type = option.optString("type",
+                "app_action".equals(category) ? "action" : "preference");
+            String optionId = option.optString("id", "");
+            if (optionId.isEmpty()) {
+                optionId = label.toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "_");
+            }
+            String preferenceKey = type + ":" + optionId;
+            boolean hidden = preferences.getBoolean(preferenceKey, false);
+            LinearLayout row = createGranularSettingRow(
+                preferenceKey, label, hidden, preferences);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
+            rowParams.bottomMargin = dp(5);
+            card.addView(row, rowParams);
+            protectedViews.add(row);
+        }
+        return matching.size();
     }
 
     private JSONArray loadCapturedSettingsOptions(String packageName) {
