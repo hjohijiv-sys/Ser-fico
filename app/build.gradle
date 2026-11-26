@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+def signingStorePath = System.getenv("SERAFICO_KEYSTORE_PATH")
+def signingStorePassword = System.getenv("SERAFICO_KEYSTORE_PASSWORD")
+def signingKeyAlias = System.getenv("SERAFICO_KEY_ALIAS")
+def signingKeyPassword = System.getenv("SERAFICO_KEY_PASSWORD")
+
 android {
     namespace 'com.serafico.orchestrator'
     compileSdk 34
@@ -14,9 +19,23 @@ android {
         versionName "1.0"
     }
 
+    signingConfigs {
+        release {
+            if (signingStorePath && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+                storeFile file(signingStorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (signingStorePath && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
