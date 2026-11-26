@@ -78,6 +78,8 @@ public final class SettingsCaptureProvider extends ContentProvider {
             String packageName = extras.getString("package_name", "");
             String optionKey = extras.getString("option_key", "");
             String destination = extras.getString("destination", "");
+            String destinationAction = extras.getString("destination_action", "");
+            String destinationPackage = extras.getString("destination_package", "");
             if (!isValidPackageName(packageName) || optionKey.isEmpty()
                     || optionKey.length() > 512 || destination.isEmpty()
                     || destination.length() > 1024) return Bundle.EMPTY;
@@ -154,6 +156,12 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                     mappedDestination = structure.optString("fragment", "");
                                 } else {
                                     mappedDestination = structure.optString("intentComponent", "");
+                                    String mappedAction = structure.optString("intentAction", "");
+                                    String mappedPackage = structure.optString("intentPackage", "");
+                                    boolean actionMatches = !destinationAction.isEmpty()
+                                        && destinationAction.equals(mappedAction)
+                                        && (mappedPackage.isEmpty()
+                                            || mappedPackage.equals(destinationPackage));
                                     if (mappedDestination.contains("/")) {
                                         String ownerPackage = mappedDestination.substring(
                                             0, mappedDestination.indexOf('/'));
@@ -164,7 +172,9 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                         }
                                     }
                                 }
-                                boolean matches = destination.equals(mappedDestination);
+                                boolean matches = "activity".equals(destinationType)
+                                    ? (destination.equals(mappedDestination) || actionMatches)
+                                    : destination.equals(mappedDestination);
                                 if (matches && granular.getBoolean("preference:" + key, false)) {
                                     locked = true;
                                 }
