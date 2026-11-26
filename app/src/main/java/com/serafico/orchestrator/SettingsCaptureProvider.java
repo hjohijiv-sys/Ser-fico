@@ -124,6 +124,8 @@ public final class SettingsCaptureProvider extends ContentProvider {
             String packageName = extras.getString("package_name", "");
             String destinationType = extras.getString("destination_type", "");
             String destination = extras.getString("destination", "");
+            String destinationAction = extras.getString("destination_action", "");
+            String destinationPackage = extras.getString("destination_package", "");
             if (!isValidPackageName(packageName) || destination.isEmpty()
                     || destination.length() > 1024
                     || !("activity".equals(destinationType) || "fragment".equals(destinationType))) {
@@ -152,13 +154,14 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                 if (structureText.isEmpty()) continue;
                                 JSONObject structure = new JSONObject(structureText);
                                 String mappedDestination;
+                                boolean actionMatches = false;
                                 if ("fragment".equals(destinationType)) {
                                     mappedDestination = structure.optString("fragment", "");
                                 } else {
                                     mappedDestination = structure.optString("intentComponent", "");
                                     String mappedAction = structure.optString("intentAction", "");
                                     String mappedPackage = structure.optString("intentPackage", "");
-                                    boolean actionMatches = !destinationAction.isEmpty()
+                                    actionMatches = !destinationAction.isEmpty()
                                         && destinationAction.equals(mappedAction)
                                         && (mappedPackage.isEmpty()
                                             || mappedPackage.equals(destinationPackage));
