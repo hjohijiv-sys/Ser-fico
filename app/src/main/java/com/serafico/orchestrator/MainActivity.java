@@ -376,11 +376,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockButton.setOnClickListener(v -> showTuiConfirmationDialog(
             "Potential risk of severe damage",
             "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
-            0xFFE06C75, "No", "Yes", 0xFFE06C75, null));
+            0xFFE06C75, "No", "Yes", 0xFFE06C75, null, true));
         freezeButton.setOnClickListener(v -> showTuiConfirmationDialog(
             "Deep freeze",
             "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-            0xFFF2B84B, "No", "Yes", 0xFFF2B84B, null));
+            0xFFF2B84B, "No", "Yes", 0xFFF2B84B, null, true));
         LinearLayout.LayoutParams actionButtonParams = new LinearLayout.LayoutParams(0, -1, 1f);
         actions.addView(blockButton, actionButtonParams);
         LinearLayout.LayoutParams freezeParams = new LinearLayout.LayoutParams(0, -1, 1f);
@@ -1055,6 +1055,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void showTuiConfirmationDialog(String title, String message, int iconColor,
                                            String cancelText, String confirmText,
                                            int confirmColor, Runnable onConfirm) {
+        showTuiConfirmationDialog(title, message, iconColor, cancelText, confirmText,
+            confirmColor, onConfirm, false);
+    }
+
+    private void showTuiConfirmationDialog(String title, String message, int iconColor,
+                                           String cancelText, String confirmText,
+                                           int confirmColor, Runnable onConfirm,
+                                           boolean confirmFirst) {
         final Dialog dialog = new Dialog(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1112,8 +1120,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cancelParams.setMarginEnd(dp(10));
-        actions.addView(cancel, cancelParams);
-        actions.addView(confirm);
+        if (confirmFirst) {
+            actions.addView(confirm);
+            cancelParams.setMarginStart(dp(10));
+            cancelParams.setMarginEnd(0);
+            actions.addView(cancel, cancelParams);
+        } else {
+            actions.addView(cancel, cancelParams);
+            actions.addView(confirm);
+        }
         card.addView(actions, actionsParams);
 
         dialog.setContentView(card);
