@@ -347,6 +347,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                     Object args = invokeOptional(fragment, "getArguments");
                                     String targetPackage = resolvePackageFromBundle(args);
                                     String destination = fragment.getClass().getName();
+                                    String clickedKey = activeOptionClickKey.get();
+                                    if (targetPackage != null && clickedKey != null
+                                            && !clickedKey.isEmpty()) {
+                                        recordDestinationMapping((Context) context, targetPackage,
+                                            clickedKey, "fragment", destination, null);
+                                    }
                                     if (targetPackage != null && isDestinationLocked(
                                             (Context) context, targetPackage, "fragment", destination)) {
                                         log(Log.INFO, TAG, "Canceled Fragment transaction before attachment: "
