@@ -4,6 +4,8 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -154,34 +156,133 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         activePackageName = packageName;
         log(Log.INFO, TAG, "Capture candidate: targetPackage=" + packageName
             + ", fragment=" + fragment.getClass().getName());
+        if (context == null || packageName == null || packageName.isEmpty()) {
+            log(Log.WARN, TAG, "Capture aborted: missing Settings context or target package.");
+            return;
+        }
         if (!consumeCaptureRequest(context, packageName)) {
-            log(Log.DEBUG, TAG, "No pending manual App Info capture request for " + packageName);
-            return;
-        }
-        log(Log.INFO, TAG, "Manual App Info capture authorized for " + packageName);
-        if (context == null) {
-            log(Log.WARN, TAG, "Capture aborted: fragment context is null.");
-            return;
-        }
-        if (packageName == null || packageName.isEmpty()) {
-            log(Log.WARN, TAG, "Capture aborted: target app package could not be resolved.");
+            log(Log.DEBUG, TAG, "No pending internal App Info capture request for " + packageName);
             return;
         }
 
-        JSONArray options = new JSONArray();
-        Object listView = invokeOptional(fragment, "getListView");
-        Object adapter = listView == null ? null : invokeOptional(listView, "getAdapter");
-        if (adapter != null) {
+        log(Log.INFO, TAG, "Internal App Info capture accepted; waiting for the visible adapter to settle.");
+        scheduleStableAdapterCapture(fragment, context, packageName);
+    }
+
+    /**
+     * AppInfoDashboardFragment.refreshUi() can update preferences after onResume.
+     * PreferenceGroupAdapter coalesces hierarchy changes onto the main-thread Handler,
+     * so capture only after the actual displayed adapter has stopped changing.
+     */
+    private void scheduleStableAdapterCapture(Object fragment, Context context, String packageName) {
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final String[] previousSnapshot = new String[]{null};
+        final int[] stableSamples = new int[]{0};
+        final int[] attempts = new int[]{0};
+        final Runnable[] poll = new Runnable[1];
+
+        poll[0] = () -> {
+            attempts[0]++;
+            try {
+                Object listView = invokeOptional(fragment, "getListView");
+                Object adapter = listView == null ? null : invokeOptional(listView, "getAdapter");
+                if (adapter == null) {
+                    log(Log.DEBUG, TAG, "Waiting for App Info adapter; attempt=" + attempts[0]);
+                } else {
+                    String snapshot = buildAdapterSnapshot(adapter);
+                    if (snapshot.equals(previousSnapshot[0])) {
+                        stableSamples[0]++;
+                    } else {
+                        previousSnapshot[0] = snapshot;
+                        stableSamples[0] = 0;
+                    }
+                    int count = ((Number) invoke(adapter, "getItemCount")).intValue();
+                    log(Log.DEBUG, TAG, "App Info adapter sample: count=" + count
+                        + ", stableSamples=" + stableSamples[0] + ", attempt=" + attempts[0]);
+
+                    // Three identical samples (initial + two repeats) avoid reading the
+                    // stale/partially refreshed list immediately after Fragment.onResume.
+                    if (stableSamples[0] >= 2) {
+                        captureStableAdapter(fragment, context, packageName, adapter, snapshot);
+                        return;
+                    }
+                }
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "Adapter stabilization sample failed.", error);
+            }
+
+            if (attempts[0] >= 14) {
+                log(Log.WARN, TAG, "Adapter did not stabilize within 3.5 seconds; capturing latest available list.");
+                Object listView = invokeOptional(fragment, "getListView");
+                Object adapter = listView == null ? null : invokeOptional(listView, "getAdapter");
+                if (adapter != null) {
+                    try {
+                        captureStableAdapter(fragment, context, packageName, adapter,
+                            buildAdapterSnapshot(adapter));
+                    } catch (Throwable error) {
+                        log(Log.ERROR, TAG, "Final App Info adapter capture failed.", error);
+                    }
+                } else {
+                    JSONArray empty = new JSONArray();
+                    sendInventory(context, packageName, empty, "app_preferences");
+                    finishSettingsActivity(fragment);
+                }
+                return;
+            }
+            handler.postDelayed(poll[0], 250L);
+        };
+        handler.postDelayed(poll[0], 300L);
+    }
+
+    private String buildAdapterSnapshot(Object adapter) throws Exception {
+        int count = ((Number) invoke(adapter, "getItemCount")).intValue();
+        StringBuilder snapshot = new StringBuilder().append(count);
+        Method getItem = findMethod(adapter.getClass(), "getItem", new Class<?>[]{int.class});
+        getItem.setAccessible(true);
+        for (int position = 0; position < count; position++) {
+            Object item = getItem.invoke(adapter, position);
+            snapshot.append('|');
+            if (item == null) {
+                snapshot.append("null");
+                continue;
+            }
+            Object key = invokeOptional(item, "getKey");
+            Object title = invokeOptional(item, "getTitle");
+            snapshot.append(item.getClass().getName()).append(':')
+                .append(key == null ? "" : key.toString()).append(':')
+                .append(title == null ? "" : title.toString());
+        }
+        return snapshot.toString();
+    }
+
+    private void captureStableAdapter(Object fragment, Context context, String packageName,
+            Object adapter, String snapshot) {
+        try {
+            JSONArray options = new JSONArray();
             collectRenderedPreferenceAdapter(adapter, options);
-            log(Log.INFO, TAG, "Captured " + options.length()
-                + " rows from the App Info RecyclerView adapter.");
-        } else {
-            log(Log.WARN, TAG, "App Info RecyclerView adapter unavailable; no preference tree fallback used.");
+            log(Log.INFO, TAG, "Stable App Info adapter captured: target=" + packageName
+                + ", adapterSnapshot=" + snapshot + ", actionableRows=" + options.length()
+                + ", rawAdapterCount=" + ((Number) invoke(adapter, "getItemCount")).intValue());
+            if (sendInventory(context, packageName, options, "app_preferences")) {
+                finishSettingsActivity(fragment);
+            }
+        } catch (Throwable error) {
+            log(Log.ERROR, TAG, "Could not capture stable App Info adapter.", error);
         }
+    }
 
-        log(Log.INFO, TAG, "Manual App Info inventory ready for " + packageName
-            + ": " + options.length() + " rendered adapter rows.");
-        sendInventory(context, packageName, options, "app_preferences");
+    private void finishSettingsActivity(Object fragment) {
+        try {
+            Object activity = invokeOptional(fragment, "getActivity");
+            if (activity instanceof android.app.Activity) {
+                ((android.app.Activity) activity).runOnUiThread(() -> {
+                    log(Log.INFO, TAG, "Finishing transient Settings activity after internal capture.");
+                    ((android.app.Activity) activity).finish();
+                });
+            }
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
+        }
     }
 
     private boolean consumeCaptureRequest(Context context, String packageName) {
@@ -295,7 +396,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
-    private void sendInventory(Context context, String packageName, JSONArray options, String scope) {
+    private boolean sendInventory(Context context, String packageName, JSONArray options, String scope) {
         try {
             Bundle extras = new Bundle();
             extras.putString("package_name", packageName);
@@ -308,14 +409,17 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             if (response == null) {
                 log(Log.ERROR, TAG, "Provider returned null response for " + packageName);
             } else {
+                boolean stored = response.getBoolean("stored", false);
                 log(Log.INFO, TAG, "Provider response for " + packageName
-                    + ": stored=" + response.getBoolean("stored", false)
+                    + ": stored=" + stored
                     + ", option_count=" + response.getInt("option_count", -1)
                     + ", response=" + response);
+                return stored;
             }
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not deliver captured options for " + packageName, error);
         }
+        return false;
     }
 
     private String resolvePackageName(Object fragment) {
