@@ -118,10 +118,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                 && !optionId.isEmpty() && isOptionLocked(
                                     (Context) invoke(preference, "getContext"),
                                     packageName, optionId)) {
-                            invokeOptional(preference, "setEnabled", new Class<?>[]{boolean.class}, false);
-                            invokeOptional(preference, "setSelectable", new Class<?>[]{boolean.class}, false);
+                            invoke(preference, "setEnabled", new Class<?>[]{boolean.class}, new Object[]{false});
+                            invoke(preference, "setSelectable", new Class<?>[]{boolean.class}, new Object[]{false});
                             Object holder = chain.getArg(0);
-                            Object itemView = invokeOptional(holder, "itemView");
+                            java.lang.reflect.Field itemViewField = findField(holder.getClass(), "itemView");
+                            itemViewField.setAccessible(true);
+                            Object itemView = itemViewField.get(holder);
                             if (itemView instanceof View) {
                                 ((View) itemView).setAlpha(0.42f);
                                 ((View) itemView).setClickable(false);
