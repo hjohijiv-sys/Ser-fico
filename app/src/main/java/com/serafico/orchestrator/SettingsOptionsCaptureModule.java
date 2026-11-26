@@ -292,11 +292,29 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         String packageName = activePackageName;
                         Object intent = chain.getArg(0);
                         Object context = chain.getThisObject();
-                        if (clickedKey != null && packageName != null
-                                && context instanceof Context) {
+                        String targetPackage = resolvePackageFromIntent(intent);
+                    if (targetPackage == null && clickedKey != null) targetPackage = packageName;
+                    if (targetPackage != null && context instanceof Context) {
+                        if (clickedKey != null && packageName != null) {
                             recordDestinationMapping((Context) context, packageName,
                                 clickedKey, "activity", null, intent);
                         }
+                        String destination = "";
+                        if (intent instanceof android.content.Intent) {
+                            android.content.Intent launchIntent = (android.content.Intent) intent;
+                            if (launchIntent.getComponent() != null) {
+                                destination = launchIntent.getComponent().getClassName();
+                            } else if (launchIntent.getAction() != null) {
+                                destination = launchIntent.getAction();
+                            }
+                        }
+                        if (!destination.isEmpty() && isActivityDestinationLocked(
+                                (Context) context, targetPackage, destination, intent)) {
+                            log(Log.INFO, TAG, "Blocked Activity launch in Settings before system dispatch: "
+                                + "package=" + targetPackage + ", destination=" + destination);
+                            return null;
+                        }
+                    }
                     } catch (Throwable error) {
                         log(Log.WARN, TAG, "Could not learn Activity destination from preference click.", error);
                     }
@@ -411,53 +429,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
-    @Override
-    public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
-        try {
-            Class<?> starterClass = Class.forName(
-                "com.android.server.wm.ActivityStarter", false, param.getClassLoader());
-            Method executeRequest = null;
-            for (Method candidate : starterClass.getDeclaredMethods()) {
-                if ("executeRequest".equals(candidate.getName())
-                        && candidate.getParameterTypes().length == 1) {
-                    executeRequest = candidate;
-                    break;
-                }
-            }
-            if (executeRequest == null) throw new NoSuchMethodException("ActivityStarter.executeRequest");
-            hook(executeRequest).intercept(chain -> {
-                Object request = chain.getArg(0);
-                try {
-                    Object info = readFieldOptional(request, "activityInfo");
-                    String destinationPackage = stringFieldOptional(info, "packageName");
-                    String destinationClass = stringFieldOptional(info, "name");
-                    if (destinationPackage != null && destinationClass != null) {
-                        Object intent = readFieldOptional(request, "intent");
-                        String targetPackage = resolvePackageFromIntent(intent);
-                        if (targetPackage == null && !SETTINGS_PACKAGE.equals(destinationPackage)) {
-                            targetPackage = destinationPackage;
-                        }
-                        Object service = readFieldOptional(chain.getThisObject(), "mService");
-                        Object context = readFieldOptional(service, "mContext");
-                        if (targetPackage != null && context instanceof Context
-                                && isActivityDestinationLocked((Context) context, targetPackage,
-                                    destinationClass, intent)) {
-                            log(Log.INFO, TAG, "Blocked Settings Activity before launch: package="
-                                + targetPackage + ", destination=" + destinationClass);
-                            return -6; // ActivityManager.START_CANCELED on Android 12.
-                        }
-                    }
-                } catch (Throwable error) {
-                    log(Log.WARN, TAG, "Activity destination policy check failed; allowing normal launch.", error);
-                }
-                return chain.proceed();
-            });
-            log(Log.INFO, TAG, "Installed system_server ActivityStarter pre-launch destination guard.");
-        } catch (Throwable error) {
-            log(Log.ERROR, TAG, "Could not install system_server ActivityStarter guard.", error);
-        }
-    }
-
     private boolean isActivityDestinationLocked(Context context, String packageName,
             String destinationClass, Object intentValue) {
         try {
@@ -499,11 +470,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             field.setAccessible(true);
             return field.get(target);
         } catch (Throwable ignored) { return null; }
-    }
-
-    private static String stringFieldOptional(Object target, String name) {
-        Object value = readFieldOptional(target, name);
-        return value instanceof String ? (String) value : null;
     }
 
     private void captureFragment(Object fragment) throws Exception {
