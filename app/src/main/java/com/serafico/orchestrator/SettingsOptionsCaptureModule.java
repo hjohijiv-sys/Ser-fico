@@ -853,6 +853,73 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
+    private void hideTransientSettingsWindow(Object fragment) {
+        try {
+            Object activityObject = invokeOptional(fragment, "getActivity");
+            if (!(activityObject instanceof android.app.Activity)) return;
+            android.app.Activity activity = (android.app.Activity) activityObject;
+            activity.runOnUiThread(() -> {
+                try {
+                    android.view.Window window = activity.getWindow();
+                    if (window == null) return;
+                    WindowManager.LayoutParams attributes = window.getAttributes();
+                    attributes.alpha = 0f;
+                    attributes.dimAmount = 0f;
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                    window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                    window.setAttributes(attributes);
+                    View decor = window.getDecorView();
+                    if (decor != null) decor.setAlpha(0f);
+                    log(Log.INFO, TAG, "Transient Settings window made fully transparent for capture.");
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Could not hide transient Settings window; capture will continue visibly.", error);
+                }
+            });
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not schedule Settings window hiding; capture will continue.", error);
+        }
+    }
+
+    private void finishSettingsActivity(Object fragment) {
+        try {
+            Object activity = invokeOptional(fragment, "getActivity");
+            if (activity instanceof android.app.Activity) {
+                ((android.app.Activity) activity).runOnUiThread(() -> {
+                    log(Log.INFO, TAG, "Finishing transient Settings activity after internal capture.");
+                    ((android.app.Activity) activity).finish();
+                });
+            }
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
+        }
+    }
+
+    private boolean isOptionLocked(Context context, String packageName, String optionId) {
+        try {
+            Bundle extras = new Bundle();
+            extras.putString("package_name", packageName);
+            extras.putString("option_id", optionId);
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "is_option_locked", null, extras);
+            return response != null && response.getBoolean("locked", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not read option lock for " + packageName
+                + "/" + optionId, error);
+            return false;
+        }
+    }
+
+    private boolean consumeCaptureRequest(Context context, String packageName) {
+        try {
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "consume_capture_request", packageName, null);
+            return response != null && response.getBoolean("capture_requested", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not verify manual capture request.", error);
+            return false;
+        }
+    }
+
     /**
      * Android 12 DashboardFragment stores mPreferenceControllers as a List, not a Map.
      * Accept both collection shapes because OEM Settings builds can wrap controller groups
