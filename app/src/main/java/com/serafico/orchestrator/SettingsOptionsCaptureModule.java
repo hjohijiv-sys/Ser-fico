@@ -263,9 +263,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             log(Log.INFO, TAG, "Stable App Info adapter captured: target=" + packageName
                 + ", adapterSnapshot=" + snapshot + ", actionableRows=" + options.length()
                 + ", rawAdapterCount=" + ((Number) invoke(adapter, "getItemCount")).intValue());
-            if (sendInventory(context, packageName, options, "app_preferences")) {
-                finishSettingsActivity(fragment);
-            }
+            sendInventory(context, packageName, options, "app_preferences");
+            finishSettingsActivity(fragment);
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not capture stable App Info adapter.", error);
         }
