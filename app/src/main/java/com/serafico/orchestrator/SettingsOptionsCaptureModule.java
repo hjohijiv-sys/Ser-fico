@@ -99,32 +99,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.WARN, TAG, "App Info onCreate package hook unavailable.", error);
             }
 
-            // Protect the App Storage destination itself, not only its App Info entry.
-            // Android 12 exposes this page as AppStorageSettings; Settings routes such as
-            // the global storage app list and the direct APP_STORAGE_SETTINGS intent converge
-            // on this fragment, so checking it closes those alternate UI paths as well.
-            try {
-                Class<?> storageFragmentClass = Class.forName(
-                    "com.android.settings.applications.AppStorageSettings",
-                    false, param.getClassLoader());
-                Method onResume = findMethod(storageFragmentClass, "onResume",
-                    new Class<?>[0]);
-                hook(onResume).intercept(chain -> {
-                    Object fragment = chain.getThisObject();
-                    try {
-                        if (enforceStorageDestinationLock(fragment)) {
-                            // Do not let the destination initialize its storage controls.
-                            return null;
-                        }
-                    } catch (Throwable error) {
-                        log(Log.WARN, TAG, "Could not enforce App Storage destination lock.", error);
-                    }
-                    return chain.proceed();
-                });
-                log(Log.INFO, TAG, "Installed AppStorageSettings destination guard.");
-            } catch (Throwable error) {
-                log(Log.WARN, TAG, "AppStorageSettings destination hook unavailable.", error);
-            }
+            installSettingsFragmentDestinationGuard(param.getClassLoader());
 
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
             try {
@@ -242,6 +217,145 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not load App Info fragment class " + FRAGMENT_CLASS, error);
         }
+    }
+
+    /**
+     * Intercepts Settings' generic fragment-routing method before it instantiates the
+     * destination. This covers destinations reached through Settings navigation rather
+     * than a new Activity.
+     */
+    private void installSettingsFragmentDestinationGuard(ClassLoader loader) {
+        try {
+            Class<?> settingsActivity = Class.forName(
+                "com.android.settings.SettingsActivity", false, loader);
+            Method switchMethod = null;
+            for (Method candidate : settingsActivity.getDeclaredMethods()) {
+                if ("switchToFragment".equals(candidate.getName())
+                        && candidate.getParameterTypes().length >= 2
+                        && candidate.getParameterTypes()[0] == String.class
+                        && Bundle.class.isAssignableFrom(candidate.getParameterTypes()[1])) {
+                    switchMethod = candidate;
+                    break;
+                }
+            }
+            if (switchMethod == null) throw new NoSuchMethodException("SettingsActivity.switchToFragment");
+            hook(switchMethod).intercept(chain -> {
+                String destination = String.valueOf(chain.getArg(0));
+                Object args = chain.getArg(1);
+                String targetPackage = resolvePackageFromBundle(args);
+                Object activity = chain.getThisObject();
+                Object context = activity instanceof Context ? activity : null;
+                if (context instanceof Context && targetPackage != null
+                        && isDestinationLocked((Context) context, targetPackage,
+                            "fragment", destination)) {
+                    log(Log.INFO, TAG, "Blocked Settings fragment before instantiation: package="
+                        + targetPackage + ", destination=" + destination);
+                    return null;
+                }
+                return chain.proceed();
+            });
+            log(Log.INFO, TAG, "Installed generic SettingsActivity fragment destination guard.");
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Generic Settings fragment destination hook unavailable.", error);
+        }
+    }
+
+    private String resolvePackageFromBundle(Object value) {
+        if (!(value instanceof Bundle)) return null;
+        Bundle bundle = (Bundle) value;
+        for (String key : new String[]{"package", "package_name", "packageName",
+                "arg_package_name", "packageNameKey"}) {
+            String candidate = bundle.getString(key);
+            if (candidate != null && !candidate.isEmpty()) return candidate;
+        }
+        return null;
+    }
+
+    private boolean isDestinationLocked(Context context, String packageName,
+            String destinationType, String destination) {
+        try {
+            Bundle extras = new Bundle();
+            extras.putString("package_name", packageName);
+            extras.putString("destination_type", destinationType);
+            extras.putString("destination", destination);
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "is_destination_locked", null, extras);
+            return response != null && response.getBoolean("locked", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Destination policy lookup failed for " + packageName
+                + "/" + destination, error);
+            return false;
+        }
+    }
+
+    @Override
+    public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
+        try {
+            Class<?> starterClass = Class.forName(
+                "com.android.server.wm.ActivityStarter", false, param.getClassLoader());
+            Method executeRequest = null;
+            for (Method candidate : starterClass.getDeclaredMethods()) {
+                if ("executeRequest".equals(candidate.getName())
+                        && candidate.getParameterTypes().length == 1) {
+                    executeRequest = candidate;
+                    break;
+                }
+            }
+            if (executeRequest == null) throw new NoSuchMethodException("ActivityStarter.executeRequest");
+            hook(executeRequest).intercept(chain -> {
+                Object request = chain.getArg(0);
+                try {
+                    Object info = readFieldOptional(request, "activityInfo");
+                    String destinationPackage = stringFieldOptional(info, "packageName");
+                    String destinationClass = stringFieldOptional(info, "name");
+                    if (SETTINGS_PACKAGE.equals(destinationPackage) && destinationClass != null) {
+                        Object intent = readFieldOptional(request, "intent");
+                        String targetPackage = resolvePackageFromIntent(intent);
+                        Object service = readFieldOptional(chain.getThisObject(), "mService");
+                        Object context = readFieldOptional(service, "mContext");
+                        if (targetPackage != null && context instanceof Context
+                                && isDestinationLocked((Context) context, targetPackage,
+                                    "activity", destinationClass)) {
+                            log(Log.INFO, TAG, "Blocked Settings Activity before launch: package="
+                                + targetPackage + ", destination=" + destinationClass);
+                            return android.app.ActivityManager.START_CANCELED;
+                        }
+                    }
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Activity destination policy check failed; allowing normal launch.", error);
+                }
+                return chain.proceed();
+            });
+            log(Log.INFO, TAG, "Installed system_server ActivityStarter pre-launch destination guard.");
+        } catch (Throwable error) {
+            log(Log.ERROR, TAG, "Could not install system_server ActivityStarter guard.", error);
+        }
+    }
+
+    private String resolvePackageFromIntent(Object value) {
+        if (!(value instanceof android.content.Intent)) return null;
+        android.content.Intent intent = (android.content.Intent) value;
+        for (String key : new String[]{"package", "package_name", "packageName",
+                "android.intent.extra.PACKAGE_NAME"}) {
+            String candidate = intent.getStringExtra(key);
+            if (candidate != null && !candidate.isEmpty()) return candidate;
+        }
+        Bundle extras = intent.getExtras();
+        return resolvePackageFromBundle(extras);
+    }
+
+    private static Object readFieldOptional(Object target, String name) {
+        if (target == null) return null;
+        try {
+            java.lang.reflect.Field field = findField(target.getClass(), name);
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static String stringFieldOptional(Object target, String name) {
+        Object value = readFieldOptional(target, name);
+        return value instanceof String ? (String) value : null;
     }
 
     private void captureFragment(Object fragment) throws Exception {
@@ -409,33 +523,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
         }
-    }
-
-    private boolean enforceStorageDestinationLock(Object fragment) throws Exception {
-        if (fragment == null || !"com.android.settings.applications.AppStorageSettings"
-                .equals(fragment.getClass().getName())) return false;
-
-        String packageName = resolvePackageName(fragment);
-        Object contextObject = invokeOptional(fragment, "getContext");
-        if (!(contextObject instanceof Context) || packageName == null || packageName.isEmpty()) {
-            log(Log.WARN, TAG, "Storage destination guard could not resolve its target package.");
-            return false;
-        }
-
-        // This is the App Info preference key used by Android 12's AppStoragePreferenceController.
-        boolean locked = isOptionLocked((Context) contextObject, packageName, "storage_settings");
-        if (!locked) return false;
-
-        Object activity = invokeOptional(fragment, "getActivity");
-        if (activity != null) {
-            invoke(activity, "finish", new Class<?>[0], new Object[0]);
-            log(Log.INFO, TAG, "Blocked alternate App Storage route: package=" + packageName
-                + ", destination=" + fragment.getClass().getName()
-                + ", option=preference:storage_settings");
-            return true;
-        }
-        log(Log.WARN, TAG, "Storage destination was locked but its host Activity was unavailable.");
-        return false;
     }
 
     private boolean isOptionLocked(Context context, String packageName, String optionId) {
@@ -613,6 +700,15 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         putOptional(node, "persistent", invokeOptional(preference, "isPersistent"));
         putOptional(node, "dependency", invokeOptional(preference, "getDependency"));
         putOptional(node, "fragment", invokeOptional(preference, "getFragment"));
+        Object intentValue = invokeOptional(preference, "getIntent");
+        if (intentValue instanceof android.content.Intent) {
+            android.content.Intent intent = (android.content.Intent) intentValue;
+            if (intent.getComponent() != null) {
+                node.put("intentComponent", intent.getComponent().flattenToString());
+            }
+            if (intent.getAction() != null) node.put("intentAction", intent.getAction());
+            if (intent.getPackage() != null) node.put("intentPackage", intent.getPackage());
+        }
         return node;
     }
 
