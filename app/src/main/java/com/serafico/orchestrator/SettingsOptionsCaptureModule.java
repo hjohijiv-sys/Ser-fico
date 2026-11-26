@@ -35,31 +35,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
     private static volatile String activePackageName;
 
-    /*
-     * Only rows belonging to the installed application's App Info page are eligible.
-     * Keys are based on AOSP app_info_settings.xml and the Android 12 App Info layout.
-     * Deliberately excluded: memory, default-app shortcuts, installer metadata,
-     * app-version metadata, menus, search entries and unrelated dashboard preferences.
-     */
-    private static final Set<String> APP_INFO_KEYS = new HashSet<>(Arrays.asList(
-        "notification_settings",
-        "permission_settings",
-        "storage_settings",
-        "data_settings",
-        "time_spent_in_app",
-        "battery",
-        "preferred_settings",
-        "unused_apps",
-        "unused_app_restrictions",
-        "unused_app_settings",
-        "advanced_app_info",
-        "system_alert_window",
-        "write_settings_apps",
-        "picture_in_picture",
-        "install_other_apps",
-        "interact_across_profiles"
-    ));
-
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
         if (getApiVersion() < API_102) {
@@ -177,8 +152,13 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         Context context = (Context) invoke(fragment, "getContext");
         String packageName = resolvePackageName(fragment);
         activePackageName = packageName;
-        log(Log.INFO, TAG, "Capture started: context=" + (context != null)
-            + ", targetPackage=" + packageName + ", fragment=" + fragment.getClass().getName());
+        log(Log.INFO, TAG, "Capture candidate: targetPackage=" + packageName
+            + ", fragment=" + fragment.getClass().getName());
+        if (!consumeCaptureRequest(context, packageName)) {
+            log(Log.DEBUG, TAG, "No pending manual App Info capture request for " + packageName);
+            return;
+        }
+        log(Log.INFO, TAG, "Manual App Info capture authorized for " + packageName);
         if (context == null) {
             log(Log.WARN, TAG, "Capture aborted: fragment context is null.");
             return;
@@ -189,71 +169,89 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
 
         JSONArray options = new JSONArray();
-        Object screen = invoke(fragment, "getPreferenceScreen");
-        if (screen != null) {
-            int before = options.length();
-            Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-            collectPreferenceGroup(screen, options, visited);
-            log(Log.INFO, TAG, "Preference screen found; captured " + (options.length() - before)
-                + " entries from " + screen.getClass().getName());
+        Object listView = invokeOptional(fragment, "getListView");
+        Object adapter = listView == null ? null : invokeOptional(listView, "getAdapter");
+        if (adapter != null) {
+            collectRenderedPreferenceAdapter(adapter, options);
+            log(Log.INFO, TAG, "Captured " + options.length()
+                + " rows from the App Info RecyclerView adapter.");
         } else {
-            log(Log.WARN, TAG, "getPreferenceScreen() returned null.");
+            log(Log.WARN, TAG, "App Info RecyclerView adapter unavailable; no preference tree fallback used.");
         }
 
-        log(Log.INFO, TAG, "Capture inventory ready for " + packageName
-            + ": " + options.length() + " options; payload=" + options);
+        log(Log.INFO, TAG, "Manual App Info inventory ready for " + packageName
+            + ": " + options.length() + " rendered adapter rows.");
         sendInventory(context, packageName, options, "app_preferences");
     }
 
-    private void collectPreferenceGroup(Object group, JSONArray output, Set<Object> visited) {
-        if (group == null || !visited.add(group)) return;
+    private boolean consumeCaptureRequest(Context context, String packageName) {
         try {
-            int count = ((Number) invoke(group, "getPreferenceCount")).intValue();
-            for (int i = 0; i < count; i++) {
-                Object preference = invoke(group, "getPreference",
-                    new Class<?>[]{int.class}, new Object[]{i});
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "consume_capture_request", packageName, null);
+            return response != null && response.getBoolean("capture_requested", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not verify manual capture request.", error);
+            return false;
+        }
+    }
+
+    /**
+     * Reads only rows exposed by the fragment's actual RecyclerView adapter.
+     * This avoids recursively traversing PreferenceScreen, which also contains
+     * controller-backed and auxiliary preferences that are not part of the rendered list.
+     */
+    private void collectRenderedPreferenceAdapter(Object adapter, JSONArray output) {
+        try {
+            int count = ((Number) invoke(adapter, "getItemCount")).intValue();
+            Method getItem = findMethod(adapter.getClass(), "getItem",
+                new Class<?>[]{int.class});
+            getItem.setAccessible(true);
+            Set<String> seen = new HashSet<>();
+            for (int position = 0; position < count; position++) {
+                Object preference = getItem.invoke(adapter, position);
                 if (preference == null) continue;
 
+                String className = preference.getClass().getName();
+                String simpleName = preference.getClass().getSimpleName();
+                if (simpleName.contains("PreferenceCategory")
+                        || simpleName.equals("PreferenceScreen")
+                        || simpleName.contains("ActionButtons")
+                        || simpleName.contains("AppHeader")
+                        || simpleName.contains("HeaderPreference")) continue;
+
+                Object visibleValue = invokeOptional(preference, "isVisible");
+                if (!booleanValue(visibleValue, true)) continue;
+
+                Object titleValue = invokeOptional(preference, "getTitle");
+                String title = titleValue == null ? "" : titleValue.toString().trim();
+                if (title.isEmpty()) continue;
+
                 Object keyValue = invokeOptional(preference, "getKey");
-                String key = keyValue == null ? "" : keyValue.toString();
-                Object title = invokeOptional(preference, "getTitle");
-                Object summary = invokeOptional(preference, "getSummary");
-                String titleText = title == null ? "" : title.toString();
-                boolean visible = booleanValue(invokeOptional(preference, "isVisible"), true);
+                String key = keyValue == null ? "" : keyValue.toString().trim();
+                String stableId = key.isEmpty() ? className + "#" + position : key;
+                if (!seen.add(stableId)) continue;
 
-                // Never infer eligibility from a translated title. A row must have an
-                // explicit App Info key and be visible in the current device's screen.
-                if (APP_INFO_KEYS.contains(key) && visible && !titleText.trim().isEmpty()) {
-                    try {
-                        JSONObject entry = new JSONObject();
-                        entry.put("id", key);
-                        entry.put("key", key);
-                        entry.put("title", titleText);
-                        entry.put("summary", summary == null ? "" : summary.toString());
-                        entry.put("type", "preference");
-                        entry.put("category", "app_preference");
-                        entry.put("source", "app_info_preference");
-                        entry.put("element_type", preference.getClass().getName());
-                        entry.put("present", true);
-                        entry.put("enabled", booleanValue(invokeOptional(preference, "isEnabled"), true));
-                        entry.put("visible", true);
-                        entry.put("selectable", booleanValue(
-                            invokeOptional(preference, "isSelectable"), false));
-                        output.put(entry);
-                    } catch (Exception error) {
-                        log(Log.DEBUG, TAG, "Could not serialize App Info row '" + key + "': " + error);
-                    }
-                }
-
-                // Traverse nested groups to find only allowlisted rows under Advanced.
-                // The group itself is not automatically treated as permission to capture
-                // every descendant.
-                if (hasMethod(preference.getClass(), "getPreferenceCount")) {
-                    collectPreferenceGroup(preference, output, visited);
-                }
+                JSONObject entry = new JSONObject();
+                entry.put("id", stableId);
+                entry.put("key", key);
+                entry.put("title", title);
+                Object summaryValue = invokeOptional(preference, "getSummary");
+                entry.put("summary", summaryValue == null ? "" : summaryValue.toString());
+                entry.put("type", "preference");
+                entry.put("category", "app_preference");
+                entry.put("source", "app_info_recycler_adapter");
+                entry.put("element_type", className);
+                entry.put("adapter_position", position);
+                entry.put("present", true);
+                entry.put("enabled", booleanValue(
+                    invokeOptional(preference, "isEnabled"), true));
+                entry.put("visible", true);
+                entry.put("selectable", booleanValue(
+                    invokeOptional(preference, "isSelectable"), false));
+                output.put(entry);
             }
         } catch (Throwable error) {
-            log(Log.DEBUG, TAG, "Skipping an unreadable App Info preference group: " + error);
+            log(Log.ERROR, TAG, "Could not enumerate rendered App Info adapter rows.", error);
         }
     }
 
