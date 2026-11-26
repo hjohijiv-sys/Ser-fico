@@ -728,6 +728,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 + ", adapterSnapshot=" + snapshot + ", actionableRows=" + options.length()
                 + ", rawAdapterCount=" + ((Number) invoke(adapter, "getItemCount")).intValue());
             sendInventory(context, packageName, options, "app_preferences");
+            captureControllerDestinationMappings(fragment, context, packageName);
             finishSettingsActivity(fragment);
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not capture stable App Info adapter.", error);
@@ -739,6 +740,41 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
      * hierarchy. The fragment and PreferenceGroupAdapter continue loading normally,
      * so the capture can inspect the same rows while the user stays on Seráfico.
      */
+    /**
+     * Snapshot controller-owned Fragment destinations while the full App Info controller
+     * registry is available. This maps destinations even when the user never taps the row.
+     */
+    private void captureControllerDestinationMappings(Object fragment, Context context,
+            String packageName) {
+        try {
+            Object registry = readFieldOptional(fragment, "mPreferenceControllers");
+            if (!(registry instanceof java.util.Map)) return;
+            int mapped = 0;
+            for (Object group : ((java.util.Map<?, ?>) registry).values()) {
+                if (!(group instanceof Iterable)) continue;
+                for (Object controller : (Iterable<?>) group) {
+                    Object keyValue = readFieldOptional(controller, "mPreferenceKey");
+                    Object destinationValue = readFieldOptional(controller, "mDetailFragmentClass");
+                    if (!(keyValue instanceof String) || !(destinationValue instanceof Class)) continue;
+                    String optionKey = (String) keyValue;
+                    String destination = ((Class<?>) destinationValue).getName();
+                    Bundle extras = new Bundle();
+                    extras.putString("package_name", packageName);
+                    extras.putString("option_key", optionKey);
+                    extras.putString("destination_type", "fragment");
+                    extras.putString("destination", destination);
+                    Bundle response = context.getContentResolver().call(
+                        CAPTURE_URI, "record_destination_mapping", null, extras);
+                    if (response != null && response.getBoolean("stored", false)) mapped++;
+                }
+            }
+            log(Log.INFO, TAG, "Captured controller destination mappings: package="
+                + packageName + ", mapped=" + mapped);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not snapshot App Info controller destination mappings.", error);
+        }
+    }
+
     private void hideTransientSettingsWindow(Object fragment) {
         try {
             Object activityObject = invokeOptional(fragment, "getActivity");
