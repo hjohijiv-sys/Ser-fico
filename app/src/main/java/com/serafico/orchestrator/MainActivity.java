@@ -430,12 +430,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     private void setDialogButtonIcon(Button button, int drawableRes, int tint) {
-        android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(this, drawableRes);
+        android.graphics.drawable.Drawable icon =
+            androidx.core.content.ContextCompat.getDrawable(this, drawableRes);
         if (icon == null) return;
         icon = icon.mutate();
         icon.setTint(tint);
-        button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
-        button.setCompoundDrawablePadding(dp(7));
+        int iconSize = dp(drawableRes == R.drawable.ic_contp_lock ? 13 : 15);
+        icon.setBounds(0, 0, iconSize, iconSize);
+        button.setCompoundDrawablesRelative(icon, null, null, null);
+        button.setCompoundDrawablePadding(dp(6));
+        button.setPadding(dp(14), dp(6), dp(12), dp(6));
         button.setGravity(Gravity.CENTER);
     }
 

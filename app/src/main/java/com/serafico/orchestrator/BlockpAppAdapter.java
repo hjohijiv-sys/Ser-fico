@@ -212,6 +212,7 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         private boolean checked;
         private float position;
         private OnCheckedChangeListener listener;
+        private ValueAnimator positionAnimator;
         private final float density;
         AppToggle(Context context) {
             super(context);
@@ -233,10 +234,16 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
             setContentDescription(value ? "Selected" : "Not selected");
         }
         private void animatePosition(float target) {
-            ValueAnimator animator = ValueAnimator.ofFloat(position, target);
-            animator.setDuration(170L);
-            animator.addUpdateListener(a -> { position = (float) a.getAnimatedValue(); invalidate(); });
-            animator.start();
+            if (positionAnimator != null) {
+                positionAnimator.cancel();
+            }
+            positionAnimator = ValueAnimator.ofFloat(position, target);
+            positionAnimator.setDuration(170L);
+            positionAnimator.addUpdateListener(a -> {
+                position = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            positionAnimator.start();
         }
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
