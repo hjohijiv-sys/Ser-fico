@@ -551,6 +551,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 || appInfoGranularPreferences == null || pendingAppInfoCapturePackage == null
                     && appInfoOptionsContainer.getParent() == null) return;
         appInfoOptionsContainer.removeAllViews();
+        for (int i = appInfoProtectedViews.size() - 1; i >= 0; i--) {
+            if (appInfoProtectedViews.get(i).getParent() == null) {
+                appInfoProtectedViews.remove(i);
+            }
+        }
         JSONArray capturedOptions = loadCapturedSettingsOptions(
             currentAppInfoPackageFromContainer());
         int displayed = 0;
@@ -569,7 +574,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             empty.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
             appInfoOptionsContainer.addView(empty, new LinearLayout.LayoutParams(-1, -2));
             appInfoProtectedViews.add(empty);
-            setRootRequirementEnabled(empty, appInfoRootAvailable);
+        }
+        for (View protectedView : appInfoProtectedViews) {
+            setRootRequirementEnabled(protectedView, appInfoRootAvailable);
         }
     }
 
