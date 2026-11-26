@@ -184,10 +184,15 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                 Object itemView = itemViewField.get(holder);
                                 if (itemView instanceof View) {
                                     JSONArray actions = new JSONArray();
-                                    collectActionButtons((View) itemView, actions);
+                                    View actionRoot = (View) itemView;
+                                    collectActionButtons(actionRoot, actions);
+                                    // App Actions are ordinary Android Buttons inside the
+                                    // special ActionButtonsPreference, not Preference rows.
+                                    // Their granular keys are stored as action:<id>.
+                                    applyActionLocks(actionRoot, (Context) contextObject, packageName);
                                     sendInventory((Context) contextObject, packageName,
                                         actions, "app_actions");
-                                    log(Log.INFO, TAG, "Captured ActionButtonsPreference for "
+                                    log(Log.INFO, TAG, "Captured and checked ActionButtonsPreference for "
                                         + packageName + ": " + actions.length() + " actions.");
                                 }
                             }
@@ -462,6 +467,42 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             }
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not enumerate rendered App Info adapter rows.", error);
+        }
+    }
+
+    private void applyActionLocks(View view, Context context, String packageName) {
+        if (view instanceof Button) {
+            Button button = (Button) view;
+            CharSequence labelValue = button.getText();
+            String label = labelValue == null ? "" : labelValue.toString().trim();
+            String normalized = normalize(label);
+            String actionId = null;
+            if ("open".equals(normalized)) actionId = "open";
+            else if (normalized.startsWith("uninstall")) actionId = "uninstall";
+            else if ("force stop".equals(normalized) || "force_stop".equals(normalized)) actionId = "force_stop";
+            else if ("disable".equals(normalized)) actionId = "disable";
+            else if ("enable".equals(normalized)) actionId = "enable";
+
+            if (actionId != null && isOptionLocked(context, packageName, "action:" + actionId)) {
+                button.setEnabled(false);
+                button.setClickable(false);
+                button.setFocusable(false);
+                button.setAlpha(0.42f);
+                View parent = (View) button.getParent();
+                if (parent != null) {
+                    parent.setEnabled(false);
+                    parent.setClickable(false);
+                    parent.setAlpha(0.42f);
+                }
+                log(Log.INFO, TAG, "Applied disabled visual lock to App Action: package="
+                    + packageName + ", action=" + actionId);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyActionLocks(group.getChildAt(i), context, packageName);
+            }
         }
     }
 
