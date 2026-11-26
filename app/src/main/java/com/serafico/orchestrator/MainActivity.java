@@ -107,6 +107,18 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private boolean returnEntrancePending;
     private static final String DEAD_NOTIFICATION_CHANNEL = "script_dead";
     private static final int NOTIFICATION_PERMISSION_REQUEST = 7401;
+    private LinearLayout appInfoOptionsContainer;
+    private List<View> appInfoProtectedViews;
+    private android.content.SharedPreferences appInfoGranularPreferences;
+    private String pendingAppInfoCapturePackage;
+    private boolean appInfoRootAvailable;
+
+    private final ActivityResultLauncher<Intent> appInfoCaptureLauncher =
+        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (pendingAppInfoCapturePackage == null) return;
+            refreshAppInfoCaptureSection();
+            pendingAppInfoCapturePackage = null;
+        });
 
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -451,27 +463,24 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         card.addView(appInfoTitle, appInfoTitleParams);
         rootRequiredViews.add(appInfoTitle);
 
-        android.content.SharedPreferences granularPrefs =
+        appInfoGranularPreferences =
             getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
-        JSONArray capturedOptions = loadCapturedSettingsOptions(entry.packageName);
-        int displayedOptions = 0;
-        displayedOptions += addCapturedOptionSection(card, rootRequiredViews,
-            capturedOptions, granularPrefs, "app_action", "App Actions");
-        displayedOptions += addCapturedOptionSection(card, rootRequiredViews,
-            capturedOptions, granularPrefs, "app_preference", "App Preferences");
+        appInfoProtectedViews = rootRequiredViews;
+        appInfoRootAvailable = rootAvailable;
+        appInfoOptionsContainer = new LinearLayout(this);
+        appInfoOptionsContainer.setOrientation(LinearLayout.VERTICAL);
+        appInfoOptionsContainer.setTag(entry.packageName);
+        card.addView(appInfoOptionsContainer, new LinearLayout.LayoutParams(-1, -2));
 
-        if (displayedOptions == 0) {
-            TextView emptyOptions = new TextView(this);
-            emptyOptions.setText("No App Info sections captured yet");
-            emptyOptions.setTextColor(0xFF697382);
-            emptyOptions.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
-            emptyOptions.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-            emptyOptions.setGravity(Gravity.CENTER);
-            emptyOptions.setPadding(dp(10), dp(16), dp(10), dp(16));
-            emptyOptions.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
-            card.addView(emptyOptions, new LinearLayout.LayoutParams(-1, -2));
-            rootRequiredViews.add(emptyOptions);
-        }
+        Button captureAppInfo = createDialogButton("Capture App Info",
+            0xFFF2B84B, 0x1FF2B84B, 0x59F2B84B);
+        LinearLayout.LayoutParams captureParams = new LinearLayout.LayoutParams(-1, dp(40));
+        captureParams.topMargin = dp(3);
+        captureParams.bottomMargin = dp(9);
+        card.addView(captureAppInfo, captureParams);
+        rootRequiredViews.add(captureAppInfo);
+        captureAppInfo.setOnClickListener(v -> launchAppInfoCapture(entry.packageName));
+        refreshAppInfoCaptureSection();
 
         for (View protectedView : rootRequiredViews) {
             setRootRequirementEnabled(protectedView, rootAvailable);
@@ -512,6 +521,61 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setDuration(420L)
             .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
             .start();
+    }
+
+    private void launchAppInfoCapture(String packageName) {
+        try {
+            Bundle request = new Bundle();
+            request.putString("package_name", packageName);
+            Bundle response = getContentResolver().call(
+                android.net.Uri.parse("content://com.serafico.orchestrator.settingscapture"),
+                "request_capture", null, request);
+            if (response == null || !response.getBoolean("requested", false)) {
+                Toast.makeText(this, "Could not request App Info capture", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            pendingAppInfoCapturePackage = packageName;
+            Intent settings = new Intent(Intent.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + packageName));
+            appInfoCaptureLauncher.launch(settings);
+        } catch (Throwable error) {
+            pendingAppInfoCapturePackage = null;
+            android.util.Log.e("SeraficoSettingsCapture",
+                "Could not launch App Info for " + packageName, error);
+            Toast.makeText(this, "Could not open App Info in Settings", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void refreshAppInfoCaptureSection() {
+        if (appInfoOptionsContainer == null || appInfoProtectedViews == null
+                || appInfoGranularPreferences == null || pendingAppInfoCapturePackage == null
+                    && appInfoOptionsContainer.getParent() == null) return;
+        appInfoOptionsContainer.removeAllViews();
+        JSONArray capturedOptions = loadCapturedSettingsOptions(
+            currentAppInfoPackageFromContainer());
+        int displayed = 0;
+        displayed += addCapturedOptionSection(appInfoOptionsContainer, appInfoProtectedViews,
+            capturedOptions, appInfoGranularPreferences, "app_action", "App Actions");
+        displayed += addCapturedOptionSection(appInfoOptionsContainer, appInfoProtectedViews,
+            capturedOptions, appInfoGranularPreferences, "app_preference", "App Preferences");
+        if (displayed == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("No App Info fields captured. Tap Capture App Info to scan this app.");
+            empty.setTextColor(0xFF697382);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
+            empty.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(10), dp(16), dp(10), dp(16));
+            empty.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
+            appInfoOptionsContainer.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+            appInfoProtectedViews.add(empty);
+            setRootRequirementEnabled(empty, appInfoRootAvailable);
+        }
+    }
+
+    private String currentAppInfoPackageFromContainer() {
+        return appInfoOptionsContainer == null ? "" :
+            String.valueOf(appInfoOptionsContainer.getTag());
     }
 
     private void setRootRequirementEnabled(View view, boolean enabled) {
