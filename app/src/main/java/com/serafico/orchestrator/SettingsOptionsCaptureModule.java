@@ -23,6 +23,8 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.HashSet;
 
 public final class SettingsOptionsCaptureModule extends XposedModule {
     private static final String TAG = "SeraficoSettingsCapture";
@@ -32,6 +34,31 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     private static final Uri CAPTURE_URI =
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
     private static volatile String activePackageName;
+
+    /*
+     * Only rows belonging to the installed application's App Info page are eligible.
+     * Keys are based on AOSP app_info_settings.xml and the Android 12 App Info layout.
+     * Deliberately excluded: memory, default-app shortcuts, installer metadata,
+     * app-version metadata, menus, search entries and unrelated dashboard preferences.
+     */
+    private static final Set<String> APP_INFO_KEYS = new HashSet<>(Arrays.asList(
+        "notification_settings",
+        "permission_settings",
+        "storage_settings",
+        "data_settings",
+        "time_spent_in_app",
+        "battery",
+        "preferred_settings",
+        "unused_apps",
+        "unused_app_restrictions",
+        "unused_app_settings",
+        "advanced_app_info",
+        "system_alert_window",
+        "write_settings_apps",
+        "picture_in_picture",
+        "install_other_apps",
+        "interact_across_profiles"
+    ));
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -183,39 +210,50 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         try {
             int count = ((Number) invoke(group, "getPreferenceCount")).intValue();
             for (int i = 0; i < count; i++) {
-                Object preference = invoke(group, "getPreference", new Class<?>[]{int.class}, new Object[]{i});
+                Object preference = invoke(group, "getPreference",
+                    new Class<?>[]{int.class}, new Object[]{i});
                 if (preference == null) continue;
 
-                JSONObject entry = new JSONObject();
-                entry.put("type", "preference");
-                Object key = invoke(preference, "getKey");
-                Object title = invoke(preference, "getTitle");
-                Object summary = invoke(preference, "getSummary");
-                String id = key == null ? "" : key.toString();
+                Object keyValue = invokeOptional(preference, "getKey");
+                String key = keyValue == null ? "" : keyValue.toString();
+                Object title = invokeOptional(preference, "getTitle");
+                Object summary = invokeOptional(preference, "getSummary");
                 String titleText = title == null ? "" : title.toString();
                 boolean visible = booleanValue(invokeOptional(preference, "isVisible"), true);
-                if ((!id.isEmpty() || !titleText.isEmpty()) && !titleText.trim().isEmpty() && visible) {
-                    entry.put("id", id.isEmpty() ? normalize(titleText) : id);
-                    entry.put("key", id);
-                    entry.put("title", titleText);
-                    entry.put("summary", summary == null ? "" : summary.toString());
-                    entry.put("type", "preference");
-                    entry.put("category", "app_preference");
-                    entry.put("source", "app_info_preference");
-                    entry.put("element_type", preference.getClass().getName());
-                    entry.put("present", true);
-                    entry.put("enabled", booleanValue(invokeOptional(preference, "isEnabled"), true));
-                    entry.put("visible", true);
-                    entry.put("selectable", booleanValue(invokeOptional(preference, "isSelectable"), false));
-                    output.put(entry);
+
+                // Never infer eligibility from a translated title. A row must have an
+                // explicit App Info key and be visible in the current device's screen.
+                if (APP_INFO_KEYS.contains(key) && visible && !titleText.trim().isEmpty()) {
+                    try {
+                        JSONObject entry = new JSONObject();
+                        entry.put("id", key);
+                        entry.put("key", key);
+                        entry.put("title", titleText);
+                        entry.put("summary", summary == null ? "" : summary.toString());
+                        entry.put("type", "preference");
+                        entry.put("category", "app_preference");
+                        entry.put("source", "app_info_preference");
+                        entry.put("element_type", preference.getClass().getName());
+                        entry.put("present", true);
+                        entry.put("enabled", booleanValue(invokeOptional(preference, "isEnabled"), true));
+                        entry.put("visible", true);
+                        entry.put("selectable", booleanValue(
+                            invokeOptional(preference, "isSelectable"), false));
+                        output.put(entry);
+                    } catch (Exception error) {
+                        log(Log.DEBUG, TAG, "Could not serialize App Info row '" + key + "': " + error);
+                    }
                 }
 
+                // Traverse nested groups to find only allowlisted rows under Advanced.
+                // The group itself is not automatically treated as permission to capture
+                // every descendant.
                 if (hasMethod(preference.getClass(), "getPreferenceCount")) {
                     collectPreferenceGroup(preference, output, visited);
                 }
             }
         } catch (Throwable error) {
-            log(Log.DEBUG, TAG, "Skipping an unreadable preference group: " + error);
+            log(Log.DEBUG, TAG, "Skipping an unreadable App Info preference group: " + error);
         }
     }
 
