@@ -11,6 +11,7 @@ import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Button;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -219,8 +220,10 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     }
 
     private void collectActionButtons(View view, JSONArray output) {
-        if (view instanceof TextView) {
-            CharSequence text = ((TextView) view).getText();
+        // ActionButtonsPreference uses real Button widgets; matching arbitrary TextViews
+        // could accidentally classify labels elsewhere in Settings as app actions.
+        if (view instanceof Button && view.getVisibility() == View.VISIBLE) {
+            CharSequence text = ((Button) view).getText();
             if (text != null) {
                 String label = text.toString().trim();
                 String normalized = normalize(label);
