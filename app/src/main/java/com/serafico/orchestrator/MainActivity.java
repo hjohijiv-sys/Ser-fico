@@ -429,30 +429,53 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         });
         card.addView(globalRow);
 
-        TextView granularTitle = new TextView(this);
-        granularTitle.setText("Granulares");
-        granularTitle.setTextColor(0xFF8B949E);
-        granularTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        granularTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
-        granularTitle.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams granularTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        granularTitleParams.topMargin = dp(18);
-        granularTitleParams.bottomMargin = dp(8);
-        card.addView(granularTitle, granularTitleParams);
+        TextView appInfoTitle = new TextView(this);
+        appInfoTitle.setText("App Info");
+        appInfoTitle.setTextColor(0xFF8B949E);
+        appInfoTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
+        appInfoTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
+        appInfoTitle.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams appInfoTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        appInfoTitleParams.topMargin = dp(18);
+        appInfoTitleParams.bottomMargin = dp(8);
+        card.addView(appInfoTitle, appInfoTitleParams);
 
-        String[] settingNames = {
-            "Open", "Uninstall", "Force Stop", "Notifications", "Permissions",
-            "Storage & Cache", "Mobile data & Wi-Fi", "Screen time", "Battery",
-            "Open by default", "Remove permissions and free space"
-        };
         android.content.SharedPreferences granularPrefs =
             getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
-        for (String settingName : settingNames) {
-            boolean hidden = granularPrefs.getBoolean(settingName, false);
-            LinearLayout row = createGranularSettingRow(settingName, hidden, granularPrefs);
+        JSONArray capturedOptions = loadCapturedSettingsOptions(entry.packageName);
+        int displayedOptions = 0;
+        for (int i = 0; i < capturedOptions.length(); i++) {
+            JSONObject option = capturedOptions.optJSONObject(i);
+            if (option == null || !option.optBoolean("present", true)) continue;
+            String label = option.optString("title", "").trim();
+            if (label.isEmpty()) continue;
+
+            String type = option.optString("type", "preference");
+            String optionId = option.optString("id", "");
+            if (optionId.isEmpty()) {
+                optionId = label.toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "_");
+            }
+            String preferenceKey = type + ":" + optionId;
+            boolean hidden = granularPrefs.getBoolean(preferenceKey, false);
+            LinearLayout row = createGranularSettingRow(
+                preferenceKey, label, hidden, granularPrefs);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
             rowParams.bottomMargin = dp(5);
             card.addView(row, rowParams);
+            displayedOptions++;
+        }
+
+        if (displayedOptions == 0) {
+            TextView emptyOptions = new TextView(this);
+            emptyOptions.setText("No App Info sections captured yet");
+            emptyOptions.setTextColor(0xFF697382);
+            emptyOptions.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
+            emptyOptions.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+            emptyOptions.setGravity(Gravity.CENTER);
+            emptyOptions.setPadding(dp(10), dp(16), dp(10), dp(16));
+            emptyOptions.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
+            card.addView(emptyOptions, new LinearLayout.LayoutParams(-1, -2));
         }
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
@@ -544,8 +567,26 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         return row;
     }
 
-    private LinearLayout createGranularSettingRow(String label, boolean hidden,
-            android.content.SharedPreferences preferences) {
+    private JSONArray loadCapturedSettingsOptions(String packageName) {
+        try {
+            Bundle result = getContentResolver().call(
+                android.net.Uri.parse("content://com.serafico.orchestrator.settingscapture"),
+                "read_inventory", packageName, null);
+            if (result == null) return new JSONArray();
+            String json = result.getString("inventory_json", "");
+            if (json.isEmpty()) return new JSONArray();
+            JSONObject inventory = new JSONObject(json);
+            JSONArray options = inventory.optJSONArray("options");
+            return options == null ? new JSONArray() : options;
+        } catch (Exception error) {
+            android.util.Log.w("SeraficoSettingsCapture",
+                "Could not read captured App Info sections for " + packageName, error);
+            return new JSONArray();
+        }
+    }
+
+    private LinearLayout createGranularSettingRow(String preferenceKey, String label,
+            boolean hidden, android.content.SharedPreferences preferences) {
         LinearLayout row = createContpSettingRow(label,
             hidden ? R.drawable.ic_contp_eye_off : R.drawable.ic_contp_eye,
             hidden ? 0xFFE06C75 : 0xFF8B949E);
@@ -554,7 +595,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         row.setOnClickListener(v -> {
             boolean nextHidden = !Boolean.TRUE.equals(row.getTag());
             row.setTag(nextHidden);
-            preferences.edit().putBoolean(label, nextHidden).apply();
+            preferences.edit().putBoolean(preferenceKey, nextHidden).apply();
             row.setBackground(dialogShape(nextHidden ? 0xFF241619 : 0xFF121418,
                 nextHidden ? 0xFF63333C : 0xFF252B35, 4f));
             ImageView eye = (ImageView) row.getChildAt(0);
