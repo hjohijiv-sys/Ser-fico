@@ -428,13 +428,31 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
+    /**
+     * Settings does not always pass the target package as a top-level String extra.
+     * SettingsActivity can wrap the originating Intent inside the fragment arguments
+     * under "intent"; AppInfoBase then obtains the package from its package: URI.
+     * Resolve both representations so alternate Settings entry points use the same
+     * package-scoped granular policy as the App Info dashboard.
+     */
     private String resolvePackageFromBundle(Object value) {
         if (!(value instanceof Bundle)) return null;
         Bundle bundle = (Bundle) value;
         for (String key : new String[]{"package", "package_name", "packageName",
-                "arg_package_name", "packageNameKey"}) {
-            String candidate = bundle.getString(key);
-            if (candidate != null && !candidate.isEmpty()) return candidate;
+                "arg_package_name", "packageNameKey",
+                "android.intent.extra.PACKAGE_NAME"}) {
+            try {
+                String candidate = bundle.getString(key);
+                if (candidate != null && !candidate.isEmpty()) return candidate;
+            } catch (Throwable ignored) { }
+        }
+
+        for (String key : new String[]{"intent", "android.intent.extra.INTENT"}) {
+            try {
+                Object nested = bundle.getParcelable(key);
+                String candidate = resolvePackageFromIntent(nested);
+                if (candidate != null && !candidate.isEmpty()) return candidate;
+            } catch (Throwable ignored) { }
         }
         return null;
     }
@@ -597,9 +615,22 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         android.content.Intent intent = (android.content.Intent) value;
         for (String key : new String[]{"package", "package_name", "packageName",
                 "android.intent.extra.PACKAGE_NAME"}) {
-            String candidate = intent.getStringExtra(key);
-            if (candidate != null && !candidate.isEmpty()) return candidate;
+            try {
+                String candidate = intent.getStringExtra(key);
+                if (candidate != null && !candidate.isEmpty()) return candidate;
+            } catch (Throwable ignored) { }
         }
+
+        // APPLICATION_DETAILS_SETTINGS and related Settings entry points commonly
+        // identify their subject only through data=package:<package.name>.
+        try {
+            android.net.Uri data = intent.getData();
+            if (data != null && "package".equals(data.getScheme())) {
+                String candidate = data.getSchemeSpecificPart();
+                if (candidate != null && !candidate.isEmpty()) return candidate;
+            }
+        } catch (Throwable ignored) { }
+
         Bundle extras = intent.getExtras();
         return resolvePackageFromBundle(extras);
     }
