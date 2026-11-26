@@ -370,8 +370,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(-1, dp(48));
         primaryParams.topMargin = dp(18);
         primaryOptions.addView(createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
-            0xFFE58AB5, checked -> {
-                if (!checked) return;
+            0xFFE58AB5, (checked, toggle) -> {
+                if (!checked) { saveContpToggle(entry.packageName, "blockp", false); return; }
+                toggle.setChecked(false, true);
                 showTuiConfirmationDialog(
                     "Potential risk of severe damage",
                     "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
@@ -381,8 +382,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         View primaryDivider = new View(this);
         primaryOptions.addView(primaryDivider, new LinearLayout.LayoutParams(dp(9), 1));
         primaryOptions.addView(createContpToggleOption("Freeze", R.drawable.ic_contp_freeze,
-            0xFF79A9F5, checked -> {
-                if (!checked) return;
+            0xFF79A9F5, (checked, toggle) -> {
+                if (!checked) { saveContpToggle(entry.packageName, "freeze", false); return; }
+                toggle.setChecked(false, true);
                 showTuiConfirmationDialog(
                     "Deep freeze",
                     "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
@@ -486,7 +488,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .start();
     }
 
-    private interface ContpToggleListener { void onChanged(boolean checked); }
+    private interface ContpToggleListener { void onChanged(boolean checked, ModalToggle toggle); }
 
     private LinearLayout createContpToggleOption(String label, int iconRes, int iconTint,
                                                   ContpToggleListener listener) {
@@ -495,6 +497,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         option.setGravity(Gravity.CENTER_VERTICAL);
         option.setPadding(dp(10), 0, dp(8), 0);
         option.setBackground(dialogShape(0xFF121418, 0xFF2A303B, 4f));
+        option.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1f));
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(iconTint);
@@ -511,14 +514,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         option.addView(toggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
         option.setOnClickListener(v -> toggle.performClick());
         toggle.setOnCheckedChangeListener(checked -> {
-            if (listener != null) listener.onChanged(checked);
-            if (checked) toggle.setChecked(false, true);
+            if (listener != null) listener.onChanged(checked, toggle);
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1f);
-        return wrapContpToggleOption(option, lp);
-    }
-
-    private LinearLayout wrapContpToggleOption(LinearLayout option, LinearLayout.LayoutParams ignored) {
         return option;
     }
 
