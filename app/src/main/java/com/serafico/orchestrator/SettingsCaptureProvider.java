@@ -77,12 +77,21 @@ public final class SettingsCaptureProvider extends ContentProvider {
             }
             String packageName = extras.getString("package_name", "");
             String optionKey = extras.getString("option_key", "");
+            String destinationType = extras.getString("destination_type", "");
             String destination = extras.getString("destination", "");
+            String destinationComponent = extras.getString("destination_component", "");
             String destinationAction = extras.getString("destination_action", "");
             String destinationPackage = extras.getString("destination_package", "");
+            boolean validDestination = "fragment".equals(destinationType)
+                ? !destination.isEmpty()
+                : ("activity".equals(destinationType)
+                    && (!destinationComponent.isEmpty() || !destinationAction.isEmpty()));
             if (!isValidPackageName(packageName) || optionKey.isEmpty()
-                    || optionKey.length() > 512 || destination.isEmpty()
-                    || destination.length() > 1024) return Bundle.EMPTY;
+                    || optionKey.length() > 512 || !validDestination
+                    || destination.length() > 1024 || destinationComponent.length() > 1024
+                    || destinationAction.length() > 512 || destinationPackage.length() > 512) {
+                return Bundle.EMPTY;
+            }
             SharedPreferences inventoryPrefs = getContext().getSharedPreferences(
                 PREFS_NAME, Context.MODE_PRIVATE);
             String inventoryKey = "inventory:" + packageName;
@@ -97,7 +106,19 @@ public final class SettingsCaptureProvider extends ContentProvider {
                         JSONObject option = options.optJSONObject(i);
                         if (option == null || !optionKey.equals(option.optString("key", ""))) continue;
                         JSONObject structure = new JSONObject(option.optString("structure", "{}"));
-                        structure.put("fragment", destination);
+                        if ("fragment".equals(destinationType)) {
+                            structure.put("fragment", destination);
+                        } else {
+                            if (!destinationComponent.isEmpty()) {
+                                structure.put("intentComponent", destinationComponent);
+                            }
+                            if (!destinationAction.isEmpty()) {
+                                structure.put("intentAction", destinationAction);
+                            }
+                            if (!destinationPackage.isEmpty()) {
+                                structure.put("intentPackage", destinationPackage);
+                            }
+                        }
                         option.put("structure", structure.toString(2));
                         updated = true;
                     }
