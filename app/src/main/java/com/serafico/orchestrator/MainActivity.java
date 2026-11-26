@@ -391,6 +391,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                     0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
                     () -> saveContpToggle(entry.packageName, "freeze", true), true);
             }));
+        ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(0)).getChildAt(2))
+            .setChecked(getContpToggle(entry.packageName, "blockp"), false);
+        ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(2)).getChildAt(2))
+            .setChecked(getContpToggle(entry.packageName, "freeze"), false);
         card.addView(primaryOptions, primaryParams);
 
         TextView selectiveTitle = new TextView(this);
