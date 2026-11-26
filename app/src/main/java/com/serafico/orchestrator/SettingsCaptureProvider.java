@@ -70,6 +70,68 @@ public final class SettingsCaptureProvider extends ContentProvider {
             return result;
         }
 
+        if ("is_destination_locked".equals(method)) {
+            if (!isPolicyCaller() || extras == null) {
+                Log.w(TAG, "Rejected destination-lock query from uid " + Binder.getCallingUid());
+                return Bundle.EMPTY;
+            }
+            String packageName = extras.getString("package_name", "");
+            String destinationType = extras.getString("destination_type", "");
+            String destination = extras.getString("destination", "");
+            if (!isValidPackageName(packageName) || destination.isEmpty()
+                    || destination.length() > 1024
+                    || !("activity".equals(destinationType) || "fragment".equals(destinationType))) {
+                return Bundle.EMPTY;
+            }
+            SharedPreferences toggles = getContext().getSharedPreferences(
+                "blockp_app_toggles", Context.MODE_PRIVATE);
+            boolean appSelected = toggles.getBoolean(packageName, false);
+            boolean locked = false;
+            if (appSelected) {
+                String inventoryJson = getContext().getSharedPreferences(
+                    PREFS_NAME, Context.MODE_PRIVATE)
+                    .getString("inventory:" + packageName, null);
+                if (inventoryJson != null) {
+                    try {
+                        JSONArray options = new JSONObject(inventoryJson).optJSONArray("options");
+                        if (options != null) {
+                            SharedPreferences granular = getContext().getSharedPreferences(
+                                "contp_granular_" + packageName, Context.MODE_PRIVATE);
+                            for (int i = 0; i < options.length() && !locked; i++) {
+                                JSONObject option = options.optJSONObject(i);
+                                if (option == null) continue;
+                                String key = option.optString("key", "");
+                                if (key.isEmpty()) continue;
+                                String structureText = option.optString("structure", "");
+                                if (structureText.isEmpty()) continue;
+                                JSONObject structure = new JSONObject(structureText);
+                                String mappedDestination;
+                                if ("fragment".equals(destinationType)) {
+                                    mappedDestination = structure.optString("fragment", "");
+                                } else {
+                                    mappedDestination = structure.optString("intentComponent", "");
+                                    if (mappedDestination.contains("/")) {
+                                        mappedDestination = mappedDestination.substring(
+                                            mappedDestination.indexOf('/') + 1);
+                                    }
+                                }
+                                boolean matches = destination.equals(mappedDestination);
+                                if (matches && granular.getBoolean("preference:" + key, false)) {
+                                    locked = true;
+                                }
+                            }
+                        }
+                    } catch (Exception error) {
+                        Log.w(TAG, "Could not inspect captured destination metadata for "
+                            + packageName, error);
+                    }
+                }
+            }
+            Bundle result = new Bundle();
+            result.putBoolean("locked", locked);
+            return result;
+        }
+
         if ("is_option_locked".equals(method)) {
             if (!isSettingsCaller() || extras == null) {
                 Log.w(TAG, "Rejected option-lock query from non-Settings caller.");
@@ -154,6 +216,10 @@ public final class SettingsCaptureProvider extends ContentProvider {
             Log.e(TAG, "Could not store Settings inventory for " + packageName, error);
             return Bundle.EMPTY;
         }
+    }
+
+    private boolean isPolicyCaller() {
+        return Binder.getCallingUid() == android.os.Process.SYSTEM_UID || isSettingsCaller();
     }
 
     private boolean isSettingsCaller() {
