@@ -40,17 +40,31 @@ public final class SettingsCaptureProvider extends ContentProvider {
             return result;
         }
 
-        if (!"record_inventory".equals(method) || extras == null) return Bundle.EMPTY;
+        if (!"record_inventory".equals(method) || extras == null) {
+            Log.w(TAG, "Ignored provider call: method=" + method + ", extrasPresent=" + (extras != null));
+            return Bundle.EMPTY;
+        }
+        int callerUid = Binder.getCallingUid();
+        String[] callerPackages = getContext().getPackageManager().getPackagesForUid(callerUid);
+        Log.i(TAG, "Inventory write request: callerUid=" + callerUid
+            + ", callerPackages=" + java.util.Arrays.toString(callerPackages));
         if (!isSettingsCaller()) {
-            Log.w(TAG, "Rejected inventory write from uid " + Binder.getCallingUid());
+            Log.w(TAG, "Rejected inventory write from uid " + callerUid);
             return Bundle.EMPTY;
         }
 
         String packageName = extras.getString("package_name", "");
         String incoming = extras.getString("options_json", "[]");
-        if (!isValidPackageName(packageName)) return Bundle.EMPTY;
+        if (!isValidPackageName(packageName)) {
+            Log.e(TAG, "Rejected inventory: invalid target package '" + packageName + "'");
+            return Bundle.EMPTY;
+        }
 
         try {
+            JSONArray additionsForLog = new JSONArray(incoming);
+            Log.i(TAG, "Accepted inventory from Settings: target=" + packageName
+                + ", incomingCount=" + additionsForLog.length()
+                + ", payload=" + additionsForLog);
             SharedPreferences preferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             String key = "inventory:" + packageName;
             JSONObject inventory;
@@ -85,6 +99,8 @@ public final class SettingsCaptureProvider extends ContentProvider {
             inventory.put("options", merged);
             inventory.put("capturedAt", System.currentTimeMillis());
             preferences.edit().putString(key, inventory.toString()).apply();
+            Log.i(TAG, "Stored Settings inventory: target=" + packageName
+                + ", mergedCount=" + merged.length());
 
             Bundle result = new Bundle();
             result.putBoolean("stored", true);
@@ -99,7 +115,10 @@ public final class SettingsCaptureProvider extends ContentProvider {
     private boolean isSettingsCaller() {
         PackageManager pm = getContext().getPackageManager();
         String[] packages = pm.getPackagesForUid(Binder.getCallingUid());
-        if (packages == null) return false;
+        if (packages == null) {
+            Log.w(TAG, "Could not resolve packages for caller uid " + Binder.getCallingUid());
+            return false;
+        }
         for (String packageName : packages) {
             if (SETTINGS_PACKAGE.equals(packageName)) return true;
         }

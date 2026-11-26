@@ -43,6 +43,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     @Override
     public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
         if (!SETTINGS_PACKAGE.equals(param.getPackageName())) return;
+        log(Log.INFO, TAG, "Package ready: " + param.getPackageName()
+            + "; classLoader=" + param.getClassLoader());
 
         try {
             Class<?> fragmentClass = Class.forName(FRAGMENT_CLASS, false, param.getClassLoader());
@@ -55,6 +57,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 hook(onResume).intercept(chain -> {
                     Object result = chain.proceed();
                     try {
+                        log(Log.INFO, TAG, "onResume invoked for AppInfoDashboardFragment.");
                         captureFragment(chain.getThisObject());
                     } catch (Throwable error) {
                         log(Log.WARN, TAG, "Could not capture app-info preferences.", error);
@@ -100,18 +103,41 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     private void captureFragment(Object fragment) throws Exception {
         Context context = (Context) invoke(fragment, "getContext");
         String packageName = resolvePackageName(fragment);
-        if (context == null || packageName == null || packageName.isEmpty()) return;
+        log(Log.INFO, TAG, "Capture started: context=" + (context != null)
+            + ", targetPackage=" + packageName + ", fragment=" + fragment.getClass().getName());
+        if (context == null) {
+            log(Log.WARN, TAG, "Capture aborted: fragment context is null.");
+            return;
+        }
+        if (packageName == null || packageName.isEmpty()) {
+            log(Log.WARN, TAG, "Capture aborted: target app package could not be resolved.");
+            return;
+        }
 
         JSONArray options = new JSONArray();
         Object screen = invoke(fragment, "getPreferenceScreen");
         if (screen != null) {
+            int before = options.length();
             Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
             collectPreferenceGroup(screen, options, visited);
+            log(Log.INFO, TAG, "Preference screen found; captured " + (options.length() - before)
+                + " entries from " + screen.getClass().getName());
+        } else {
+            log(Log.WARN, TAG, "getPreferenceScreen() returned null.");
         }
 
         Object root = invoke(fragment, "getView");
-        if (root instanceof View) collectActionButtons((View) root, options);
+        if (root instanceof View) {
+            int before = options.length();
+            collectActionButtons((View) root, options);
+            log(Log.INFO, TAG, "View hierarchy scanned; found "
+                + (options.length() - before) + " action buttons.");
+        } else {
+            log(Log.WARN, TAG, "Fragment root view is not available: " + root);
+        }
 
+        log(Log.INFO, TAG, "Capture inventory ready for " + packageName
+            + ": " + options.length() + " options; payload=" + options);
         sendInventory(context, packageName, options);
     }
 
@@ -135,6 +161,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             entry.put("visible", item.isVisible());
             options.put(entry);
         }
+        log(Log.INFO, TAG, "Menu scanned for " + packageName + ": "
+            + options.length() + " menu entries; payload=" + options);
         sendInventory(context, packageName, options);
     }
 
@@ -211,10 +239,20 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             Bundle extras = new Bundle();
             extras.putString("package_name", packageName);
             extras.putString("options_json", options.toString());
+            log(Log.INFO, TAG, "Sending inventory to provider: target=" + packageName
+                + ", count=" + options.length() + ", uri=" + CAPTURE_URI);
             ContentResolver resolver = context.getContentResolver();
-            resolver.call(CAPTURE_URI, "record_inventory", null, extras);
+            Bundle response = resolver.call(CAPTURE_URI, "record_inventory", null, extras);
+            if (response == null) {
+                log(Log.ERROR, TAG, "Provider returned null response for " + packageName);
+            } else {
+                log(Log.INFO, TAG, "Provider response for " + packageName
+                    + ": stored=" + response.getBoolean("stored", false)
+                    + ", option_count=" + response.getInt("option_count", -1)
+                    + ", response=" + response);
+            }
         } catch (Throwable error) {
-            log(Log.WARN, TAG, "Could not deliver captured options to Serafico.", error);
+            log(Log.ERROR, TAG, "Could not deliver captured options for " + packageName, error);
         }
     }
 
@@ -222,16 +260,66 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         try {
             Object args = invoke(fragment, "getArguments");
             if (args instanceof Bundle) {
-                String packageName = ((Bundle) args).getString("package");
-                if (packageName != null && !packageName.isEmpty()) return packageName;
+                Bundle bundle = (Bundle) args;
+                log(Log.DEBUG, TAG, "Fragment arguments: " + bundle);
+                String[] keys = {"package", "package_name", "packageName",
+                    "arg_package_name", "packageNameKey"};
+                for (String key : keys) {
+                    String value = bundle.getString(key);
+                    if (value != null && !value.isEmpty()) {
+                        log(Log.INFO, TAG, "Resolved target package from argument '" + key + "': " + value);
+                        return value;
+                    }
+                }
+            } else {
+                log(Log.WARN, TAG, "Fragment arguments unavailable: " + args);
             }
-        } catch (Throwable ignored) { }
-        try {
-            Object value = invoke(fragment, "getPackageName");
-            return value == null ? null : value.toString();
-        } catch (Throwable ignored) {
-            return null;
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not inspect fragment arguments.", error);
         }
+        for (String fieldName : new String[]{"mPackageName", "mPackageInfo"}) {
+            try {
+                java.lang.reflect.Field field = findField(fragment.getClass(), fieldName);
+                field.setAccessible(true);
+                Object value = field.get(fragment);
+                if (value instanceof String && !((String) value).isEmpty()) {
+                    log(Log.INFO, TAG, "Resolved target package from field '" + fieldName + "': " + value);
+                    return (String) value;
+                }
+                if (value != null) {
+                    Object packageName = invokeOptional(value, "getPackageName");
+                    if (packageName instanceof String && !((String) packageName).isEmpty()) {
+                        log(Log.INFO, TAG, "Resolved target package from " + fieldName
+                            + ".getPackageName(): " + packageName);
+                        return (String) packageName;
+                    }
+                    try {
+                        java.lang.reflect.Field packageField = findField(value.getClass(), "packageName");
+                        packageField.setAccessible(true);
+                        Object packageValue = packageField.get(value);
+                        if (packageValue instanceof String && !((String) packageValue).isEmpty()) {
+                            log(Log.INFO, TAG, "Resolved target package from " + fieldName
+                                + ".packageName: " + packageValue);
+                            return (String) packageValue;
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            } catch (Throwable error) {
+                log(Log.DEBUG, TAG, "Field fallback '" + fieldName + "' unavailable: " + error);
+            }
+        }
+        log(Log.ERROR, TAG, "Unable to resolve target package from AppInfoDashboardFragment.");
+        return null;
+    }
+
+    private static java.lang.reflect.Field findField(Class<?> type, String name)
+            throws NoSuchFieldException {
+        Class<?> current = type;
+        while (current != null) {
+            try { return current.getDeclaredField(name); }
+            catch (NoSuchFieldException ignored) { current = current.getSuperclass(); }
+        }
+        throw new NoSuchFieldException(name);
     }
 
     private static Object invoke(Object target, String name) throws Exception {
