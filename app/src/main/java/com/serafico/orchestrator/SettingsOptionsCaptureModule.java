@@ -362,8 +362,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         Object service = readFieldOptional(chain.getThisObject(), "mService");
                         Object context = readFieldOptional(service, "mContext");
                         if (targetPackage != null && context instanceof Context
-                                && isDestinationLocked((Context) context, targetPackage,
-                                    "activity", destinationClass)) {
+                                && isActivityDestinationLocked((Context) context, targetPackage,
+                                    destinationClass, intent)) {
                             log(Log.INFO, TAG, "Blocked Settings Activity before launch: package="
                                 + targetPackage + ", destination=" + destinationClass);
                             return -6; // ActivityManager.START_CANCELED on Android 12.
@@ -377,6 +377,28 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             log(Log.INFO, TAG, "Installed system_server ActivityStarter pre-launch destination guard.");
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not install system_server ActivityStarter guard.", error);
+        }
+    }
+
+    private boolean isActivityDestinationLocked(Context context, String packageName,
+            String destinationClass, Object intentValue) {
+        try {
+            Bundle extras = new Bundle();
+            extras.putString("package_name", packageName);
+            extras.putString("destination_type", "activity");
+            extras.putString("destination", destinationClass);
+            if (intentValue instanceof android.content.Intent) {
+                android.content.Intent intent = (android.content.Intent) intentValue;
+                extras.putString("destination_action", intent.getAction());
+                extras.putString("destination_package", intent.getPackage());
+            }
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "is_destination_locked", null, extras);
+            return response != null && response.getBoolean("locked", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Activity destination policy lookup failed for "
+                + packageName + "/" + destinationClass, error);
+            return false;
         }
     }
 
