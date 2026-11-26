@@ -318,7 +318,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                     "activity", destinationClass)) {
                             log(Log.INFO, TAG, "Blocked Settings Activity before launch: package="
                                 + targetPackage + ", destination=" + destinationClass);
-                            return android.app.ActivityManager.START_CANCELED;
+                            return -6; // ActivityManager.START_CANCELED on Android 12.
                         }
                     }
                 } catch (Throwable error) {
