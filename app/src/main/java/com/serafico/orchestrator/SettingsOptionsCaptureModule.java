@@ -410,6 +410,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         Bundle extras = new Bundle();
                         extras.putString("package_name", packageName);
                         extras.putString("option_key", optionKey);
+                        extras.putString("destination_type", "fragment");
                         extras.putString("destination", destination);
                         ((Context) contextValue).getContentResolver().call(
                             CAPTURE_URI, "record_destination_mapping", null, extras);
