@@ -70,6 +70,23 @@ public final class SettingsCaptureProvider extends ContentProvider {
             return result;
         }
 
+        if ("is_option_locked".equals(method)) {
+            if (!isSettingsCaller() || extras == null) {
+                Log.w(TAG, "Rejected option-lock query from non-Settings caller.");
+                return Bundle.EMPTY;
+            }
+            String packageName = extras.getString("package_name", "");
+            String optionId = extras.getString("option_id", "");
+            if (!isValidPackageName(packageName) || optionId.isEmpty()
+                    || optionId.length() > 512) return Bundle.EMPTY;
+            boolean locked = getContext().getSharedPreferences(
+                "contp_granular_" + packageName, Context.MODE_PRIVATE)
+                .getBoolean("preference:" + optionId, false);
+            Bundle result = new Bundle();
+            result.putBoolean("locked", locked);
+            return result;
+        }
+
         if (!"record_inventory".equals(method) || extras == null) {
             Log.w(TAG, "Ignored provider call: method=" + method + ", extrasPresent=" + (extras != null));
             return Bundle.EMPTY;
