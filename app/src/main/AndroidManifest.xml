@@ -3,10 +3,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <application android:name=".SeraficoApplication" android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
-        android:label="@string/app_name" android:theme="@style/Theme.Serafico" android:supportsRtl="true">
+        android:label="@string/app_name" android:description="@string/xposed_module_description" android:theme="@style/Theme.Serafico" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <activity android:name=".AddScriptActivity" android:exported="false" android:theme="@style/Theme.Serafico.AddScript" />
+        <provider
+            android:name=".SettingsCaptureProvider"
+            android:authorities="com.serafico.orchestrator.settingscapture"
+            android:exported="true"
+            android:grantUriPermissions="false" />
     </application>
 </manifest>

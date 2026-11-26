@@ -1,0 +1,101 @@
+package com.serafico.orchestrator;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Binder;
+import android.os.Bundle;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class SettingsCaptureProvider extends ContentProvider {
+    private static final String TAG = "SeraficoSettingsCapture";
+    private static final String SETTINGS_PACKAGE = "com.android.settings";
+    private static final String PREFS_NAME = "settings_capture_inventory";
+
+    @Override public boolean onCreate() { return true; }
+
+    @Override
+    public Bundle call(String method, String arg, Bundle extras) {
+        if (!"record_inventory".equals(method) || extras == null || getContext() == null) return Bundle.EMPTY;
+        if (!isSettingsCaller()) {
+            Log.w(TAG, "Rejected inventory write from uid " + Binder.getCallingUid());
+            return Bundle.EMPTY;
+        }
+
+        String packageName = extras.getString("package_name", "");
+        String incoming = extras.getString("options_json", "[]");
+        if (!isValidPackageName(packageName)) return Bundle.EMPTY;
+
+        try {
+            SharedPreferences preferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String key = "inventory:" + packageName;
+            JSONObject inventory;
+            String previous = preferences.getString(key, null);
+            if (previous == null) {
+                inventory = new JSONObject();
+                inventory.put("packageName", packageName);
+                inventory.put("options", new JSONArray());
+            } else {
+                inventory = new JSONObject(previous);
+            }
+
+            JSONArray merged = inventory.optJSONArray("options");
+            if (merged == null) merged = new JSONArray();
+            JSONArray additions = new JSONArray(incoming);
+            for (int i = 0; i < additions.length(); i++) {
+                JSONObject item = additions.optJSONObject(i);
+                if (item == null) continue;
+                String identity = item.optString("type") + ":" + item.optString("id");
+                boolean replaced = false;
+                for (int j = 0; j < merged.length(); j++) {
+                    JSONObject old = merged.optJSONObject(j);
+                    if (old != null && identity.equals(old.optString("type") + ":" + old.optString("id"))) {
+                        merged.put(j, item);
+                        replaced = true;
+                        break;
+                    }
+                }
+                if (!replaced) merged.put(item);
+            }
+
+            inventory.put("options", merged);
+            inventory.put("capturedAt", System.currentTimeMillis());
+            preferences.edit().putString(key, inventory.toString()).apply();
+
+            Bundle result = new Bundle();
+            result.putBoolean("stored", true);
+            result.putInt("option_count", merged.length());
+            return result;
+        } catch (Exception error) {
+            Log.e(TAG, "Could not store Settings inventory for " + packageName, error);
+            return Bundle.EMPTY;
+        }
+    }
+
+    private boolean isSettingsCaller() {
+        PackageManager pm = getContext().getPackageManager();
+        String[] packages = pm.getPackagesForUid(Binder.getCallingUid());
+        if (packages == null) return false;
+        for (String packageName : packages) {
+            if (SETTINGS_PACKAGE.equals(packageName)) return true;
+        }
+        return false;
+    }
+
+    private boolean isValidPackageName(String packageName) {
+        return packageName != null && packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
+    }
+
+    @Override public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) { return null; }
+    @Override public String getType(Uri uri) { return null; }
+    @Override public Uri insert(Uri uri, ContentValues values) { return null; }
+    @Override public int delete(Uri uri, String selection, String[] selectionArgs) { return 0; }
+    @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { return 0; }
+}

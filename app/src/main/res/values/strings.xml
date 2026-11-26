@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Serafico</string>
+    <string name="xposed_module_description">Read-only capture of per-app options in Android Settings.</string>
     <string name="edit_log_title">Edit Log</string>
     <string name="edit">Edit</string>
     <string name="clean">Clean</string>
@@ -17,7 +18,6 @@
     <string name="clean_failed">Could not clear this file. It may not have write permission.</string>
     <string name="no_logs_to_clean">There are no configured logs.</string>
     <string name="clean_all_result">Cleared %1$d of %2$d log files. Files without write permission were skipped.</string>
-
     <string name="death_timeout_title">Set inactivity timeout</string>
     <string name="available_scripts">Available scripts</string>
     <string name="configured_timeouts">Configured timeouts</string>
@@ -39,7 +39,7 @@
     <string name="recovered_notification_title">Script active again</string>
     <string name="recovered_notification_message">The script %1$s is displaying new logs again and is back in execution.</string>
     <string name="dead_notification_channel">Script status</string>
-    <string name="dead_notification_channel_description">Notifications when a script stops producing new logs.</string>
+    <string name="dead_notification_channel_description">Notifications when a script stops producing new log data.</string>
     <string name="dead_notification_message">The script %1$s has not displayed new logs for %2$s, so it was considered dead. Please check.</string>
     <plurals name="timeout_duration">
         <item quantity="one">%d minute</item>
@@ -68,11 +68,7 @@
     <string name="error_name_required">Enter a name for this log.</string>
     <string name="error_file_required">Attach a .log file first.</string>
     <string-array name="log_formats">
-        <item>Plain text</item>
-        <item>ANSI</item>
-        <item>HTML</item>
-        <item>Markdown</item>
-        <item>JSON</item>
+        <item>Plain text</item><item>ANSI</item><item>HTML</item><item>Markdown</item><item>JSON</item>
     </string-array>
     <string name="expand_log_panel">Expand log panel</string>
     <string name="collapse_log_panel">Collapse log panel</string>
