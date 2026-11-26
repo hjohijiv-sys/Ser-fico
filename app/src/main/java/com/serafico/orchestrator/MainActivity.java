@@ -649,6 +649,12 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
         textParams.setMarginStart(dp(9));
         row.addView(text, textParams);
+        ImageView expand = new ImageView(this);
+        expand.setImageResource(R.drawable.ic_code_expand);
+        expand.setColorFilter(0xFF8B949E);
+        expand.setContentDescription("Expand captured structure");
+        expand.setPadding(dp(5), dp(5), dp(5), dp(5));
+        row.addView(expand, new LinearLayout.LayoutParams(dp(30), dp(30)));
         return row;
     }
 
@@ -697,9 +703,35 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout row = createGranularSettingRow(
                 preferenceKey, label, hidden, preferences);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
-            rowParams.bottomMargin = dp(5);
+            rowParams.bottomMargin = dp(4);
             card.addView(row, rowParams);
             protectedViews.add(row);
+
+            String structure = option.optString("structure", "");
+            if (structure.isEmpty()) {
+                JSONObject fallback = new JSONObject();
+                try {
+                    fallback.put("node", "CapturedOption");
+                    fallback.put("type", type);
+                    fallback.put("id", optionId);
+                    fallback.put("title", label);
+                    fallback.put("source", option.optString("source", "legacy_inventory"));
+                    structure = fallback.toString(2);
+                } catch (Exception ignored) { structure = "{}"; }
+            }
+            LinearLayout codePanel = createCapturedStructurePanel(structure);
+            codePanel.setVisibility(View.GONE);
+            LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(-1, -2);
+            panelParams.bottomMargin = dp(7);
+            card.addView(codePanel, panelParams);
+            protectedViews.add(codePanel);
+
+            ImageView expand = (ImageView) row.getChildAt(2);
+            expand.setOnClickListener(v -> {
+                boolean opening = codePanel.getVisibility() != View.VISIBLE;
+                codePanel.setVisibility(opening ? View.VISIBLE : View.GONE);
+                expand.animate().rotation(opening ? 180f : 0f).setDuration(150L).start();
+            });
         }
         return matching.size();
     }
@@ -720,6 +752,63 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 "Could not read captured App Info sections for " + packageName, error);
             return new JSONArray();
         }
+    }
+
+    private LinearLayout createCapturedStructurePanel(String source) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(10), dp(8), dp(8), dp(9));
+        panel.setBackground(dialogShape(0xFF1A2029, 0xFF303A48, 4f));
+
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        ImageView copy = new ImageView(this);
+        copy.setImageResource(R.drawable.ic_code_copy);
+        copy.setColorFilter(0xFF9AA8B8);
+        copy.setContentDescription("Copy captured structure");
+        copy.setPadding(dp(5), dp(4), dp(5), dp(4));
+        toolbar.addView(copy, new LinearLayout.LayoutParams(dp(28), dp(26)));
+        panel.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(26)));
+
+        TextView code = new TextView(this);
+        code.setText(source);
+        code.setTextColor(0xFFD4DCE7);
+        code.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
+        code.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+        code.setTextIsSelectable(true);
+        code.setPadding(dp(2), dp(3), dp(2), dp(2));
+        code.setHorizontallyScrolling(true);
+        applyStructureSyntaxColors(code, source);
+        panel.addView(code, new LinearLayout.LayoutParams(-1, -2));
+
+        copy.setOnClickListener(v -> {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "Captured App Info structure", source));
+                Toast.makeText(this, "Structure copied", Toast.LENGTH_SHORT).show();
+            }
+        });
+        return panel;
+    }
+
+    private void applyStructureSyntaxColors(TextView view, String source) {
+        android.text.SpannableString styled = new android.text.SpannableString(source);
+        java.util.regex.Matcher keys = java.util.regex.Pattern
+            .compile("\\\"[^\\\"]+\\\"(?=\\s*:)").matcher(source);
+        while (keys.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFF82AAFF),
+            keys.start(), keys.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        java.util.regex.Matcher strings = java.util.regex.Pattern
+            .compile(":\\s*(\\\"(?:\\\\.|[^\\\"])*\\\")").matcher(source);
+        while (strings.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFFA5D6A7),
+            strings.start(1), strings.end(1), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        java.util.regex.Matcher literals = java.util.regex.Pattern
+            .compile("\\b(true|false|null|-?\\d+(?:\\.\\d+)?)\\b").matcher(source);
+        while (literals.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFFE6B673),
+            literals.start(), literals.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        view.setText(styled);
     }
 
     private LinearLayout createGranularSettingRow(String preferenceKey, String label,
