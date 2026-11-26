@@ -480,6 +480,95 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
+    /**
+     * System-wide pre-dispatch guard. ActivityTaskManagerService receives the Intent before
+     * it resolves and forwards the launch to ActivityStarter. This hook therefore also covers
+     * explicit launches that do not originate inside the Settings process (including shell/ADB).
+     */
+    @Override
+    public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
+        try {
+            Class<?> serviceClass = Class.forName(
+                "com.android.server.wm.ActivityTaskManagerService", false, param.getClassLoader());
+            int installed = 0;
+            for (Method candidate : serviceClass.getDeclaredMethods()) {
+                if (!"startActivityAsUser".equals(candidate.getName())) continue;
+                boolean hasIntent = false;
+                for (Class<?> type : candidate.getParameterTypes()) {
+                    if (android.content.Intent.class.isAssignableFrom(type)) {
+                        hasIntent = true;
+                        break;
+                    }
+                }
+                if (!hasIntent) continue;
+
+                hook(candidate).intercept(chain -> {
+                    try {
+                        Object intentValue = null;
+                        for (int i = 0; i < candidate.getParameterTypes().length; i++) {
+                            if (android.content.Intent.class.isAssignableFrom(
+                                    candidate.getParameterTypes()[i])) {
+                                intentValue = chain.getArg(i);
+                                break;
+                            }
+                        }
+                        Object contextValue = readFieldOptional(chain.getThisObject(), "mContext");
+                        if (intentValue instanceof android.content.Intent
+                                && contextValue instanceof Context) {
+                            android.content.Intent intent = (android.content.Intent) intentValue;
+
+                            // Some Settings destinations are Fragments encoded inside the
+                            // launch Intent rather than separate Activity components.
+                            String fragmentName = intent.getStringExtra(":settings:show_fragment");
+                            Bundle fragmentArgs = intent.getBundleExtra(
+                                ":settings:show_fragment_args");
+                            String fragmentPackage = resolvePackageFromBundle(fragmentArgs);
+                            if (fragmentName != null && fragmentPackage != null
+                                    && isDestinationLocked((Context) contextValue, fragmentPackage,
+                                        "fragment", fragmentName)) {
+                                log(Log.INFO, TAG, "Blocked encoded Settings Fragment before "
+                                    + "ActivityTaskManager dispatch: package=" + fragmentPackage
+                                    + ", destination=" + fragmentName);
+                                return -6;
+                            }
+
+                            String targetPackage = resolvePackageFromIntent(intent);
+                            if (targetPackage == null && intent.getPackage() != null
+                                    && !SETTINGS_PACKAGE.equals(intent.getPackage())) {
+                                targetPackage = intent.getPackage();
+                            }
+                            if (targetPackage == null && intent.getComponent() != null
+                                    && !SETTINGS_PACKAGE.equals(
+                                        intent.getComponent().getPackageName())) {
+                                targetPackage = intent.getComponent().getPackageName();
+                            }
+
+                            String destination = intent.getComponent() != null
+                                ? intent.getComponent().getClassName() : intent.getAction();
+                            if (targetPackage != null && destination != null
+                                    && isActivityDestinationLocked((Context) contextValue,
+                                        targetPackage, destination, intent)) {
+                                log(Log.INFO, TAG, "Blocked Activity before ActivityTaskManager "
+                                    + "dispatch: package=" + targetPackage
+                                    + ", destination=" + destination);
+                                return -6;
+                            }
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "System-wide destination check failed; allowing "
+                            + "normal ActivityTaskManager dispatch.", error);
+                    }
+                    return chain.proceed();
+                });
+                installed++;
+            }
+            log(Log.INFO, TAG, "Installed " + installed
+                + " ActivityTaskManager pre-dispatch destination hooks in system_server.");
+        } catch (Throwable error) {
+            log(Log.ERROR, TAG, "Could not install system_server pre-dispatch destination guard.", error);
+        }
+    }
+
     private boolean isActivityDestinationLocked(Context context, String packageName,
             String destinationClass, Object intentValue) {
         try {
