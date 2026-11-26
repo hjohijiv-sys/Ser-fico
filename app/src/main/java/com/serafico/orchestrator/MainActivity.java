@@ -85,6 +85,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private WebView bappsRootCardWebView;
     private boolean bappsRootCardPageReady;
     private BlockpAppAdapter blockpAppAdapter;
+    private TextView blockpSelectionCount;
     private final List<BlockpAppAdapter.AppEntry> installedBlockpApps = new ArrayList<>();
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -284,9 +285,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpSearchInput = findViewById(R.id.blockp_apps_search);
         blockpRecentContainer = findViewById(R.id.blockp_recent_apps);
         blockpAppsRecycler = findViewById(R.id.blockp_apps_recycler);
-        blockpAppAdapter = new BlockpAppAdapter(this, entry -> {
-            rememberRecentBlockpApp(entry);
-            showBlockpAppDialog(entry);
+        blockpSelectionCount = findViewById(R.id.blockp_selection_count);
+        blockpAppAdapter = new BlockpAppAdapter(this, new BlockpAppAdapter.Listener() {
+            @Override public void onAppSelected(BlockpAppAdapter.AppEntry entry) {
+                rememberRecentBlockpApp(entry);
+                showBlockpAppDialog(entry);
+            }
+            @Override public void onSelectionChanged(int selected, int total) {
+                if (blockpSelectionCount != null) {
+                    blockpSelectionCount.setText(selected + "/" + total);
+                }
+            }
         });
         ImageView clearSearch = findViewById(R.id.blockp_search_clear);
         clearSearch.setOnClickListener(v -> { blockpSearchInput.setText(""); blockpSearchInput.requestFocus(); });
@@ -362,8 +371,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         Button blockButton = createDialogButton("BlockP", 0xFFF2B84B, 0x1FF2B84B, 0x66F2B84B);
         Button freezeButton = createDialogButton("Freeze", 0xFFD8DEE9, 0xFF171A20, 0xFF323846);
-        setDialogButtonIcon(blockButton, R.drawable.ic_contp_lock, 0xFFF2B84B);
-        setDialogButtonIcon(freezeButton, R.drawable.ic_contp_freeze, 0xFFD8DEE9);
+        setDialogButtonIcon(blockButton, R.drawable.ic_contp_lock, 0xFFE58AB5);
+        setDialogButtonIcon(freezeButton, R.drawable.ic_contp_freeze, 0xFF79A9F5);
+        blockButton.setOnClickListener(v -> showTuiConfirmationDialog(
+            "Potential risk of severe damage",
+            "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
+            0xFFE06C75, "No", "Yes", 0xFFE06C75, null));
+        freezeButton.setOnClickListener(v -> showTuiConfirmationDialog(
+            "Deep freeze",
+            "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
+            0xFFF2B84B, "No", "Yes", 0xFFF2B84B, null));
         LinearLayout.LayoutParams actionButtonParams = new LinearLayout.LayoutParams(0, -1, 1f);
         actions.addView(blockButton, actionButtonParams);
         LinearLayout.LayoutParams freezeParams = new LinearLayout.LayoutParams(0, -1, 1f);
@@ -390,10 +407,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         selectiveLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
         selectiveLabel.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
         selectiveButton.addView(selectiveLabel, new LinearLayout.LayoutParams(0, -2, 1f));
-        View selectiveChevron = new View(this);
-        selectiveChevron.setBackgroundResource(android.R.drawable.arrow_down_float);
-        selectiveChevron.setAlpha(0.45f);
-        selectiveButton.addView(selectiveChevron, new LinearLayout.LayoutParams(dp(12), dp(12)));
+        ImageView selectiveChevron = new ImageView(this);
+        selectiveChevron.setImageResource(R.drawable.ic_chevron_down);
+        selectiveChevron.setColorFilter(0xFF8B949E);
+        selectiveButton.addView(selectiveChevron, new LinearLayout.LayoutParams(dp(14), dp(14)));
         LinearLayout.LayoutParams selectiveButtonParams = new LinearLayout.LayoutParams(-1, dp(42));
         selectiveButtonParams.topMargin = dp(19);
         card.addView(selectiveButton, selectiveButtonParams);
@@ -542,14 +559,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             View child = row.getChildAt(i);
             Object[] data = (Object[]) child.getTag();
             int filter = (Integer) data[0];
-            int color = (Integer) data[1];
+            int categoryColor = (Integer) data[1];
             boolean selected = filter == blockpSelectedFilter;
+            int displayColor = selected ? 0xFFF2B84B : categoryColor;
             GradientDrawable background = new GradientDrawable();
-            background.setColor(selected ? 0xFF20242C : 0xFF121418);
+            background.setColor(selected ? 0xFF242019 : 0xFF121418);
             background.setCornerRadius(dp(4));
-            background.setStroke(dp(1), selected ? color : 0xFF252B35);
+            background.setStroke(dp(1), selected ? 0xFFF2B84B : 0xFF252B35);
             child.setBackground(background);
-            child.setAlpha(selected ? 1f : 0.78f);
+            child.setAlpha(1f);
+            ImageView icon = (ImageView) ((LinearLayout) child).getChildAt(0);
+            TextView label = (TextView) ((LinearLayout) child).getChildAt(1);
+            icon.setColorFilter(displayColor);
+            label.setTextColor(displayColor);
+            label.setTypeface(ResourcesCompat.getFont(this,
+                selected ? R.font.jetbrains_mono_bold : R.font.jetbrains_mono_medium));
         }
     }
 

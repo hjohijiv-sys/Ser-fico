@@ -25,7 +25,10 @@ import java.util.List;
 import java.util.Locale;
 
 public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapter.AppViewHolder> {
-    public interface Listener { void onAppSelected(AppEntry entry); }
+    public interface Listener {
+        void onAppSelected(AppEntry entry);
+        default void onSelectionChanged(int selected, int total) {}
+    }
     public static final int SOURCE_SYSTEM = 0, SOURCE_SIDELOAD = 1, SOURCE_PLAY_STORE = 2;
     public static final int FILTER_ALL = -1;
 
@@ -51,7 +54,24 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         this.preferences = context.getSharedPreferences("blockp_app_toggles", Context.MODE_PRIVATE);
     }
 
-    public void setApps(List<AppEntry> apps) { allApps.clear(); allApps.addAll(apps); applyFilters(); }
+    public void setApps(List<AppEntry> apps) {
+        allApps.clear();
+        allApps.addAll(apps);
+        applyFilters();
+        notifySelectionChanged();
+    }
+
+    private int getSelectedCount() {
+        int selected = 0;
+        for (AppEntry app : allApps) {
+            if (preferences.getBoolean(app.packageName, false)) selected++;
+        }
+        return selected;
+    }
+
+    private void notifySelectionChanged() {
+        if (listener != null) listener.onSelectionChanged(getSelectedCount(), allApps.size());
+    }
 
     public void filter(String value) {
         query = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
@@ -172,6 +192,7 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         holder.toggle.setOnCheckedChangeListener(checked -> {
             preferences.edit().putBoolean(entry.packageName, checked).apply();
             holder.itemView.setBackground(cardBackground(checked));
+            notifySelectionChanged();
         });
         holder.copy.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
