@@ -582,7 +582,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             layout.put("height", params.height);
             node.put("layoutParams", layout);
         }
-        ViewParent parent = view.getParent();
+        android.view.ViewParent parent = view.getParent();
         if (parent instanceof View) node.put("parentClass", parent.getClass().getName());
         return node;
     }
