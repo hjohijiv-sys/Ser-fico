@@ -321,6 +321,51 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                     return chain.proceed();
                 });
                 log(Log.INFO, TAG, "Installed generic preference-click destination discovery hooks.");
+                // Catch Fragment transactions that do not pass through SettingsActivity's
+                // switchToFragment method. The transaction is canceled before FragmentManager
+                // attaches or displays any of its destination fragments.
+                try {
+                    Class<?> backStackRecord = Class.forName(
+                        "androidx.fragment.app.BackStackRecord", false, loader);
+                    Method commitInternal = findMethod(backStackRecord, "commitInternal",
+                        new Class<?>[]{boolean.class, boolean.class});
+                    hook(commitInternal).intercept(chain -> {
+                        try {
+                            Object transaction = chain.getThisObject();
+                            Object operations = readFieldOptional(transaction, "mOps");
+                            Object manager = readFieldOptional(transaction, "mManager");
+                            Object host = readFieldOptional(manager, "mHost");
+                            Object context = readFieldOptional(host, "mContext");
+                            if (!(context instanceof Context)) {
+                                Object activity = readFieldOptional(host, "mActivity");
+                                if (activity instanceof Context) context = activity;
+                            }
+                            if (context instanceof Context && operations instanceof java.util.List) {
+                                for (Object operation : (java.util.List<?>) operations) {
+                                    Object fragment = readFieldOptional(operation, "mFragment");
+                                    if (fragment == null) continue;
+                                    Object args = invokeOptional(fragment, "getArguments");
+                                    String targetPackage = resolvePackageFromBundle(args);
+                                    String destination = fragment.getClass().getName();
+                                    if (targetPackage != null && isDestinationLocked(
+                                            (Context) context, targetPackage, "fragment", destination)) {
+                                        log(Log.INFO, TAG, "Canceled Fragment transaction before attachment: "
+                                            + "package=" + targetPackage + ", destination=" + destination);
+                                        return -1;
+                                    }
+                                }
+                            }
+                        } catch (Throwable error) {
+                            log(Log.WARN, TAG, "Fragment transaction destination check failed; "
+                                + "allowing normal transaction.", error);
+                        }
+                        return chain.proceed();
+                    });
+                    log(Log.INFO, TAG, "Installed generic FragmentManager transaction guard.");
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Generic FragmentManager transaction guard unavailable.", error);
+                }
+
             } catch (Throwable error) {
                 log(Log.WARN, TAG, "Preference-click destination discovery hooks unavailable.", error);
             }
