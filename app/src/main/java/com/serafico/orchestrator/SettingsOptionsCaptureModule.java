@@ -356,9 +356,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                     Object info = readFieldOptional(request, "activityInfo");
                     String destinationPackage = stringFieldOptional(info, "packageName");
                     String destinationClass = stringFieldOptional(info, "name");
-                    if (SETTINGS_PACKAGE.equals(destinationPackage) && destinationClass != null) {
+                    if (destinationPackage != null && destinationClass != null) {
                         Object intent = readFieldOptional(request, "intent");
                         String targetPackage = resolvePackageFromIntent(intent);
+                        if (targetPackage == null && !SETTINGS_PACKAGE.equals(destinationPackage)) {
+                            targetPackage = destinationPackage;
+                        }
                         Object service = readFieldOptional(chain.getThisObject(), "mService");
                         Object context = readFieldOptional(service, "mContext");
                         if (targetPackage != null && context instanceof Context
