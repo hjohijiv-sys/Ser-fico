@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SIGNING_ENABLED: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +30,7 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Decode persistent release keystore
-        if: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
+        if: env.SIGNING_ENABLED == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.SERAFICO_KEYSTORE_BASE64 }}
         run: |
