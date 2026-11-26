@@ -37,6 +37,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     private static final Uri CAPTURE_URI =
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
     private static volatile String activePackageName;
+    private static final ThreadLocal<String> activeOptionClickKey = new ThreadLocal<>();
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -246,6 +247,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 String targetPackage = resolvePackageFromBundle(args);
                 Object activity = chain.getThisObject();
                 Object context = activity instanceof Context ? activity : null;
+                String clickedKey = activeOptionClickKey.get();
+                if (context instanceof Context && targetPackage != null
+                        && clickedKey != null && !clickedKey.isEmpty()) {
+                    recordDestinationMapping((Context) context, targetPackage,
+                        clickedKey, "fragment", destination, null);
+                }
                 if (context instanceof Context && targetPackage != null
                         && isDestinationLocked((Context) context, targetPackage,
                             "fragment", destination)) {
@@ -256,6 +263,49 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 return chain.proceed();
             });
             log(Log.INFO, TAG, "Installed generic SettingsActivity fragment destination guard.");
+            try {
+                Class<?> dashboardClass = Class.forName(
+                    "com.android.settings.dashboard.DashboardFragment", false, loader);
+                Class<?> preferenceClass = Class.forName(
+                    "androidx.preference.Preference", false, loader);
+                Method preferenceClick = findMethod(dashboardClass, "onPreferenceTreeClick",
+                    new Class<?>[]{preferenceClass});
+                hook(preferenceClick).intercept(chain -> {
+                    Object preference = chain.getArg(0);
+                    Object keyValue = invokeOptional(preference, "getKey");
+                    String previous = activeOptionClickKey.get();
+                    activeOptionClickKey.set(keyValue == null ? null : keyValue.toString());
+                    try {
+                        return chain.proceed();
+                    } finally {
+                        if (previous == null) activeOptionClickKey.remove();
+                        else activeOptionClickKey.set(previous);
+                    }
+                });
+
+                Class<?> activityClass = Class.forName("android.app.Activity", false, loader);
+                Method startForResult = findMethod(activityClass, "startActivityForResult",
+                    new Class<?>[]{android.content.Intent.class, int.class});
+                hook(startForResult).intercept(chain -> {
+                    try {
+                        String clickedKey = activeOptionClickKey.get();
+                        String packageName = activePackageName;
+                        Object intent = chain.getArg(0);
+                        Object context = chain.getThisObject();
+                        if (clickedKey != null && packageName != null
+                                && context instanceof Context) {
+                            recordDestinationMapping((Context) context, packageName,
+                                clickedKey, "activity", null, intent);
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not learn Activity destination from preference click.", error);
+                    }
+                    return chain.proceed();
+                });
+                log(Log.INFO, TAG, "Installed generic preference-click destination discovery hooks.");
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "Preference-click destination discovery hooks unavailable.", error);
+            }
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Generic Settings fragment destination hook unavailable.", error);
         }
@@ -317,6 +367,31 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             if (candidate != null && !candidate.isEmpty()) return candidate;
         }
         return null;
+    }
+
+    private void recordDestinationMapping(Context context, String packageName,
+            String optionKey, String destinationType, String destination, Object intentValue) {
+        try {
+            Bundle extras = new Bundle();
+            extras.putString("package_name", packageName);
+            extras.putString("option_key", optionKey);
+            extras.putString("destination_type", destinationType);
+            if (destination != null) extras.putString("destination", destination);
+            if ("activity".equals(destinationType)
+                    && intentValue instanceof android.content.Intent) {
+                android.content.Intent intent = (android.content.Intent) intentValue;
+                if (intent.getComponent() != null) {
+                    extras.putString("destination_component",
+                        intent.getComponent().flattenToString());
+                }
+                extras.putString("destination_action", intent.getAction());
+                extras.putString("destination_package", intent.getPackage());
+            }
+            context.getContentResolver().call(
+                CAPTURE_URI, "record_destination_mapping", null, extras);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not persist discovered destination mapping.", error);
+        }
     }
 
     private boolean isDestinationLocked(Context context, String packageName,
