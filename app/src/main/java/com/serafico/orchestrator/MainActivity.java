@@ -32,6 +32,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.Choreographer;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -535,7 +536,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 return;
             }
             pendingAppInfoCapturePackage = packageName;
-            Intent settings = new Intent(Intent.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 android.net.Uri.parse("package:" + packageName));
             appInfoCaptureLauncher.launch(settings);
         } catch (Throwable error) {
