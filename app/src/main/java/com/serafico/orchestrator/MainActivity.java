@@ -538,6 +538,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             pendingAppInfoCapturePackage = packageName;
             Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 android.net.Uri.parse("package:" + packageName));
+            settings.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_NO_HISTORY);
             appInfoCaptureLauncher.launch(settings);
         } catch (Throwable error) {
             pendingAppInfoCapturePackage = null;
