@@ -42,6 +42,7 @@ import android.view.ViewTreeObserver;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.JavascriptInterface;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import android.widget.TextView;
 import android.widget.Button;
