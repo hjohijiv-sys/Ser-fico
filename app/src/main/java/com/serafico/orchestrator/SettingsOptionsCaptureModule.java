@@ -12,6 +12,7 @@ import android.view.MenuItem;
 import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.TextView;
 import android.widget.Button;
 
@@ -165,7 +166,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             return;
         }
 
-        log(Log.INFO, TAG, "Internal App Info capture accepted; waiting for the visible adapter to settle.");
+        hideTransientSettingsWindow(fragment);
+        log(Log.INFO, TAG, "Internal App Info capture accepted; Settings window hidden while its adapter remains active.");
         scheduleStableAdapterCapture(fragment, context, packageName);
     }
 
@@ -267,6 +269,38 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             finishSettingsActivity(fragment);
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not capture stable App Info adapter.", error);
+        }
+    }
+
+    /**
+     * Makes the transient Settings Activity transparent without destroying its view
+     * hierarchy. The fragment and PreferenceGroupAdapter continue loading normally,
+     * so the capture can inspect the same rows while the user stays on Seráfico.
+     */
+    private void hideTransientSettingsWindow(Object fragment) {
+        try {
+            Object activityObject = invokeOptional(fragment, "getActivity");
+            if (!(activityObject instanceof android.app.Activity)) return;
+            android.app.Activity activity = (android.app.Activity) activityObject;
+            activity.runOnUiThread(() -> {
+                try {
+                    android.view.Window window = activity.getWindow();
+                    if (window == null) return;
+                    WindowManager.LayoutParams attributes = window.getAttributes();
+                    attributes.alpha = 0f;
+                    attributes.dimAmount = 0f;
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                    window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                    window.setAttributes(attributes);
+                    View decor = window.getDecorView();
+                    if (decor != null) decor.setAlpha(0f);
+                    log(Log.INFO, TAG, "Transient Settings window made fully transparent for capture.");
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Could not hide transient Settings window; capture will continue visibly.", error);
+                }
+            });
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not schedule Settings window hiding; capture will continue.", error);
         }
     }
 
