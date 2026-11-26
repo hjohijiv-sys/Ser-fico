@@ -23,7 +23,24 @@ public final class SettingsCaptureProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        if (!"record_inventory".equals(method) || extras == null || getContext() == null) return Bundle.EMPTY;
+        if (getContext() == null) return Bundle.EMPTY;
+
+        if ("read_inventory".equals(method)) {
+            if (Binder.getCallingUid() != android.os.Process.myUid()) {
+                Log.w(TAG, "Rejected inventory read from uid " + Binder.getCallingUid());
+                return Bundle.EMPTY;
+            }
+            String requestedPackage = arg == null ? "" : arg;
+            if (!isValidPackageName(requestedPackage)) return Bundle.EMPTY;
+            String stored = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString("inventory:" + requestedPackage, null);
+            if (stored == null) return Bundle.EMPTY;
+            Bundle result = new Bundle();
+            result.putString("inventory_json", stored);
+            return result;
+        }
+
+        if (!"record_inventory".equals(method) || extras == null) return Bundle.EMPTY;
         if (!isSettingsCaller()) {
             Log.w(TAG, "Rejected inventory write from uid " + Binder.getCallingUid());
             return Bundle.EMPTY;
