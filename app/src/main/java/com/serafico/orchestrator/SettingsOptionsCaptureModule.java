@@ -99,6 +99,47 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.WARN, TAG, "App Info onCreate package hook unavailable.", error);
             }
 
+            // Lock hidden App Info rows in the actual Settings preference hierarchy.
+            try {
+                Class<?> preferenceClass = Class.forName(
+                    "androidx.preference.Preference", false, param.getClassLoader());
+                Class<?> holderClass = Class.forName(
+                    "androidx.preference.PreferenceViewHolder", false, param.getClassLoader());
+                Method bindPreference = findMethod(preferenceClass, "onBindViewHolder",
+                    new Class<?>[]{holderClass});
+                hook(bindPreference).intercept(chain -> {
+                    Object result = chain.proceed();
+                    try {
+                        Object preference = chain.getThisObject();
+                        String packageName = activePackageName;
+                        Object keyValue = invokeOptional(preference, "getKey");
+                        String optionId = keyValue == null ? "" : keyValue.toString();
+                        if (packageName != null && !packageName.isEmpty()
+                                && !optionId.isEmpty() && isOptionLocked(
+                                    (Context) invoke(preference, "getContext"),
+                                    packageName, optionId)) {
+                            invokeOptional(preference, "setEnabled", new Class<?>[]{boolean.class}, false);
+                            invokeOptional(preference, "setSelectable", new Class<?>[]{boolean.class}, false);
+                            Object holder = chain.getArg(0);
+                            Object itemView = invokeOptional(holder, "itemView");
+                            if (itemView instanceof View) {
+                                ((View) itemView).setAlpha(0.42f);
+                                ((View) itemView).setClickable(false);
+                                ((View) itemView).setLongClickable(false);
+                            }
+                            log(Log.INFO, TAG, "Applied disabled visual lock: package="
+                                + packageName + ", preferenceKey=" + optionId);
+                        }
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not apply App Info preference lock.", error);
+                    }
+                    return result;
+                });
+                log(Log.INFO, TAG, "Installed App Info preference lock binding hook.");
+            } catch (Throwable error) {
+                log(Log.ERROR, TAG, "Could not hook App Info preference binding.", error);
+            }
+
             try {
                 Class<?> actionPreferenceClass = Class.forName(
                     "com.android.settingslib.widget.ActionButtonsPreference", false,
@@ -315,6 +356,21 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             }
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Could not automatically close transient Settings activity.", error);
+        }
+    }
+
+    private boolean isOptionLocked(Context context, String packageName, String optionId) {
+        try {
+            Bundle extras = new Bundle();
+            extras.putString("package_name", packageName);
+            extras.putString("option_id", optionId);
+            Bundle response = context.getContentResolver().call(
+                CAPTURE_URI, "is_option_locked", null, extras);
+            return response != null && response.getBoolean("locked", false);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not read option lock for " + packageName
+                + "/" + optionId, error);
+            return false;
         }
     }
 
