@@ -262,6 +262,71 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 }
                 return chain.proceed();
             });
+            // SubSettingLauncher is the common Android Settings route used by many
+            // secondary pages. Guard it before it constructs/starts the SubSettings
+            // Activity; this catches routes that never call switchToFragment in the
+            // originating Activity and keeps the check package-aware.
+            try {
+                Class<?> launcherClass = Class.forName(
+                    "com.android.settings.core.SubSettingLauncher", false, loader);
+                int launcherHooks = 0;
+                for (Method candidate : launcherClass.getDeclaredMethods()) {
+                    String methodName = candidate.getName();
+                    boolean supported = "launch".equals(methodName)
+                        && candidate.getParameterTypes().length == 0;
+                    boolean launchWithIntent = "launchWithIntent".equals(methodName)
+                        && candidate.getParameterTypes().length == 1
+                        && android.content.Intent.class.isAssignableFrom(
+                            candidate.getParameterTypes()[0]);
+                    if (!supported && !launchWithIntent) continue;
+                    final boolean usesIntent = launchWithIntent;
+                    hook(candidate).intercept(chain -> {
+                        try {
+                            Object launcher = chain.getThisObject();
+                            Object contextValue = readFieldOptional(launcher, "mContext");
+                            String destination = null;
+                            Object arguments = null;
+                            if (usesIntent) {
+                                Object intentValue = chain.getArg(0);
+                                if (intentValue instanceof android.content.Intent) {
+                                    android.content.Intent launchIntent =
+                                        (android.content.Intent) intentValue;
+                                    destination = launchIntent.getStringExtra(
+                                        ":settings:show_fragment");
+                                    arguments = launchIntent.getBundleExtra(
+                                        ":settings:show_fragment_args");
+                                }
+                            } else {
+                                Object request = readFieldOptional(launcher, "mLaunchRequest");
+                                Object destinationValue =
+                                    readFieldOptional(request, "mDestinationName");
+                                destination = destinationValue == null
+                                    ? null : destinationValue.toString();
+                                arguments = readFieldOptional(request, "mArguments");
+                            }
+                            String targetPackage = resolvePackageFromBundle(arguments);
+                            if (contextValue instanceof Context && targetPackage != null
+                                    && destination != null && !destination.isEmpty()
+                                    && isDestinationLocked((Context) contextValue,
+                                        targetPackage, "fragment", destination)) {
+                                log(Log.INFO, TAG, "Blocked SubSettingLauncher route before "
+                                    + "Activity launch: package=" + targetPackage
+                                    + ", destination=" + destination);
+                                return null;
+                            }
+                        } catch (Throwable error) {
+                            log(Log.WARN, TAG, "Could not evaluate SubSettingLauncher route; "
+                                + "allowing normal Settings navigation.", error);
+                        }
+                        return chain.proceed();
+                    });
+                    launcherHooks++;
+                }
+                log(Log.INFO, TAG, "Installed SubSettingLauncher pre-launch guards: "
+                    + launcherHooks);
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "SubSettingLauncher guard unavailable.", error);
+            }
             log(Log.INFO, TAG, "Installed generic SettingsActivity fragment destination guard.");
             try {
                 Class<?> dashboardClass = Class.forName(
