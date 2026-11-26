@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -45,33 +46,54 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
 
         try {
             Class<?> fragmentClass = Class.forName(FRAGMENT_CLASS, false, param.getClassLoader());
-            Method onResume = fragmentClass.getDeclaredMethod("onResume");
-            onResume.setAccessible(true);
-            hook(onResume).intercept(chain -> {
-                Object result = chain.proceed();
-                try {
-                    captureFragment(chain.getThisObject());
-                } catch (Throwable error) {
-                    log(Log.WARN, TAG, "Could not capture app-info preferences.", error);
-                }
-                return result;
-            });
+            boolean installed = false;
 
-            Method onPrepareOptionsMenu = fragmentClass.getDeclaredMethod("onPrepareOptionsMenu", Menu.class);
-            onPrepareOptionsMenu.setAccessible(true);
-            hook(onPrepareOptionsMenu).intercept(chain -> {
-                Object result = chain.proceed();
-                try {
-                    captureMenu(chain.getThisObject(), (Menu) chain.getArg(0));
-                } catch (Throwable error) {
-                    log(Log.WARN, TAG, "Could not capture app-info menu options.", error);
-                }
-                return result;
-            });
+            // Install lifecycle hooks independently: one unavailable callback must not
+            // prevent the remaining capture hooks from being registered.
+            try {
+                Method onResume = findMethod(fragmentClass, "onResume", new Class<?>[0]);
+                hook(onResume).intercept(chain -> {
+                    Object result = chain.proceed();
+                    try {
+                        captureFragment(chain.getThisObject());
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not capture app-info preferences.", error);
+                    }
+                    return result;
+                });
+                installed = true;
+                log(Log.INFO, TAG, "Installed AppInfoDashboardFragment.onResume hook.");
+            } catch (Throwable error) {
+                log(Log.ERROR, TAG, "Could not hook AppInfoDashboardFragment.onResume.", error);
+            }
 
-            log(Log.INFO, TAG, "Hooked " + FRAGMENT_CLASS + " in " + SETTINGS_PACKAGE);
+            // AOSP AppInfoDashboardFragment populates its options menu through
+            // onCreateOptionsMenu(Menu, MenuInflater), not onPrepareOptionsMenu(Menu).
+            try {
+                Method onCreateOptionsMenu = findMethod(fragmentClass,
+                    "onCreateOptionsMenu", new Class<?>[]{Menu.class, MenuInflater.class});
+                hook(onCreateOptionsMenu).intercept(chain -> {
+                    Object result = chain.proceed();
+                    try {
+                        captureMenu(chain.getThisObject(), (Menu) chain.getArg(0));
+                    } catch (Throwable error) {
+                        log(Log.WARN, TAG, "Could not capture app-info menu options.", error);
+                    }
+                    return result;
+                });
+                installed = true;
+                log(Log.INFO, TAG, "Installed AppInfoDashboardFragment.onCreateOptionsMenu hook.");
+            } catch (Throwable error) {
+                log(Log.WARN, TAG, "App-info menu hook unavailable; preference capture remains active.", error);
+            }
+
+            if (!installed) {
+                log(Log.ERROR, TAG, "No App Info capture hooks could be installed.");
+            } else {
+                log(Log.INFO, TAG, "App Info capture hooks active in " + SETTINGS_PACKAGE);
+            }
         } catch (Throwable error) {
-            log(Log.ERROR, TAG, "Could not install app-info capture hooks.", error);
+            log(Log.ERROR, TAG, "Could not load App Info fragment class " + FRAGMENT_CLASS, error);
         }
     }
 
