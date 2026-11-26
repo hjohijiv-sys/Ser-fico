@@ -70,6 +70,50 @@ public final class SettingsCaptureProvider extends ContentProvider {
             return result;
         }
 
+        if ("record_destination_mapping".equals(method)) {
+            if (!isSettingsCaller() || extras == null) {
+                Log.w(TAG, "Rejected destination mapping write from uid " + Binder.getCallingUid());
+                return Bundle.EMPTY;
+            }
+            String packageName = extras.getString("package_name", "");
+            String optionKey = extras.getString("option_key", "");
+            String destination = extras.getString("destination", "");
+            if (!isValidPackageName(packageName) || optionKey.isEmpty()
+                    || optionKey.length() > 512 || destination.isEmpty()
+                    || destination.length() > 1024) return Bundle.EMPTY;
+            SharedPreferences inventoryPrefs = getContext().getSharedPreferences(
+                PREFS_NAME, Context.MODE_PRIVATE);
+            String inventoryKey = "inventory:" + packageName;
+            String stored = inventoryPrefs.getString(inventoryKey, null);
+            if (stored == null) return Bundle.EMPTY;
+            try {
+                JSONObject inventory = new JSONObject(stored);
+                JSONArray options = inventory.optJSONArray("options");
+                boolean updated = false;
+                if (options != null) {
+                    for (int i = 0; i < options.length(); i++) {
+                        JSONObject option = options.optJSONObject(i);
+                        if (option == null || !optionKey.equals(option.optString("key", ""))) continue;
+                        JSONObject structure = new JSONObject(option.optString("structure", "{}"));
+                        structure.put("fragment", destination);
+                        option.put("structure", structure.toString(2));
+                        updated = true;
+                    }
+                }
+                if (updated) {
+                    inventory.put("destinationMappingUpdatedAt", System.currentTimeMillis());
+                    inventoryPrefs.edit().putString(inventoryKey, inventory.toString()).apply();
+                }
+                Bundle result = new Bundle();
+                result.putBoolean("stored", updated);
+                return result;
+            } catch (Exception error) {
+                Log.w(TAG, "Could not store destination mapping for " + packageName
+                    + "/" + optionKey, error);
+                return Bundle.EMPTY;
+            }
+        }
+
         if ("is_destination_locked".equals(method)) {
             if (!isPolicyCaller() || extras == null) {
                 Log.w(TAG, "Rejected destination-lock query from uid " + Binder.getCallingUid());
