@@ -286,8 +286,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpAppsRecycler = findViewById(R.id.blockp_apps_recycler);
         blockpAppAdapter = new BlockpAppAdapter(this, entry -> {
             rememberRecentBlockpApp(entry);
-            blockpSearchInput.setText(entry.label);
-            blockpSearchInput.setSelection(blockpSearchInput.length());
+            showBlockpAppDialog(entry);
         });
         ImageView clearSearch = findViewById(R.id.blockp_search_clear);
         clearSearch.setOnClickListener(v -> { blockpSearchInput.setText(""); blockpSearchInput.requestFocus(); });
@@ -304,6 +303,116 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         });
         loadInstalledBlockpApps();
         renderRecentBlockpApps();
+    }
+
+
+    private void showBlockpAppDialog(BlockpAppAdapter.AppEntry entry) {
+        final Dialog dialog = new Dialog(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
+        card.setBackground(dialogShape(0xFF0C0D10, 0xFF323846, 6f));
+        card.setElevation(dp(16));
+
+        LinearLayout appHeader = new LinearLayout(this);
+        appHeader.setOrientation(LinearLayout.HORIZONTAL);
+        appHeader.setGravity(Gravity.CENTER_VERTICAL);
+
+        FrameLayout iconFrame = new FrameLayout(this);
+        iconFrame.setBackground(dialogShape(0xFF191D24, 0xFF2A303B, 7f));
+        ImageView appIcon = new ImageView(this);
+        appIcon.setImageDrawable(entry.icon);
+        appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iconFrame.addView(appIcon, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        iconParams.setMarginEnd(dp(12));
+        appHeader.addView(iconFrame, iconParams);
+
+        LinearLayout appDetails = new LinearLayout(this);
+        appDetails.setOrientation(LinearLayout.VERTICAL);
+        appDetails.setGravity(Gravity.CENTER_VERTICAL);
+        appHeader.addView(appDetails, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView appName = new TextView(this);
+        appName.setText(entry.label);
+        appName.setTextColor(0xFFD8DEE9);
+        appName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        appName.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        appName.setSingleLine(true);
+        appName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        appDetails.addView(appName);
+
+        TextView packageName = new TextView(this);
+        packageName.setText(entry.packageName);
+        packageName.setTextColor(0xFF697382);
+        packageName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
+        packageName.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+        packageName.setSingleLine(true);
+        packageName.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        LinearLayout.LayoutParams packageParams = new LinearLayout.LayoutParams(-1, -2);
+        packageParams.topMargin = dp(5);
+        appDetails.addView(packageName, packageParams);
+        card.addView(appHeader);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, dp(42));
+        actionsParams.topMargin = dp(20);
+
+        Button blockButton = createDialogButton("BlockP", 0xFFF2B84B, 0x1FF2B84B, 0x66F2B84B);
+        Button freezeButton = createDialogButton("Freeze", 0xFFD8DEE9, 0xFF171A20, 0xFF323846);
+        LinearLayout.LayoutParams actionButtonParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        actions.addView(blockButton, actionButtonParams);
+        LinearLayout.LayoutParams freezeParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        freezeParams.setMarginStart(dp(9));
+        actions.addView(freezeButton, freezeParams);
+        card.addView(actions, actionsParams);
+
+        TextView selectiveTitle = new TextView(this);
+        selectiveTitle.setText("Selective shutdown");
+        selectiveTitle.setTextColor(0xFF8B949E);
+        selectiveTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
+        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        LinearLayout.LayoutParams selectiveTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        selectiveTitleParams.topMargin = dp(19);
+        card.addView(selectiveTitle, selectiveTitleParams);
+
+        View selectiveField = new View(this);
+        selectiveField.setBackground(dialogShape(0xFF121418, 0xFF22262F, 4f));
+        LinearLayout.LayoutParams selectiveFieldParams = new LinearLayout.LayoutParams(-1, dp(42));
+        selectiveFieldParams.topMargin = dp(8);
+        card.addView(selectiveField, selectiveFieldParams);
+
+        dialog.setContentView(card);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.dimAmount = 0.32f;
+            window.setAttributes(attributes);
+            window.setGravity(Gravity.CENTER);
+        }
+
+        card.setAlpha(0f);
+        card.setTranslationY(dp(12));
+        card.setScaleX(0.95f);
+        card.setScaleY(0.95f);
+        dialog.show();
+        Window shownWindow = dialog.getWindow();
+        if (shownWindow != null) {
+            float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+            shownWindow.setLayout(dp(Math.min(390f, screenWidthDp - 40f)),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(420L)
+            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .start();
     }
 
     private void loadInstalledBlockpApps() {
@@ -482,10 +591,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             textColumn.addView(source, sourceLp);
             card.setClickable(true);
             card.setFocusable(true);
-            card.setOnClickListener(v -> {
-                blockpSearchInput.setText(entry.label);
-                blockpSearchInput.setSelection(blockpSearchInput.length());
-            });
+            card.setOnClickListener(v -> showBlockpAppDialog(entry));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMarginEnd(dp(9));
             blockpRecentContainer.addView(card, lp);
