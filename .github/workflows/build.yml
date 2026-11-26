@@ -27,8 +27,26 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Decode persistent release keystore
+        if: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SERAFICO_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/serafico-release.jks"
+
+      - name: Build signed release APK
+        if: ${{ secrets.SERAFICO_KEYSTORE_BASE64 != '' && secrets.SERAFICO_KEYSTORE_PASSWORD != '' && secrets.SERAFICO_KEY_ALIAS != '' }}
+        env:
+          SERAFICO_KEYSTORE_PATH: ${{ runner.temp }}/serafico-release.jks
+          SERAFICO_KEYSTORE_PASSWORD: ${{ secrets.SERAFICO_KEYSTORE_PASSWORD }}
+          SERAFICO_KEY_ALIAS: ${{ secrets.SERAFICO_KEY_ALIAS }}
+          SERAFICO_KEY_PASSWORD: ${{ secrets.SERAFICO_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: serafico-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: serafico-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
