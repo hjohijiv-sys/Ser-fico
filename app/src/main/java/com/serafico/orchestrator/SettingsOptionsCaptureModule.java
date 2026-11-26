@@ -213,7 +213,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
 
                 String className = preference.getClass().getName();
                 String simpleName = preference.getClass().getSimpleName();
-                if (simpleName.contains("PreferenceCategory")
+                if (simpleName.toLowerCase(java.util.Locale.ROOT).contains("category")
                         || simpleName.equals("PreferenceScreen")
                         || simpleName.contains("ActionButtons")
                         || simpleName.contains("AppHeader")
