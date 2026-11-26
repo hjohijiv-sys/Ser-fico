@@ -71,24 +71,26 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.ERROR, TAG, "Could not hook AppInfoDashboardFragment.onResume.", error);
             }
 
-            // AOSP AppInfoDashboardFragment populates its options menu through
-            // onCreateOptionsMenu(Menu, MenuInflater), not onPrepareOptionsMenu(Menu).
+            // Capture the selected package before Settings binds its action-button preference.
             try {
-                Method onCreateOptionsMenu = findMethod(fragmentClass,
-                    "onCreateOptionsMenu", new Class<?>[]{Menu.class, MenuInflater.class});
-                hook(onCreateOptionsMenu).intercept(chain -> {
-                    Object result = chain.proceed();
-                    try {
-                        captureMenu(chain.getThisObject(), (Menu) chain.getArg(0));
-                    } catch (Throwable error) {
-                        log(Log.WARN, TAG, "Could not capture app-info menu options.", error);
+                Method onCreate = findMethod(fragmentClass, "onCreate",
+                    new Class<?>[]{Bundle.class});
+                hook(onCreate).intercept(chain -> {
+                    Object fragment = chain.getThisObject();
+                    if (FRAGMENT_CLASS.equals(fragment.getClass().getName())) {
+                        try {
+                            activePackageName = resolvePackageName(fragment);
+                            log(Log.INFO, TAG, "Active App Info package set before preference binding: "
+                                + activePackageName);
+                        } catch (Throwable error) {
+                            log(Log.WARN, TAG, "Could not resolve package before App Info creation.", error);
+                        }
                     }
-                    return result;
+                    return chain.proceed();
                 });
-                installed = true;
-                log(Log.INFO, TAG, "Installed AppInfoDashboardFragment.onCreateOptionsMenu hook.");
+                log(Log.INFO, TAG, "Installed AppInfoDashboardFragment.onCreate package hook.");
             } catch (Throwable error) {
-                log(Log.WARN, TAG, "App-info menu hook unavailable; preference capture remains active.", error);
+                log(Log.WARN, TAG, "App Info onCreate package hook unavailable.", error);
             }
 
             try {
@@ -175,31 +177,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         sendInventory(context, packageName, options, "app_preferences");
     }
 
-    private void captureMenu(Object fragment, Menu menu) throws Exception {
-        if (menu == null) return;
-        Context context = (Context) invoke(fragment, "getContext");
-        String packageName = resolvePackageName(fragment);
-        if (context == null || packageName == null || packageName.isEmpty()) return;
-
-        JSONArray options = new JSONArray();
-        for (int i = 0; i < menu.size(); i++) {
-            MenuItem item = menu.getItem(i);
-            CharSequence title = item.getTitle();
-            if (title == null) continue;
-            JSONObject entry = new JSONObject();
-            entry.put("type", "menu");
-            entry.put("id", item.getItemId() == View.NO_ID ? normalize(title.toString()) : String.valueOf(item.getItemId()));
-            entry.put("title", title.toString());
-            entry.put("present", true);
-            entry.put("enabled", item.isEnabled());
-            entry.put("visible", item.isVisible());
-            options.put(entry);
-        }
-        log(Log.INFO, TAG, "Menu scanned for " + packageName + ": "
-            + options.length() + " menu entries; payload=" + options);
-        sendInventory(context, packageName, options);
-    }
-
     private void collectPreferenceGroup(Object group, JSONArray output, Set<Object> visited) {
         if (group == null || !visited.add(group)) return;
         try {
@@ -251,6 +228,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 if ("open".equals(normalized)) id = "open";
                 else if (normalized.startsWith("uninstall")) id = "uninstall";
                 else if ("force stop".equals(normalized) || "force_stop".equals(normalized)) id = "force_stop";
+                else if ("disable".equals(normalized)) id = "disable";
+                else if ("enable".equals(normalized)) id = "enable";
 
                 if (id != null) {
                     try {
