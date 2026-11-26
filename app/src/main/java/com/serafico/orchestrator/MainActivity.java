@@ -15,6 +15,10 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.animation.ValueAnimator;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.KeyEvent;
@@ -326,7 +330,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout appHeader = new LinearLayout(this);
         appHeader.setOrientation(LinearLayout.HORIZONTAL);
         appHeader.setGravity(Gravity.CENTER_VERTICAL);
-
         FrameLayout iconFrame = new FrameLayout(this);
         iconFrame.setBackground(dialogShape(0xFF191D24, 0xFF2A303B, 7f));
         ImageView appIcon = new ImageView(this);
@@ -341,7 +344,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appDetails.setOrientation(LinearLayout.VERTICAL);
         appDetails.setGravity(Gravity.CENTER_VERTICAL);
         appHeader.addView(appDetails, new LinearLayout.LayoutParams(0, -2, 1f));
-
         TextView appName = new TextView(this);
         appName.setText(entry.label);
         appName.setTextColor(0xFFD8DEE9);
@@ -350,7 +352,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appName.setSingleLine(true);
         appName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         appDetails.addView(appName);
-
         TextView packageName = new TextView(this);
         packageName.setText(entry.packageName);
         packageName.setTextColor(0xFF697382);
@@ -363,59 +364,97 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appDetails.addView(packageName, packageParams);
         card.addView(appHeader);
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, dp(42));
-        actionsParams.topMargin = dp(20);
+        LinearLayout primaryOptions = new LinearLayout(this);
+        primaryOptions.setOrientation(LinearLayout.HORIZONTAL);
+        primaryOptions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(-1, dp(48));
+        primaryParams.topMargin = dp(18);
+        primaryOptions.addView(createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
+            0xFFE58AB5, checked -> {
+                if (!checked) return;
+                showTuiConfirmationDialog(
+                    "Potential risk of severe damage",
+                    "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
+                    0xFFE06C75, "No", "Yes", 0xFFE06C75,
+                    () -> saveContpToggle(entry.packageName, "blockp", true), true);
+            }));
+        View primaryDivider = new View(this);
+        primaryOptions.addView(primaryDivider, new LinearLayout.LayoutParams(dp(9), 1));
+        primaryOptions.addView(createContpToggleOption("Freeze", R.drawable.ic_contp_freeze,
+            0xFF79A9F5, checked -> {
+                if (!checked) return;
+                showTuiConfirmationDialog(
+                    "Deep freeze",
+                    "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
+                    0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
+                    () -> saveContpToggle(entry.packageName, "freeze", true), true);
+            }));
+        card.addView(primaryOptions, primaryParams);
 
-        Button blockButton = createDialogButton("BlockP", 0xFFF2B84B, 0x1FF2B84B, 0x66F2B84B);
-        Button freezeButton = createDialogButton("Freeze", 0xFFD8DEE9, 0xFF171A20, 0xFF323846);
-        setDialogButtonIcon(blockButton, R.drawable.ic_contp_lock, 0xFFE58AB5);
-        setDialogButtonIcon(freezeButton, R.drawable.ic_contp_freeze, 0xFF79A9F5);
-        blockButton.setOnClickListener(v -> showTuiConfirmationDialog(
-            "Potential risk of severe damage",
-            "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
-            0xFFE06C75, "No", "Yes", 0xFFE06C75, null, true));
-        freezeButton.setOnClickListener(v -> showTuiConfirmationDialog(
-            "Deep freeze",
-            "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-            0xFFF2B84B, "No", "Yes", 0xFFF2B84B, null, true));
-        LinearLayout.LayoutParams actionButtonParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        actions.addView(blockButton, actionButtonParams);
-        LinearLayout.LayoutParams freezeParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        freezeParams.setMarginStart(dp(9));
-        actions.addView(freezeButton, freezeParams);
-        card.addView(actions, actionsParams);
+        TextView selectiveTitle = new TextView(this);
+        selectiveTitle.setText("Bloqueio seletivo em settings");
+        selectiveTitle.setTextColor(0xFFD8DEE9);
+        selectiveTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        LinearLayout.LayoutParams selectiveTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        selectiveTitleParams.topMargin = dp(20);
+        selectiveTitleParams.bottomMargin = dp(10);
+        card.addView(selectiveTitle, selectiveTitleParams);
 
-        LinearLayout selectiveButton = new LinearLayout(this);
-        selectiveButton.setOrientation(LinearLayout.HORIZONTAL);
-        selectiveButton.setGravity(Gravity.CENTER_VERTICAL);
-        selectiveButton.setPadding(dp(13), 0, dp(13), 0);
-        selectiveButton.setBackground(dialogShape(0xFF121418, 0xFF323846, 4f));
-        selectiveButton.setClickable(true);
-        selectiveButton.setFocusable(true);
-        ImageView selectiveIcon = new ImageView(this);
-        selectiveIcon.setImageResource(R.drawable.ic_contp_granular);
-        selectiveIcon.setColorFilter(0xFF8B949E);
-        LinearLayout.LayoutParams selectiveIconParams = new LinearLayout.LayoutParams(dp(18), dp(18));
-        selectiveIconParams.setMarginEnd(dp(10));
-        selectiveButton.addView(selectiveIcon, selectiveIconParams);
-        TextView selectiveLabel = new TextView(this);
-        selectiveLabel.setText("Selective shutdown");
-        selectiveLabel.setTextColor(0xFFD8DEE9);
-        selectiveLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-        selectiveLabel.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
-        selectiveButton.addView(selectiveLabel, new LinearLayout.LayoutParams(0, -2, 1f));
-        ImageView selectiveChevron = new ImageView(this);
-        selectiveChevron.setImageResource(R.drawable.ic_chevron_down);
-        selectiveChevron.setColorFilter(0xFF8B949E);
-        selectiveButton.addView(selectiveChevron, new LinearLayout.LayoutParams(dp(14), dp(14)));
-        LinearLayout.LayoutParams selectiveButtonParams = new LinearLayout.LayoutParams(-1, dp(42));
-        selectiveButtonParams.topMargin = dp(19);
-        card.addView(selectiveButton, selectiveButtonParams);
+        LinearLayout globalRow = createContpSettingRow("Fechamento global",
+            R.drawable.ic_contp_globe, 0xFF8B949E);
+        ModalToggle globalToggle = new ModalToggle(this);
+        globalToggle.setChecked(getContpToggle(entry.packageName, "global"), false);
+        globalRow.addView(globalToggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
+        globalToggle.setOnCheckedChangeListener(checked -> {
+            if (!checked) {
+                saveContpToggle(entry.packageName, "global", false);
+                return;
+            }
+            globalToggle.setChecked(false, true);
+            showTuiConfirmationDialog(
+                "Tranca não granular",
+                "Marcar essa opção impossibilitará ações sobre o app em settings.",
+                0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
+                () -> {
+                    saveContpToggle(entry.packageName, "global", true);
+                    globalToggle.setChecked(true, true);
+                }, true);
+        });
+        card.addView(globalRow);
 
-        dialog.setContentView(card);
+        TextView granularTitle = new TextView(this);
+        granularTitle.setText("Granulares");
+        granularTitle.setTextColor(0xFF8B949E);
+        granularTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
+        granularTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
+        granularTitle.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams granularTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        granularTitleParams.topMargin = dp(18);
+        granularTitleParams.bottomMargin = dp(8);
+        card.addView(granularTitle, granularTitleParams);
+
+        String[] settingNames = {
+            "Open", "Uninstall", "Force Stop", "Notifications", "Permissions",
+            "Storage & Cache", "Mobile data & Wi-Fi", "Screen time", "Battery",
+            "Open by default", "Remove permissions and free space"
+        };
+        android.content.SharedPreferences granularPrefs =
+            getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
+        for (String settingName : settingNames) {
+            boolean hidden = granularPrefs.getBoolean(settingName, false);
+            LinearLayout row = createGranularSettingRow(settingName, hidden, granularPrefs);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
+            rowParams.bottomMargin = dp(5);
+            card.addView(row, rowParams);
+        }
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(card, new android.widget.ScrollView.LayoutParams(-1, -2));
+        dialog.setContentView(scroll);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
         Window window = dialog.getWindow();
@@ -427,7 +466,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             window.setAttributes(attributes);
             window.setGravity(Gravity.CENTER);
         }
-
         card.setAlpha(0f);
         card.setTranslationY(dp(12));
         card.setScaleX(0.95f);
@@ -437,13 +475,117 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         if (shownWindow != null) {
             float screenWidthDp = getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density;
+            float screenHeightDp = getResources().getDisplayMetrics().heightPixels
+                / getResources().getDisplayMetrics().density;
             shownWindow.setLayout(dp(Math.min(390f, screenWidthDp - 40f)),
-                WindowManager.LayoutParams.WRAP_CONTENT);
+                dp(Math.min(screenHeightDp - 64f, 650f)));
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .setDuration(420L)
             .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
             .start();
+    }
+
+    private interface ContpToggleListener { void onChanged(boolean checked); }
+
+    private LinearLayout createContpToggleOption(String label, int iconRes, int iconTint,
+                                                  ContpToggleListener listener) {
+        LinearLayout option = new LinearLayout(this);
+        option.setOrientation(LinearLayout.HORIZONTAL);
+        option.setGravity(Gravity.CENTER_VERTICAL);
+        option.setPadding(dp(10), 0, dp(8), 0);
+        option.setBackground(dialogShape(0xFF121418, 0xFF2A303B, 4f));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(iconTint);
+        option.addView(icon, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(0xFFD8DEE9);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textParams.setMarginStart(dp(7));
+        option.addView(text, textParams);
+        ModalToggle toggle = new ModalToggle(this);
+        option.addView(toggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
+        option.setOnClickListener(v -> toggle.performClick());
+        toggle.setOnCheckedChangeListener(checked -> {
+            if (listener != null) listener.onChanged(checked);
+            if (checked) toggle.setChecked(false, true);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1f);
+        return wrapContpToggleOption(option, lp);
+    }
+
+    private LinearLayout wrapContpToggleOption(LinearLayout option, LinearLayout.LayoutParams ignored) {
+        return option;
+    }
+
+    private LinearLayout createContpSettingRow(String label, int iconRes, int tint) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(11), 0, dp(8), 0);
+        row.setBackground(dialogShape(0xFF121418, 0xFF252B35, 4f));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(tint);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(17), dp(17)));
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(0xFFD8DEE9);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textParams.setMarginStart(dp(9));
+        row.addView(text, textParams);
+        return row;
+    }
+
+    private LinearLayout createGranularSettingRow(String label, boolean hidden,
+            android.content.SharedPreferences preferences) {
+        LinearLayout row = createContpSettingRow(label,
+            hidden ? R.drawable.ic_contp_eye_off : R.drawable.ic_contp_eye,
+            hidden ? 0xFFE06C75 : 0xFF8B949E);
+        row.setBackground(dialogShape(hidden ? 0xFF241619 : 0xFF121418,
+            hidden ? 0xFF63333C : 0xFF252B35, 4f));
+        row.setOnClickListener(v -> {
+            boolean nextHidden = !Boolean.TRUE.equals(row.getTag());
+            row.setTag(nextHidden);
+            preferences.edit().putBoolean(label, nextHidden).apply();
+            row.setBackground(dialogShape(nextHidden ? 0xFF241619 : 0xFF121418,
+                nextHidden ? 0xFF63333C : 0xFF252B35, 4f));
+            ImageView eye = (ImageView) row.getChildAt(0);
+            eye.setImageResource(nextHidden ? R.drawable.ic_contp_eye_off : R.drawable.ic_contp_eye);
+            eye.setColorFilter(nextHidden ? 0xFFE06C75 : 0xFF8B949E);
+        });
+        row.setTag(hidden);
+        return row;
+    }
+
+    private boolean getContpToggle(String packageName, String key) {
+        return getSharedPreferences("contp_options", MODE_PRIVATE)
+            .getBoolean(packageName + ":" + key, false);
+    }
+
+    private void saveContpToggle(String packageName, String key, boolean value) {
+        getSharedPreferences("contp_options", MODE_PRIVATE).edit()
+            .putBoolean(packageName + ":" + key, value).apply();
+    }
+
+    private void setDialogButtonIcon(Button button, int drawableRes, int tint) {
+        android.graphics.drawable.Drawable icon =
+            androidx.core.content.ContextCompat.getDrawable(this, drawableRes);
+        if (icon == null) return;
+        icon = icon.mutate();
+        icon.setTint(tint);
+        int iconSize = dp(drawableRes == R.drawable.ic_contp_lock ? 13 : 15);
+        icon.setBounds(0, 0, iconSize, iconSize);
+        button.setCompoundDrawablesRelative(icon, null, null, null);
+        button.setCompoundDrawablePadding(dp(6));
+        button.setPadding(dp(14), dp(6), dp(12), dp(6));
+        button.setGravity(Gravity.CENTER);
     }
 
     private void setDialogButtonIcon(Button button, int drawableRes, int tint) {
@@ -1746,4 +1888,66 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
             .start();
     }
+    private static final class ModalToggle extends View {
+        interface Listener { void onChanged(boolean checked); }
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF track = new RectF();
+        private final float density;
+        private boolean checked;
+        private float position;
+        private ValueAnimator animator;
+        private Listener listener;
+        ModalToggle(android.content.Context context) {
+            super(context);
+            density = getResources().getDisplayMetrics().density;
+            setClickable(true);
+            setFocusable(true);
+            setOnClickListener(v -> {
+                checked = !checked;
+                animateTo(checked ? 1f : 0f);
+                if (listener != null) listener.onChanged(checked);
+            });
+        }
+        void setOnCheckedChangeListener(Listener value) { listener = value; }
+        void setChecked(boolean value, boolean animate) {
+            checked = value;
+            if (animate) animateTo(value ? 1f : 0f);
+            else { position = value ? 1f : 0f; invalidate(); }
+        }
+        private void animateTo(float target) {
+            if (animator != null) animator.cancel();
+            animator = ValueAnimator.ofFloat(position, target);
+            animator.setDuration(170L);
+            animator.addUpdateListener(a -> {
+                position = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float trackW = 34f * density, trackH = 18f * density;
+            float left = (getWidth() - trackW) / 2f;
+            float top = (getHeight() - trackH) / 2f;
+            track.set(left, top, left + trackW, top + trackH);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(checked ? 0x665B4826 : 0xFF292D35);
+            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1f * density);
+            paint.setColor(checked ? 0x99F2B84B : 0xFF3A414D);
+            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            float radius = 6.5f * density;
+            float cx = left + radius + 2f * density
+                + position * (trackW - 2f * (radius + 2f * density));
+            paint.setColor(checked ? 0xFFF2B84B : 0xFF77808E);
+            canvas.drawCircle(cx, top + trackH / 2f, radius, paint);
+        }
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            setMeasuredDimension((int) (38f * density), (int) (26f * density));
+        }
+    }
+
+
 }
