@@ -112,7 +112,31 @@ public final class SettingsCaptureProvider extends ContentProvider {
                         if (option == null || !optionKey.equals(option.optString("key", ""))) continue;
                         JSONObject structure = new JSONObject(option.optString("structure", "{}"));
                         if ("fragment".equals(destinationType)) {
-                            structure.put("fragment", destination);
+                            String previousDestination = structure.optString("fragment", "");
+                            if (!previousDestination.isEmpty()
+                                    && !previousDestination.equals(destination)) {
+                                structure.put("fragmentMappingAmbiguous", true);
+                                JSONArray candidates = structure.optJSONArray("fragmentCandidates");
+                                if (candidates == null) {
+                                    candidates = new JSONArray();
+                                    candidates.put(previousDestination);
+                                }
+                                boolean candidateExists = false;
+                                for (int candidateIndex = 0;
+                                        candidateIndex < candidates.length(); candidateIndex++) {
+                                    if (destination.equals(candidates.optString(candidateIndex))) {
+                                        candidateExists = true;
+                                        break;
+                                    }
+                                }
+                                if (!candidateExists) candidates.put(destination);
+                                structure.put("fragmentCandidates", candidates);
+                                Log.w(TAG, "Rejected conflicting fragment mapping: package="
+                                    + packageName + ", optionKey=" + optionKey
+                                    + ", candidates=" + candidates);
+                            } else if (!structure.optBoolean("fragmentMappingAmbiguous", false)) {
+                                structure.put("fragment", destination);
+                            }
                         } else {
                             if (!destinationComponent.isEmpty()) {
                                 structure.put("intentComponent", destinationComponent);
@@ -192,6 +216,13 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                 String mappedDestination;
                                 boolean actionMatches = false;
                                 if ("fragment".equals(destinationType)) {
+                                    if (structure.optBoolean("fragmentMappingAmbiguous", false)) {
+                                        Log.w(TAG, "Skipping ambiguous fragment destination policy: "
+                                            + "package=" + packageName + ", optionKey=" + key
+                                            + ", candidates="
+                                            + structure.optJSONArray("fragmentCandidates"));
+                                        continue;
+                                    }
                                     mappedDestination = structure.optString("fragment", "");
                                 } else {
                                     mappedDestination = structure.optString("intentComponent", "");
