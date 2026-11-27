@@ -101,6 +101,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             }
 
             installSettingsFragmentDestinationGuard(param.getClassLoader());
+            installFragmentLifecycleDiagnostic(param.getClassLoader());
             installAppInfoControllerDestinationCapture(param.getClassLoader());
 
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
@@ -247,6 +248,10 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 String targetPackage = resolvePackageFromBundle(args);
                 Object activity = chain.getThisObject();
                 Object context = activity instanceof Context ? activity : null;
+                if (context instanceof Context) {
+                    logDestinationDiagnostic((Context) context, "switchToFragment",
+                        destination, args instanceof Bundle ? (Bundle) args : null, null, null);
+                }
                 String clickedKey = activeOptionClickKey.get();
                 if (context instanceof Context && targetPackage != null
                         && clickedKey != null && !clickedKey.isEmpty()) {
@@ -305,6 +310,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                 arguments = readFieldOptional(request, "mArguments");
                             }
                             String targetPackage = resolvePackageFromBundle(arguments);
+                            if (contextValue instanceof Context) {
+                                logDestinationDiagnostic((Context) contextValue,
+                                    usesIntent ? "SubSettingLauncher.launchWithIntent" : "SubSettingLauncher.launch",
+                                    destination, arguments instanceof Bundle ? (Bundle) arguments : null,
+                                    null, usesIntent ? chain.getArg(0) : null);
+                            }
                             if (contextValue instanceof Context && targetPackage != null
                                     && destination != null && !destination.isEmpty()
                                     && isDestinationLocked((Context) contextValue,
@@ -357,6 +368,10 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         String packageName = activePackageName;
                         Object intent = chain.getArg(0);
                         Object context = chain.getThisObject();
+                        if (context instanceof Context) {
+                            logDestinationDiagnostic((Context) context, "Activity.startActivityForResult",
+                                null, null, null, intent);
+                        }
                         String targetPackage = resolvePackageFromIntent(intent);
                     if (targetPackage == null && clickedKey != null) targetPackage = packageName;
                     if (targetPackage != null && context instanceof Context) {
@@ -410,6 +425,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                     Object fragment = readFieldOptional(operation, "mFragment");
                                     if (fragment == null) continue;
                                     Object args = invokeOptional(fragment, "getArguments");
+                                    logDestinationDiagnostic((Context) context, "FragmentTransaction",
+                                        fragment.getClass().getName(), args instanceof Bundle ? (Bundle) args : null,
+                                        fragment, null);
                                     String targetPackage = resolvePackageFromBundle(args);
                                     String destination = fragment.getClass().getName();
                                     String clickedKey = activeOptionClickKey.get();
@@ -443,6 +461,110 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Generic Settings fragment destination hook unavailable.", error);
         }
+    }
+
+    /**
+     * Diagnostic-only observer: records the requested route and the Fragment class
+     * that AndroidX actually creates. It never changes navigation or policy decisions.
+     */
+    private void installFragmentLifecycleDiagnostic(ClassLoader loader) {
+        try {
+            Class<?> fragmentClass = Class.forName("androidx.fragment.app.Fragment", false, loader);
+            Method performCreate = findMethod(fragmentClass, "performCreate",
+                new Class<?>[]{Bundle.class});
+            hook(performCreate).intercept(chain -> {
+                Object fragment = chain.getThisObject();
+                try {
+                    Object activity = invokeOptional(fragment, "getActivity");
+                    Context context = activity instanceof Context ? (Context) activity : null;
+                    Object args = invokeOptional(fragment, "getArguments");
+                    if (context != null) {
+                        logDestinationDiagnostic(context, "Fragment.performCreate",
+                            fragment.getClass().getName(),
+                            args instanceof Bundle ? (Bundle) args : null, fragment, null);
+                    }
+                } catch (Throwable error) {
+                    log(Log.WARN, TAG, "Destination diagnostic could not inspect created Fragment.", error);
+                }
+                return chain.proceed();
+            });
+            log(Log.INFO, TAG, "Installed destination diagnostic on AndroidX Fragment.performCreate.");
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "AndroidX Fragment lifecycle diagnostic unavailable.", error);
+        }
+    }
+
+    private void logDestinationDiagnostic(Context context, String stage,
+            String requestedDestination, Bundle arguments, Object fragment, Object routeIntent) {
+        try {
+            JSONObject record = new JSONObject();
+            record.put("stage", stage);
+            record.put("timestamp", System.currentTimeMillis());
+            record.put("requested_destination", requestedDestination == null ? JSONObject.NULL : requestedDestination);
+            record.put("target_package_from_arguments",
+                resolvePackageFromBundle(arguments) == null ? JSONObject.NULL : resolvePackageFromBundle(arguments));
+            record.put("argument_keys", bundleKeys(arguments));
+
+            Object activity = fragment == null ? context : invokeOptional(fragment, "getActivity");
+            if (activity instanceof android.app.Activity) {
+                android.app.Activity host = (android.app.Activity) activity;
+                record.put("host_activity", host.getClass().getName());
+                android.content.Intent hostIntent = host.getIntent();
+                record.put("host_intent", describeDiagnosticIntent(hostIntent));
+            } else {
+                record.put("host_activity", JSONObject.NULL);
+            }
+
+            if (fragment != null) {
+                record.put("actual_fragment", fragment.getClass().getName());
+                Object actualArgs = invokeOptional(fragment, "getArguments");
+                record.put("actual_argument_keys",
+                    bundleKeys(actualArgs instanceof Bundle ? (Bundle) actualArgs : null));
+            } else {
+                record.put("actual_fragment", JSONObject.NULL);
+                record.put("actual_argument_keys", new JSONArray());
+            }
+            record.put("route_intent", describeDiagnosticIntent(
+                routeIntent instanceof android.content.Intent
+                    ? (android.content.Intent) routeIntent : null));
+            log(Log.INFO, TAG, "DEST_DIAG " + record.toString());
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not write destination diagnostic record.", error);
+        }
+    }
+
+    private JSONArray bundleKeys(Bundle bundle) {
+        JSONArray keys = new JSONArray();
+        if (bundle == null) return keys;
+        try {
+            java.util.ArrayList<String> sorted = new java.util.ArrayList<>(bundle.keySet());
+            java.util.Collections.sort(sorted);
+            for (String key : sorted) keys.put(key);
+        } catch (Throwable ignored) { }
+        return keys;
+    }
+
+    private JSONObject describeDiagnosticIntent(android.content.Intent intent) {
+        JSONObject result = new JSONObject();
+        try {
+            if (intent == null) return result;
+            result.put("component", intent.getComponent() == null ? JSONObject.NULL
+                : intent.getComponent().flattenToString());
+            result.put("action", intent.getAction() == null ? JSONObject.NULL : intent.getAction());
+            result.put("package", intent.getPackage() == null ? JSONObject.NULL : intent.getPackage());
+            result.put("data", intent.getData() == null ? JSONObject.NULL : intent.getData().toString());
+            result.put("extras_keys", bundleKeys(intent.getExtras()));
+            String fragment = intent.getStringExtra(":settings:show_fragment");
+            result.put("settings_fragment", fragment == null ? JSONObject.NULL : fragment);
+            Bundle fragmentArgs = intent.getBundleExtra(":settings:show_fragment_args");
+            result.put("settings_fragment_argument_keys", bundleKeys(fragmentArgs));
+            String packageName = resolvePackageFromIntent(intent);
+            result.put("target_package", packageName == null ? JSONObject.NULL : packageName);
+        } catch (Throwable error) {
+            try { result.put("inspection_error", error.getClass().getSimpleName()); }
+            catch (Throwable ignored) { }
+        }
+        return result;
     }
 
     /**
