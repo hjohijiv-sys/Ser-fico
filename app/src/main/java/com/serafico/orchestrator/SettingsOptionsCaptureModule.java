@@ -32,6 +32,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
     private static final String SETTINGS_PACKAGE = "com.android.settings";
     private static final String FRAGMENT_CLASS =
         "com.android.settings.applications.appinfo.AppInfoDashboardFragment";
+    private static final String STORAGE_FRAGMENT_CLASS =
+        "com.android.settings.applications.AppStorageSettings";
+    private static final String STORAGE_OPTION_ID = "storage_settings";
     private static final Uri CAPTURE_URI =
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
     private static volatile String activePackageName;
@@ -211,6 +214,41 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 log(Log.INFO, TAG, "Installed ActionButtonsPreference.onBindViewHolder hook.");
             } catch (Throwable error) {
                 log(Log.WARN, TAG, "ActionButtonsPreference hook unavailable.", error);
+            }
+
+            // Targeted test: block the exact AppStorageSettings destination when the
+            // App Info "Storage & cache" preference is granularly locked for its package.
+            try {
+                Class<?> fragmentBase = Class.forName(
+                    "androidx.fragment.app.Fragment", false, param.getClassLoader());
+                Method performCreate = findMethod(fragmentBase, "performCreate",
+                    new Class<?>[]{Bundle.class});
+                hook(performCreate).intercept(chain -> {
+                    Object fragment = chain.getThisObject();
+                    if (STORAGE_FRAGMENT_CLASS.equals(fragment.getClass().getName())) {
+                        try {
+                            Object argsObject = invokeOptional(fragment, "getArguments");
+                            String targetPackage = argsObject instanceof Bundle
+                                ? ((Bundle) argsObject).getString("package", "") : "";
+                            Object activityObject = invokeOptional(fragment, "getActivity");
+                            if (activityObject instanceof Context && !targetPackage.isEmpty()
+                                    && isOptionLocked((Context) activityObject, targetPackage,
+                                        STORAGE_OPTION_ID)) {
+                                log(Log.INFO, TAG, "Blocked AppStorageSettings destination for "
+                                    + targetPackage + " via granular Storage & cache policy.");
+                                if (activityObject instanceof android.app.Activity) {
+                                    ((android.app.Activity) activityObject).finish();
+                                }
+                            }
+                        } catch (Throwable error) {
+                            log(Log.WARN, TAG, "Storage destination policy check failed open.", error);
+                        }
+                    }
+                    return chain.proceed();
+                });
+                log(Log.INFO, TAG, "Installed targeted AppStorageSettings destination guard.");
+            } catch (Throwable error) {
+                log(Log.ERROR, TAG, "Could not install AppStorageSettings destination guard.", error);
             }
 
             if (!installed) {
