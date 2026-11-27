@@ -38,6 +38,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         Uri.parse("content://com.serafico.orchestrator.settingscapture");
     private static volatile String activePackageName;
     private static final ThreadLocal<String> activeOptionClickKey = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> diagnosticInProgress = new ThreadLocal<>();
+    private static final Set<ClassLoader> installedSettingsLoaders = Collections.newSetFromMap(
+        new java.util.WeakHashMap<ClassLoader, Boolean>());
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -50,8 +53,20 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
 
     @Override
     public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
-        if (!SETTINGS_PACKAGE.equals(param.getPackageName())) return;
-        log(Log.INFO, TAG, "Package ready: " + param.getPackageName()
+        String packageName = param.getPackageName();
+        if (packageName != null && packageName.toLowerCase(java.util.Locale.ROOT)
+                .contains("permissioncontroller")) {
+            installPermissionControllerActivityDiagnostics(param.getClassLoader(), packageName);
+            return;
+        }
+        if (!SETTINGS_PACKAGE.equals(packageName)) return;
+        synchronized (installedSettingsLoaders) {
+            if (!installedSettingsLoaders.add(param.getClassLoader())) {
+                log(Log.DEBUG, TAG, "Settings hooks already installed for this class loader.");
+                return;
+            }
+        }
+        log(Log.INFO, TAG, "Package ready: " + packageName
             + "; classLoader=" + param.getClassLoader());
 
         try {
@@ -103,7 +118,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             installSettingsFragmentDestinationGuard(param.getClassLoader());
             installFragmentLifecycleDiagnostic(param.getClassLoader());
             installActivityRouteDiagnostics(param.getClassLoader());
-            installAppInfoControllerDestinationCapture(param.getClassLoader());
 
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
             try {
@@ -348,6 +362,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 Method preferenceClick = findMethod(dashboardClass, "onPreferenceTreeClick",
                     new Class<?>[]{preferenceClass});
                 hook(preferenceClick).intercept(chain -> {
+                    Object dashboard = chain.getThisObject();
+                    String dashboardName = dashboard == null ? "" : dashboard.getClass().getName();
+                    if (!FRAGMENT_CLASS.equals(dashboardName)) return chain.proceed();
                     Object preference = chain.getArg(0);
                     Object keyValue = invokeOptional(preference, "getKey");
                     String previous = activeOptionClickKey.get();
@@ -411,9 +428,15 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 try {
                     Class<?> backStackRecord = Class.forName(
                         "androidx.fragment.app.BackStackRecord", false, loader);
-                    Method commitInternal = findMethod(backStackRecord, "commitInternal",
-                        new Class<?>[]{boolean.class, boolean.class});
-                    hook(commitInternal).intercept(chain -> {
+                    int transactionHooks = 0;
+                    for (Method commitMethod : backStackRecord.getDeclaredMethods()) {
+                        String commitName = commitMethod.getName();
+                        if (!("commit".equals(commitName)
+                                || "commitAllowingStateLoss".equals(commitName)
+                                || "commitNow".equals(commitName)
+                                || "commitNowAllowingStateLoss".equals(commitName))) continue;
+                        final Method hookedCommitMethod = commitMethod;
+                        hook(hookedCommitMethod).intercept(chain -> {
                         try {
                             Object transaction = chain.getThisObject();
                             Object operations = readFieldOptional(transaction, "mOps");
@@ -444,7 +467,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                             (Context) context, targetPackage, "fragment", destination)) {
                                         log(Log.INFO, TAG, "Canceled Fragment transaction before attachment: "
                                             + "package=" + targetPackage + ", destination=" + destination);
-                                        return -1;
+                                        return hookedCommitMethod.getReturnType() == int.class ? -1 : null;
                                     }
                                 }
                             }
@@ -453,8 +476,13 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                 + "allowing normal transaction.", error);
                         }
                         return chain.proceed();
-                    });
-                    log(Log.INFO, TAG, "Installed generic FragmentManager transaction guard.");
+                        });
+                        transactionHooks++;
+                    }
+                    if (transactionHooks == 0) {
+                        throw new NoSuchMethodException("No supported BackStackRecord commit methods");
+                    }
+                    log(Log.INFO, TAG, "Installed FragmentManager commit guards: " + transactionHooks);
                 } catch (Throwable error) {
                     log(Log.WARN, TAG, "Generic FragmentManager transaction guard unavailable.", error);
                 }
@@ -506,11 +534,11 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             for (Method candidate : activityClass.getDeclaredMethods()) {
                 String name = candidate.getName();
                 Class<?>[] types = candidate.getParameterTypes();
-                if (("startActivity".equals(name) || "startActivityForResult".equals(name))
+                if ("startActivity".equals(name)
                         && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
                     hook(candidate).intercept(chain -> {
                         Object value = chain.getArg(0); Object host = chain.getThisObject();
-                        if (host instanceof Context) logRouteEvent((Context) host, "Activity.startActivity", value instanceof android.content.Intent ? (android.content.Intent) value : null, null);
+                        if (host instanceof Context && !Boolean.TRUE.equals(diagnosticInProgress.get())) logRouteEvent((Context) host, "Activity.startActivity", value instanceof android.content.Intent ? (android.content.Intent) value : null, null);
                         return chain.proceed();
                     }); installed++;
                 } else if ("performCreate".equals(name) && types.length >= 1 && Bundle.class.isAssignableFrom(types[0])) {
@@ -566,6 +594,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
 
     private void logRouteEvent(Context context, String stage, android.content.Intent intent, Object fragment) {
         try {
+            if (Boolean.TRUE.equals(diagnosticInProgress.get())) return;
+            diagnosticInProgress.set(Boolean.TRUE);
             JSONObject event = new JSONObject(); event.put("stage", stage); event.put("timestamp", System.currentTimeMillis());
             event.put("thread", Thread.currentThread().getName()); event.put("process", android.os.Process.myPid()); event.put("uid", android.os.Process.myUid());
             event.put("context_class", context.getClass().getName()); event.put("intent", describeDiagnosticIntent(intent));
@@ -574,6 +604,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             for (int i = 0; i < Math.min(frames.length, 28); i++) { if (i > 0) trace.append(" <- "); trace.append(frames[i].getClassName()).append('#').append(frames[i].getMethodName()).append(':').append(frames[i].getLineNumber()); }
             event.put("call_stack", trace.toString()); log(Log.INFO, TAG, "ROUTE_TRACE " + event.toString());
         } catch (Throwable error) { log(Log.WARN, TAG, "Could not write route trace for " + stage, error); }
+        finally { diagnosticInProgress.remove(); }
     }
     private void logDestinationDiagnostic(Context context, String stage,
             String requestedDestination, Bundle arguments, Object fragment, Object routeIntent) {
@@ -1066,7 +1097,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 + ", adapterSnapshot=" + snapshot + ", actionableRows=" + options.length()
                 + ", rawAdapterCount=" + ((Number) invoke(adapter, "getItemCount")).intValue());
             sendInventory(context, packageName, options, "app_preferences");
-            captureControllerDestinationMappings(fragment, context, packageName);
             finishSettingsActivity(fragment);
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not capture stable App Info adapter.", error);
