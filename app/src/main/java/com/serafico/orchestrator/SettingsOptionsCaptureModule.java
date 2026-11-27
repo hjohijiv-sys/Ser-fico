@@ -835,6 +835,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         if (intentValue instanceof android.content.Intent
                                 && contextValue instanceof Context) {
                             android.content.Intent intent = (android.content.Intent) intentValue;
+                            logRouteEvent((Context) contextValue,
+                                "system_server.ActivityTaskManager.startActivityAsUser",
+                                intent, null);
 
                             // Some Settings destinations are Fragments encoded inside the
                             // launch Intent rather than separate Activity components.
