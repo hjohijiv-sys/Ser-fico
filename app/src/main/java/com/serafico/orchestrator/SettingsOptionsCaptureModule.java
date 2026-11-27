@@ -372,6 +372,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         if (context instanceof Context) {
                             logDestinationDiagnostic((Context) context, "Activity.startActivityForResult",
                                 null, null, null, intent);
+                            logRouteEvent((Context) context, "Activity.startActivityForResult",
+                                intent instanceof android.content.Intent
+                                    ? (android.content.Intent) intent : null, null);
                         }
                         String targetPackage = resolvePackageFromIntent(intent);
                     if (targetPackage == null && clickedKey != null) targetPackage = packageName;
@@ -503,7 +506,8 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             for (Method candidate : activityClass.getDeclaredMethods()) {
                 String name = candidate.getName();
                 Class<?>[] types = candidate.getParameterTypes();
-                if ("startActivity".equals(name) && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
+                if (("startActivity".equals(name) || "startActivityForResult".equals(name))
+                        && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
                     hook(candidate).intercept(chain -> {
                         Object value = chain.getArg(0); Object host = chain.getThisObject();
                         if (host instanceof Context) logRouteEvent((Context) host, "Activity.startActivity", value instanceof android.content.Intent ? (android.content.Intent) value : null, null);
@@ -539,7 +543,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 if ("startActivity".equals(name) && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
                     hook(candidate).intercept(chain -> {
                         Object value = chain.getArg(0); Object f = chain.getThisObject(); Object a = invokeOptional(f, "getActivity");
-                        if (a instanceof Context) logRouteEvent((Context) a, "Fragment.startActivity:" + f.getClass().getName(), value instanceof android.content.Intent ? (android.content.Intent) value : null, f);
+                        if (a instanceof Context) logRouteEvent((Context) a, "Fragment." + name + ":" + f.getClass().getName(), value instanceof android.content.Intent ? (android.content.Intent) value : null, f);
                         return chain.proceed();
                     }); count++;
                 } else if (("performStart".equals(name) || "performResume".equals(name)) && types.length == 0) {
