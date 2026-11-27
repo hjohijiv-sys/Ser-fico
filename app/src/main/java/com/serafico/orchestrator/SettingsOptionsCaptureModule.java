@@ -227,16 +227,19 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                     Object fragment = chain.getThisObject();
                     if (STORAGE_FRAGMENT_CLASS.equals(fragment.getClass().getName())) {
                         try {
-                            Object argsObject = invokeOptional(fragment, "getArguments");
-                            String targetPackage = argsObject instanceof Bundle
-                                ? ((Bundle) argsObject).getString("package", "") : "";
                             Object activityObject = invokeOptional(fragment, "getActivity");
-                            if (activityObject instanceof Context && !targetPackage.isEmpty()
+                            String targetPackage = resolveStorageTargetPackage(fragment, activityObject);
+                            if (activityObject instanceof android.app.Activity) {
+                                boolean locked = !targetPackage.isEmpty()
                                     && isOptionLocked((Context) activityObject, targetPackage,
-                                        STORAGE_OPTION_ID)) {
-                                log(Log.INFO, TAG, "Blocked AppStorageSettings destination for "
-                                    + targetPackage + " via granular Storage & cache policy.");
-                                if (activityObject instanceof android.app.Activity) {
+                                        STORAGE_OPTION_ID);
+                                // AppStorageSettings is an app-specific sensitive destination.
+                                // If Android provides no target package through any supported
+                                // channel, fail closed rather than expose an unscoped screen.
+                                if (locked || targetPackage.isEmpty()) {
+                                    log(Log.INFO, TAG, "Blocked AppStorageSettings destination: package="
+                                        + (targetPackage.isEmpty() ? "<unresolved>" : targetPackage)
+                                        + ", reason=" + (locked ? "granular-policy" : "missing-target"));
                                     ((android.app.Activity) activityObject).finish();
                                 }
                             }
@@ -683,6 +686,69 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             log(Log.ERROR, TAG, "Could not deliver captured options for " + packageName, error);
         }
         return false;
+    }
+
+    /**
+     * Resolves the app target used by AppStorageSettings. Android Settings accepts
+     * the package from Fragment arguments or from the hosting Activity Intent,
+     * including the package: URI form used by SubSettings entry points.
+     */
+    private String resolveStorageTargetPackage(Object fragment, Object activityObject) {
+        try {
+            Object argsObject = invokeOptional(fragment, "getArguments");
+            if (argsObject instanceof Bundle) {
+                String value = firstValidPackage((Bundle) argsObject,
+                    "package", "package_name", "packageName",
+                    "arg_package_name", "packageNameKey");
+                if (value != null) return value;
+            }
+
+            if (activityObject instanceof android.app.Activity) {
+                android.content.Intent intent =
+                    ((android.app.Activity) activityObject).getIntent();
+                if (intent != null) {
+                    Uri data = intent.getData();
+                    if (data != null && "package".equals(data.getScheme())) {
+                        String value = data.getSchemeSpecificPart();
+                        if (isValidPackageName(value)) {
+                            log(Log.INFO, TAG, "Resolved Storage target from package: Intent data: " + value);
+                            return value;
+                        }
+                    }
+
+                    String value = firstValidPackage(intent.getExtras(),
+                        "android.intent.extra.PACKAGE_NAME", "package", "package_name");
+                    if (value != null) return value;
+
+                    Bundle nested = intent.getBundleExtra(":settings:show_fragment_args");
+                    value = firstValidPackage(nested,
+                        "package", "package_name", "packageName",
+                        "arg_package_name", "packageNameKey");
+                    if (value != null) return value;
+                }
+            }
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not resolve AppStorageSettings target package.", error);
+        }
+        log(Log.WARN, TAG, "AppStorageSettings target package unresolved from Fragment arguments and Activity Intent.");
+        return "";
+    }
+
+    private String firstValidPackage(Bundle bundle, String... keys) {
+        if (bundle == null) return null;
+        for (String key : keys) {
+            Object raw = bundle.get(key);
+            if (raw instanceof String && isValidPackageName((String) raw)) {
+                String value = (String) raw;
+                log(Log.INFO, TAG, "Resolved Storage target from '" + key + "': " + value);
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private boolean isValidPackageName(String value) {
+        return value != null && value.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
     }
 
     private String resolvePackageName(Object fragment) {
