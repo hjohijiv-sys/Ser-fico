@@ -504,6 +504,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             record.put("target_package_from_arguments",
                 resolvePackageFromBundle(arguments) == null ? JSONObject.NULL : resolvePackageFromBundle(arguments));
             record.put("argument_keys", bundleKeys(arguments));
+            record.put("argument_snapshot", describeDiagnosticBundle(arguments));
 
             Object activity = fragment == null ? context : invokeOptional(fragment, "getActivity");
             if (activity instanceof android.app.Activity) {
@@ -531,6 +532,36 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Could not write destination diagnostic record.", error);
         }
+    }
+
+    private JSONObject describeDiagnosticBundle(Bundle bundle) {
+        JSONObject values = new JSONObject();
+        if (bundle == null) return values;
+        try {
+            for (String key : bundle.keySet()) {
+                Object value = bundle.get(key);
+                if (value == null) {
+                    values.put(key, JSONObject.NULL);
+                } else if (value instanceof String || value instanceof Number
+                        || value instanceof Boolean) {
+                    String rendered = String.valueOf(value);
+                    values.put(key, rendered.length() > 256
+                        ? rendered.substring(0, 256) : rendered);
+                } else if (value instanceof android.content.Intent) {
+                    values.put(key, describeDiagnosticIntent((android.content.Intent) value));
+                } else if (value instanceof Bundle) {
+                    values.put(key, bundleKeys((Bundle) value));
+                } else if (value instanceof android.net.Uri) {
+                    values.put(key, value.toString());
+                } else {
+                    values.put(key, "<" + value.getClass().getName() + ">");
+                }
+            }
+        } catch (Throwable error) {
+            try { values.put("_inspection_error", error.getClass().getSimpleName()); }
+            catch (Throwable ignored) { }
+        }
+        return values;
     }
 
     private JSONArray bundleKeys(Bundle bundle) {
