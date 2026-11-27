@@ -129,16 +129,16 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                     new Class<?>[]{holderClass});
                 hook(bindPreference).intercept(chain -> {
                     Object preference = chain.getThisObject();
-                    String packageName = activePackageName;
+                    String boundPackageName = activePackageName;
                     String optionId = "";
                     boolean locked = false;
                     try {
                         Object keyValue = invokeOptional(preference, "getKey");
                         optionId = keyValue == null ? "" : keyValue.toString();
                         Object contextObject = invokeOptional(preference, "getContext");
-                        if (contextObject instanceof Context && packageName != null
-                                && !packageName.isEmpty() && !optionId.isEmpty()) {
-                            locked = isOptionLocked((Context) contextObject, packageName, optionId);
+                        if (contextObject instanceof Context && boundPackageName != null
+                                && !boundPackageName.isEmpty() && !optionId.isEmpty()) {
+                            locked = isOptionLocked((Context) contextObject, boundPackageName, optionId);
                         }
                         // Set the Preference state BEFORE Android binds its row. The
                         // original implementation did this after chain.proceed(), too
@@ -168,7 +168,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                 row.setFocusable(false);
                             }
                             log(Log.INFO, TAG, "Applied disabled visual lock: package="
-                                + packageName + ", preferenceKey=" + optionId);
+                                + boundPackageName + ", preferenceKey=" + optionId);
                         } catch (Throwable error) {
                             log(Log.WARN, TAG, "Could not render App Info preference lock.", error);
                         }
@@ -194,9 +194,9 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                         Object preference = chain.getThisObject();
                         Object key = invokeOptional(preference, "getKey");
                         if ("action_buttons".equals(String.valueOf(key))) {
-                            String packageName = activePackageName;
+                            String actionPackageName = activePackageName;
                             Object contextObject = invokeOptional(preference, "getContext");
-                            if (packageName != null && contextObject instanceof Context) {
+                            if (actionPackageName != null && contextObject instanceof Context) {
                                 Object holder = chain.getArg(0);
                                 java.lang.reflect.Field itemViewField =
                                     findField(holder.getClass(), "itemView");
@@ -209,11 +209,11 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                                     // App Actions are ordinary Android Buttons inside the
                                     // special ActionButtonsPreference, not Preference rows.
                                     // Their granular keys are stored as action:<id>.
-                                    applyActionLocks(actionRoot, (Context) contextObject, packageName);
-                                    sendInventory((Context) contextObject, packageName,
+                                    applyActionLocks(actionRoot, (Context) contextObject, actionPackageName);
+                                    sendInventory((Context) contextObject, actionPackageName,
                                         actions, "app_actions");
                                     log(Log.INFO, TAG, "Captured and checked ActionButtonsPreference for "
-                                        + packageName + ": " + actions.length() + " actions.");
+                                        + actionPackageName + ": " + actions.length() + " actions.");
                                 }
                             }
                         }
