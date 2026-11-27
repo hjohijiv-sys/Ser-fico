@@ -92,6 +92,11 @@ public final class SettingsCaptureProvider extends ContentProvider {
                     || destinationAction.length() > 512 || destinationPackage.length() > 512) {
                 return Bundle.EMPTY;
             }
+            Log.i(TAG, "DEST_MAP_WRITE callerUid=" + Binder.getCallingUid()
+                + ", package=" + packageName + ", optionKey=" + optionKey
+                + ", type=" + destinationType + ", destination=" + destination
+                + ", component=" + destinationComponent + ", action=" + destinationAction
+                + ", destinationPackage=" + destinationPackage);
             SharedPreferences inventoryPrefs = getContext().getSharedPreferences(
                 PREFS_NAME, Context.MODE_PRIVATE);
             String inventoryKey = "inventory:" + packageName;
@@ -123,6 +128,9 @@ public final class SettingsCaptureProvider extends ContentProvider {
                         updated = true;
                     }
                 }
+                Log.i(TAG, "DEST_MAP_RESULT package=" + packageName
+                    + ", optionKey=" + optionKey + ", matchingInventoryRows="
+                    + (updated ? "at_least_one" : "none"));
                 if (updated) {
                     inventory.put("destinationMappingUpdatedAt", System.currentTimeMillis());
                     inventoryPrefs.edit().putString(inventoryKey, inventory.toString()).apply();
@@ -152,6 +160,13 @@ public final class SettingsCaptureProvider extends ContentProvider {
                     || !("activity".equals(destinationType) || "fragment".equals(destinationType))) {
                 return Bundle.EMPTY;
             }
+            int policyUid = Binder.getCallingUid();
+            String[] policyPackages = getContext().getPackageManager().getPackagesForUid(policyUid);
+            Log.i(TAG, "DEST_POLICY_QUERY callerUid=" + policyUid
+                + ", callerPackages=" + java.util.Arrays.toString(policyPackages)
+                + ", target=" + packageName + ", type=" + destinationType
+                + ", destination=" + destination + ", action=" + destinationAction
+                + ", destinationPackage=" + destinationPackage);
             SharedPreferences toggles = getContext().getSharedPreferences(
                 "blockp_app_toggles", Context.MODE_PRIVATE);
             boolean appSelected = toggles.getBoolean(packageName, false);
@@ -199,9 +214,15 @@ public final class SettingsCaptureProvider extends ContentProvider {
                                 boolean matches = "activity".equals(destinationType)
                                     ? (destination.equals(mappedDestination) || actionMatches)
                                     : destination.equals(mappedDestination);
-                                if (matches && granular.getBoolean("preference:" + key, false)) {
-                                    locked = true;
+                                boolean granularLocked = granular.getBoolean("preference:" + key, false);
+                                if (matches || granularLocked) {
+                                    Log.i(TAG, "DEST_POLICY_CANDIDATE target=" + packageName
+                                        + ", optionKey=" + key + ", mappedDestination="
+                                        + mappedDestination + ", matches=" + matches
+                                        + ", granularLocked=" + granularLocked
+                                        + ", actionMatches=" + actionMatches);
                                 }
+                                if (matches && granularLocked) locked = true;
                             }
                         }
                     } catch (Exception error) {
@@ -210,6 +231,9 @@ public final class SettingsCaptureProvider extends ContentProvider {
                     }
                 }
             }
+            Log.i(TAG, "DEST_POLICY_RESULT target=" + packageName
+                + ", type=" + destinationType + ", destination=" + destination
+                + ", locked=" + locked + ", masterEnabled=" + appSelected);
             Bundle result = new Bundle();
             result.putBoolean("locked", locked);
             return result;
