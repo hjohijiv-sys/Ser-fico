@@ -24,6 +24,7 @@ import io.github.libxposed.api.XposedModuleInterface;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 public final class SettingsOptionsCaptureModule extends XposedModule {
@@ -220,53 +221,6 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Could not load App Info fragment class " + FRAGMENT_CLASS, error);
         }
-    }
-
-    /**
-     * Intercepts Settings' generic fragment-routing method before it instantiates the
-     * destination. This covers destinations reached through Settings navigation rather
-     * than a new Activity.
-     */
-
-    /**
-     * Diagnostic-only observer: records the requested route and the Fragment class
-     * that AndroidX actually creates. It never changes navigation or policy decisions.
-     */
-
-    /**
-     * Runs in the PermissionController package's own process. Settings-side lifecycle
-     * hooks cannot observe the resolved Activity when the permission UI is hosted there.
-     */
-
-    /** Diagnostic-only hooks for observing actual Settings route dispatch and lifecycle. */
-
-    /**
-     * Android's AppInfoPreferenceControllerBase owns the real destination class for many
-     * controller-backed rows. Learn that mapping from the controller itself, rather than
-     * maintaining a hand-written list of Settings section names.
-     */
-
-    /**
-     * Settings does not always pass the target package as a top-level String extra.
-     * SettingsActivity can wrap the originating Intent inside the fragment arguments
-     * under "intent"; AppInfoBase then obtains the package from its package: URI.
-     * Resolve both representations so alternate Settings entry points use the same
-     * package-scoped granular policy as the App Info dashboard.
-     */
-
-    /**
-     * System-wide pre-dispatch guard. ActivityTaskManagerService receives the Intent before
-     * it resolves and forwards the launch to ActivityStarter. This hook therefore also covers
-     * explicit launches that do not originate inside the Settings process (including shell/ADB).
-     */
-
-    private static Object readFieldOptional(Object target, String name) {
-        if (target == null) return null;
-        try {
-            java.lang.reflect.Field field = findField(target.getClass(), name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Throwable ignored) { return null; }
     }
 
     private void captureFragment(Object fragment) throws Exception {
