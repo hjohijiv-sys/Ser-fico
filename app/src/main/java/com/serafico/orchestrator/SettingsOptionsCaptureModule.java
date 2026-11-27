@@ -526,6 +526,50 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
+    /**
+     * Runs in the PermissionController package's own process. Settings-side lifecycle
+     * hooks cannot observe the resolved Activity when the permission UI is hosted there.
+     */
+    private void installPermissionControllerActivityDiagnostics(ClassLoader loader,
+            String packageName) {
+        synchronized (installedSettingsLoaders) {
+            if (!installedSettingsLoaders.add(loader)) return;
+        }
+        try {
+            Class<?> activityClass = Class.forName("android.app.Activity", false, loader);
+            int installed = 0;
+            for (Method candidate : activityClass.getDeclaredMethods()) {
+                String name = candidate.getName();
+                Class<?>[] types = candidate.getParameterTypes();
+                boolean create = "performCreate".equals(name) && types.length >= 1
+                    && Bundle.class.isAssignableFrom(types[0]);
+                boolean lifecycle = ("performStart".equals(name)
+                    || "performResume".equals(name)) && types.length == 0;
+                boolean newIntent = "onNewIntent".equals(name) && types.length == 1
+                    && android.content.Intent.class.isAssignableFrom(types[0]);
+                if (!create && !lifecycle && !newIntent) continue;
+                hook(candidate).intercept(chain -> {
+                    Object result = chain.proceed();
+                    Object host = chain.getThisObject();
+                    if (host instanceof android.app.Activity
+                            && !Boolean.TRUE.equals(diagnosticInProgress.get())) {
+                        android.app.Activity activity = (android.app.Activity) host;
+                        logRouteEvent(activity, "PermissionController."
+                            + activity.getClass().getName() + "." + name,
+                            activity.getIntent(), null);
+                    }
+                    return result;
+                });
+                installed++;
+            }
+            log(Log.INFO, TAG, "Installed PermissionController resolved-Activity diagnostics: "
+                + installed + "; package=" + packageName);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not install PermissionController Activity diagnostics for "
+                + packageName, error);
+        }
+    }
+
     /** Diagnostic-only hooks for observing actual Settings route dispatch and lifecycle. */
     private void installActivityRouteDiagnostics(ClassLoader loader) {
         int installed = 0;
@@ -598,7 +642,10 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             diagnosticInProgress.set(Boolean.TRUE);
             JSONObject event = new JSONObject(); event.put("stage", stage); event.put("timestamp", System.currentTimeMillis());
             event.put("thread", Thread.currentThread().getName()); event.put("process", android.os.Process.myPid()); event.put("uid", android.os.Process.myUid());
-            event.put("context_class", context.getClass().getName()); event.put("intent", describeDiagnosticIntent(intent));
+            event.put("context_class", context.getClass().getName());
+            event.put("actual_activity", context instanceof android.app.Activity
+                ? context.getClass().getName() : JSONObject.NULL);
+            event.put("intent", describeDiagnosticIntent(intent));
             if (fragment != null) { Object args = invokeOptional(fragment, "getArguments"); event.put("fragment_class", fragment.getClass().getName()); event.put("fragment_arguments", describeDiagnosticBundle(args instanceof Bundle ? (Bundle) args : null)); }
             StringBuilder trace = new StringBuilder(); StackTraceElement[] frames = Thread.currentThread().getStackTrace();
             for (int i = 0; i < Math.min(frames.length, 28); i++) { if (i > 0) trace.append(" <- "); trace.append(frames[i].getClassName()).append('#').append(frames[i].getMethodName()).append(':').append(frames[i].getLineNumber()); }
