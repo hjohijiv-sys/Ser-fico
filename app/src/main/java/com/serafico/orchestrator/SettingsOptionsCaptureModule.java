@@ -102,6 +102,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
 
             installSettingsFragmentDestinationGuard(param.getClassLoader());
             installFragmentLifecycleDiagnostic(param.getClassLoader());
+            installActivityRouteDiagnostics(param.getClassLoader());
             installAppInfoControllerDestinationCapture(param.getClassLoader());
 
             // Lock hidden App Info rows in the actual Settings preference hierarchy.
@@ -494,6 +495,82 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
         }
     }
 
+    /** Diagnostic-only hooks for observing actual Settings route dispatch and lifecycle. */
+    private void installActivityRouteDiagnostics(ClassLoader loader) {
+        int installed = 0;
+        try {
+            Class<?> activityClass = Class.forName("android.app.Activity", false, loader);
+            for (Method candidate : activityClass.getDeclaredMethods()) {
+                String name = candidate.getName();
+                Class<?>[] types = candidate.getParameterTypes();
+                if ("startActivity".equals(name) && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
+                    hook(candidate).intercept(chain -> {
+                        Object value = chain.getArg(0); Object host = chain.getThisObject();
+                        if (host instanceof Context) logRouteEvent((Context) host, "Activity.startActivity", value instanceof android.content.Intent ? (android.content.Intent) value : null, null);
+                        return chain.proceed();
+                    }); installed++;
+                } else if ("performCreate".equals(name) && types.length >= 1 && Bundle.class.isAssignableFrom(types[0])) {
+                    hook(candidate).intercept(chain -> {
+                        Object result = chain.proceed(); Object host = chain.getThisObject();
+                        if (host instanceof android.app.Activity) { android.app.Activity a = (android.app.Activity) host; logRouteEvent(a, "Activity.performCreate:" + signature(candidate), a.getIntent(), null); }
+                        return result;
+                    }); installed++;
+                } else if (("performStart".equals(name) || "performResume".equals(name)) && types.length == 0) {
+                    hook(candidate).intercept(chain -> {
+                        Object result = chain.proceed(); Object host = chain.getThisObject();
+                        if (host instanceof android.app.Activity) { android.app.Activity a = (android.app.Activity) host; logRouteEvent(a, "Activity." + name, a.getIntent(), null); }
+                        return result;
+                    }); installed++;
+                } else if ("onNewIntent".equals(name) && types.length == 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
+                    hook(candidate).intercept(chain -> {
+                        Object value = chain.getArg(0); Object host = chain.getThisObject();
+                        if (host instanceof Context) logRouteEvent((Context) host, "Activity.onNewIntent", value instanceof android.content.Intent ? (android.content.Intent) value : null, null);
+                        return chain.proceed();
+                    }); installed++;
+                }
+            }
+            log(Log.INFO, TAG, "Installed Activity route/lifecycle diagnostic hooks: " + installed);
+        } catch (Throwable error) { log(Log.WARN, TAG, "Activity route diagnostics partially unavailable.", error); }
+        try {
+            Class<?> fragmentClass = Class.forName("androidx.fragment.app.Fragment", false, loader);
+            int count = 0;
+            for (Method candidate : fragmentClass.getDeclaredMethods()) {
+                String name = candidate.getName(); Class<?>[] types = candidate.getParameterTypes();
+                if ("startActivity".equals(name) && types.length >= 1 && android.content.Intent.class.isAssignableFrom(types[0])) {
+                    hook(candidate).intercept(chain -> {
+                        Object value = chain.getArg(0); Object f = chain.getThisObject(); Object a = invokeOptional(f, "getActivity");
+                        if (a instanceof Context) logRouteEvent((Context) a, "Fragment.startActivity:" + f.getClass().getName(), value instanceof android.content.Intent ? (android.content.Intent) value : null, f);
+                        return chain.proceed();
+                    }); count++;
+                } else if (("performStart".equals(name) || "performResume".equals(name)) && types.length == 0) {
+                    hook(candidate).intercept(chain -> {
+                        Object result = chain.proceed(); Object f = chain.getThisObject(); Object a = invokeOptional(f, "getActivity"); Object args = invokeOptional(f, "getArguments");
+                        if (a instanceof Context) logDestinationDiagnostic((Context) a, "Fragment." + name, f.getClass().getName(), args instanceof Bundle ? (Bundle) args : null, f, null);
+                        return result;
+                    }); count++;
+                }
+            }
+            log(Log.INFO, TAG, "Installed Fragment route/lifecycle diagnostic hooks: " + count);
+        } catch (Throwable error) { log(Log.WARN, TAG, "Fragment route diagnostics partially unavailable.", error); }
+    }
+
+    private String signature(Method method) {
+        StringBuilder out = new StringBuilder(method.getName()).append('('); Class<?>[] types = method.getParameterTypes();
+        for (int i = 0; i < types.length; i++) { if (i > 0) out.append(','); out.append(types[i].getName()); }
+        return out.append(')').toString();
+    }
+
+    private void logRouteEvent(Context context, String stage, android.content.Intent intent, Object fragment) {
+        try {
+            JSONObject event = new JSONObject(); event.put("stage", stage); event.put("timestamp", System.currentTimeMillis());
+            event.put("thread", Thread.currentThread().getName()); event.put("process", android.os.Process.myPid()); event.put("uid", android.os.Process.myUid());
+            event.put("context_class", context.getClass().getName()); event.put("intent", describeDiagnosticIntent(intent));
+            if (fragment != null) { Object args = invokeOptional(fragment, "getArguments"); event.put("fragment_class", fragment.getClass().getName()); event.put("fragment_arguments", describeDiagnosticBundle(args instanceof Bundle ? (Bundle) args : null)); }
+            StringBuilder trace = new StringBuilder(); StackTraceElement[] frames = Thread.currentThread().getStackTrace();
+            for (int i = 0; i < Math.min(frames.length, 28); i++) { if (i > 0) trace.append(" <- "); trace.append(frames[i].getClassName()).append('#').append(frames[i].getMethodName()).append(':').append(frames[i].getLineNumber()); }
+            event.put("call_stack", trace.toString()); log(Log.INFO, TAG, "ROUTE_TRACE " + event.toString());
+        } catch (Throwable error) { log(Log.WARN, TAG, "Could not write route trace for " + stage, error); }
+    }
     private void logDestinationDiagnostic(Context context, String stage,
             String requestedDestination, Bundle arguments, Object fragment, Object routeIntent) {
         try {
@@ -550,7 +627,7 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
                 } else if (value instanceof android.content.Intent) {
                     values.put(key, describeDiagnosticIntent((android.content.Intent) value));
                 } else if (value instanceof Bundle) {
-                    values.put(key, bundleKeys((Bundle) value));
+                    values.put(key, describeDiagnosticBundle((Bundle) value));
                 } else if (value instanceof android.net.Uri) {
                     values.put(key, value.toString());
                 } else {
@@ -584,7 +661,12 @@ public final class SettingsOptionsCaptureModule extends XposedModule {
             result.put("action", intent.getAction() == null ? JSONObject.NULL : intent.getAction());
             result.put("package", intent.getPackage() == null ? JSONObject.NULL : intent.getPackage());
             result.put("data", intent.getData() == null ? JSONObject.NULL : intent.getData().toString());
+            result.put("flags", intent.getFlags());
+            result.put("flags_hex", "0x" + Integer.toHexString(intent.getFlags()));
+            result.put("type", intent.getType() == null ? JSONObject.NULL : intent.getType());
+            result.put("categories", intent.getCategories() == null ? new JSONArray() : new JSONArray(intent.getCategories()));
             result.put("extras_keys", bundleKeys(intent.getExtras()));
+            result.put("extras_snapshot", describeDiagnosticBundle(intent.getExtras()));
             String fragment = intent.getStringExtra(":settings:show_fragment");
             result.put("settings_fragment", fragment == null ? JSONObject.NULL : fragment);
             Bundle fragmentArgs = intent.getBundleExtra(":settings:show_fragment_args");
