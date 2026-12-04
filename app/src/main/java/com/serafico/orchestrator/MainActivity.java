@@ -1336,15 +1336,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         button.setText(text);
         button.setTextColor(textColor);
         button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        button.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         button.setIncludeFontPadding(false);
         button.setPadding(dp(12), dp(6), dp(12), dp(6));
         button.setMinHeight(0);
         button.setMinimumHeight(0);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setBackground(dialogShape(fillColor, strokeColor, 4f));
+        button.setBackground(dialogShape(fillColor, strokeColor, 9999f));
         return button;
     }
 
@@ -1438,9 +1438,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(dp(configured ? 12 : 11), dp(configured ? 8 : 7), dp(configured ? 12 : 11), dp(configured ? 8 : 7));
         chip.setMinimumHeight(dp(configured ? 58 : 35));
-        chip.setBackground(configured
-            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
-            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
+        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_obsidian_chip));
         chip.setClickable(true);
         chip.setFocusable(true);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
@@ -1452,17 +1450,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
-        name.setTextColor(ContextCompat.getColor(this, R.color.home_text_primary));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        name.setTextColor(ContextCompat.getColor(this, R.color.obsidian_text_primary));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
         name.setLineHeight(dp(19));
-        name.setTypeface(ResourcesCompat.getFont(this, configured ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono));
+        name.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nameRow.addView(name);
         ImageView code = new ImageView(this);
         code.setImageResource(R.drawable.ic_code_small);
-        code.setColorFilter(ContextCompat.getColor(this, R.color.home_text_muted));
+        code.setColorFilter(ContextCompat.getColor(this, R.color.obsidian_text_muted));
         LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(dp(12), dp(12));
         codeParams.setMarginStart(dp(7));
         nameRow.addView(code, codeParams);
@@ -1474,16 +1472,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
             timeRow.setPadding(0, dp(4), 0, 0);
             TextView time = new TextView(this);
-            time.setTextColor(ContextCompat.getColor(this, R.color.home_accent_amber));
-            time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            time.setTextColor(ContextCompat.getColor(this, R.color.obsidian_text_accent));
+            time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
             time.setLineHeight(dp(17));
-            time.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+            time.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
             LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(12), dp(12));
             clockParams.setMarginStart(dp(6));
-            clock.setColorFilter(ContextCompat.getColor(this, R.color.home_accent_amber));
+            clock.setColorFilter(ContextCompat.getColor(this, R.color.obsidian_text_accent));
             timeRow.addView(clock, clockParams);
             chip.addView(timeRow);
         }
@@ -1492,9 +1490,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     }
 
     private void bindTimeoutChip(View chip, Script script, boolean configured, int gradientIndex) {
-        chip.setBackground(configured
-            ? new TimeoutGradientDrawable(gradientIndex, getResources().getDisplayMetrics().density)
-            : ContextCompat.getDrawable(this, R.drawable.bg_home_available_chip));
+        chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_obsidian_chip));
         LinearLayout card = (LinearLayout) chip;
         LinearLayout nameRow = (LinearLayout) card.getChildAt(0);
         ((TextView) nameRow.getChildAt(0)).setText(script.name);
@@ -1512,39 +1508,36 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(16));
-        card.setBackground(dialogShape(0xFF0C0D10, 0xFF323846, 6f));
+        card.setBackground(dialogShape(0xFF262626, 0x14FFFFFF, 24f));
         card.setElevation(dp(16));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.TOP);
-        FrameLayout iconFrame = new FrameLayout(this);
-        LinearLayout.LayoutParams iconBox = new LinearLayout.LayoutParams(dp(22), dp(22));
-        iconBox.setMarginEnd(dp(10));
-        iconBox.topMargin = dp(1);
         ImageView clock = new ImageView(this);
         clock.setImageResource(R.drawable.ic_clock_small);
-        clock.setColorFilter(0xFFF2B84B);
-        iconFrame.addView(clock, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        header.addView(iconFrame, iconBox);
+        clock.setColorFilter(0xFFFFFFFF);
+        LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+        clockParams.setMarginEnd(dp(10));
+        clockParams.topMargin = dp(2);
+        header.addView(clock, clockParams);
 
         TextView title = new TextView(this);
         title.setText(R.string.timeout_dialog_title);
-        title.setTextColor(0xFFD8DEE9);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        title.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
-        title.setLetterSpacing(-0.01f);
-        title.setLineHeight(dp(20));
+        title.setTextColor(0xFFECECEC);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        title.setLineHeight(dp(21));
         header.addView(title, new LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(header);
 
         TextView message = new TextView(this);
         message.setText(R.string.timeout_dialog_message);
-        message.setTextColor(0xFF8B949E);
-        message.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        message.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-        message.setLineSpacing(0f, 1.55f);
+        message.setTextColor(0xFF9A9A9A);
+        message.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        message.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        message.setLineSpacing(0f, 1.5f);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         messageParams.topMargin = dp(13);
@@ -1558,11 +1551,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         });
         minutes.setText(script.inactivityTimeoutMinutes > 0
             ? String.valueOf(script.inactivityTimeoutMinutes) : "15");
-        minutes.setTextColor(0xFFD8DEE9);
-        minutes.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
-        minutes.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        minutes.setTextColor(0xFFECECEC);
+        minutes.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        minutes.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
         minutes.setPadding(dp(12), dp(10), dp(12), dp(10));
-        minutes.setBackground(dialogShape(0xFF121418, 0xFF22262F, 4f));
+        minutes.setBackground(dialogShape(0xFF121212, 0x2EFFFFFF, 14f));
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         inputParams.topMargin = dp(13);
@@ -1579,13 +1572,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             catch (Exception ignored) {}
             for (int i = 0; i < values.length; i++) {
                 boolean active = values[i] == selected;
-                chips[i].setTextColor(active ? 0xFFF2B84B : 0xFF8B949E);
-                chips[i].setTypeface(ResourcesCompat.getFont(this,
-                    active ? R.font.jetbrains_mono_semibold : R.font.jetbrains_mono_medium));
+                chips[i].setTextColor(active ? 0xFFB8CBE4 : 0xFF9A9A9A);
+                chips[i].setTypeface(android.graphics.Typeface.create(
+                    "sans-serif-medium", android.graphics.Typeface.NORMAL));
                 GradientDrawable chipBg = new GradientDrawable();
-                chipBg.setColor(active ? 0x1FF2B84B : 0xFF121418);
-                chipBg.setCornerRadius(dp(4));
-                chipBg.setStroke(dp(1), active ? 0x73F2B84B : 0xFF22262F);
+                chipBg.setColor(active ? 0xFF242B35 : 0xFF1C1C1C);
+                chipBg.setCornerRadius(dp(8));
+                chipBg.setStroke(dp(1), active ? 0x2982A5D2 : 0x14FFFFFF);
                 chips[i].setBackground(chipBg);
                 chips[i].setSelected(active);
             }
@@ -1595,8 +1588,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             TextView chip = new TextView(this);
             chips[i] = chip;
             chip.setText(presetValue + "m");
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-            chip.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(10), dp(6), dp(10), dp(6));
             chip.setOnClickListener(v -> {
@@ -1615,20 +1608,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         presetsParams.topMargin = dp(13);
         card.addView(presets, presetsParams);
 
+        Runnable updateInputBackground = () -> minutes.setBackground(dialogShape(
+            minutes.hasFocus() ? 0xFF262626 : 0xFF121212, 0x2EFFFFFF, 14f));
         minutes.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 syncChips.run();
-                minutes.setBackground(dialogShape(
-                    minutes.hasFocus() ? 0xFF171A20 : 0xFF121418,
-                    minutes.hasFocus() ? 0xFFF2B84B : 0xFF22262F, 4f));
+                updateInputBackground.run();
             }
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
-        minutes.setOnFocusChangeListener((v, hasFocus) -> {
-            minutes.setBackground(dialogShape(hasFocus ? 0xFF171A20 : 0xFF121418,
-                hasFocus ? 0xFFF2B84B : 0xFF22262F, 4f));
-        });
+        minutes.setOnFocusChangeListener((v, hasFocus) -> updateInputBackground.run());
         syncChips.run();
 
         LinearLayout actions = new LinearLayout(this);
@@ -1638,9 +1628,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionsParams.topMargin = dp(17);
         Button cancel = createDialogButton(getString(R.string.cancel),
-            0xFF8B949E, 0xFF121418, 0xFF22262F);
+            0xFFECECEC, 0xFF323232, 0x14FFFFFF);
         Button save = createDialogButton(getString(R.string.save_timeout),
-            0xFFF2B84B, 0x1FF2B84B, 0x59F2B84B);
+            0xFF121212, 0xFFFFFFFF, 0xFFFFFFFF);
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cancelParams.setMarginEnd(dp(10));
@@ -1731,6 +1721,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
             .start();
     }
+
     private static final class ModalToggle extends View {
         interface Listener { void onChanged(boolean checked); }
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
