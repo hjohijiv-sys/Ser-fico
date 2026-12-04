@@ -1584,8 +1584,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             for (int i = 0; i < values.length; i++) {
                 boolean active = values[i] == selected;
                 chips[i].setTextColor(active ? 0xFFB8CBE4 : 0xFF9A9A9A);
-                chips[i].setTypeface(android.graphics.Typeface.create(
-                    "sans-serif-medium", android.graphics.Typeface.NORMAL));
+                chips[i].setTypeface(interTypeface(500));
                 GradientDrawable chipBg = new GradientDrawable();
                 chipBg.setColor(active ? 0xFF242B35 : 0xFF1C1C1C);
                 chipBg.setCornerRadius(dp(8));
