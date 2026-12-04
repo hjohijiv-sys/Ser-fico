@@ -360,7 +360,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 showTuiConfirmationDialog(
                     "Potential risk of severe damage",
                     "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
-                    0xFFE06C75, "No", "Yes", 0xFFE06C75,
+                    0xFFE06C65, "No", "Yes", 0xFFE06C75,
                     () -> saveContpToggle(entry.packageName, "blockp", true), true);
             });
         primaryOptions.addView(blockpOption);
@@ -374,7 +374,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 showTuiConfirmationDialog(
                     "Deep freeze",
                     "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-                    0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
+                    0xFFE0A965, "No", "Yes", 0xFFF2B84B,
                     () -> saveContpToggle(entry.packageName, "freeze", true), true);
             });
         primaryOptions.addView(freezeOption);
@@ -1199,7 +1199,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(16));
-        card.setBackground(dialogShape(Color.rgb(12, 13, 16), 0xFF323846, 6f));
+        card.setBackground(dialogShape(0xFF262626, 0x14FFFFFF, 24f));
         card.setElevation(dp(16));
 
         LinearLayout header = new LinearLayout(this);
@@ -1217,21 +1217,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         TextView titleView = new TextView(this);
         titleView.setText(title);
-        titleView.setTextColor(0xFFD8DEE9);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        titleView.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        titleView.setTextColor(0xFFECECEC);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f);
+        titleView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         titleView.setLetterSpacing(-0.01f);
-        titleView.setLineHeight(dp(22));
+        titleView.setLineHeight(dp(21));
         header.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(header, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView body = new TextView(this);
         body.setText(message);
-        body.setTextColor(0xFF8B949E);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        body.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-        body.setLineSpacing(0f, 1.30f);
+        body.setTextColor(0xFF9A9A9A);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        body.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        body.setLineSpacing(0f, 1.5f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         bodyParams.topMargin = dp(12);
@@ -1244,11 +1244,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionsParams.topMargin = dp(12);
 
-        Button cancel = createDialogButton(cancelText, 0xFF8B949E,
-            0xFF121418, 0xFF22262F);
+        Button cancel = createDialogButton(cancelText, 0xFFECECEC,
+            0xFF323232, 0x14FFFFFF);
         Button confirm = createDialogButton(confirmText, confirmColor,
-            confirmColor == 0xFFE06C75 ? 0x1FE06C75 : 0x1FF2B84B,
-            confirmColor == 0xFFE06C75 ? 0x61E06C75 : 0x59F2B84B);
+            confirmColor == 0xFFE06C65 ? 0x26E06C65 : 0xFF242B35,
+            confirmColor == 0xFFE06C65 ? 0x4DE06C65 : 0x2982A5D2);
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cancelParams.setMarginEnd(dp(10));
