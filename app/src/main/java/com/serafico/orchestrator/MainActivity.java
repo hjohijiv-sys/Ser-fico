@@ -1091,10 +1091,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         showTuiConfirmationDialog(
             getString(R.string.remove_log_title),
             getString(R.string.remove_log_message, script.name),
-            0xFFF2B84B,
+            0xFFE0A965,
             getString(R.string.cancel),
             getString(R.string.remove),
-            0xFFE06C75,
+            0xFFE06C65,
             () -> {
                 int currentPosition = -1;
                 for (int i = 0; i < scripts.size(); i++) {
@@ -1141,10 +1141,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         showTuiConfirmationDialog(
             getString(R.string.clean_log_title),
             getString(R.string.clean_log_message, script.name),
-            0xFFF2B84B,
+            0xFFE0A965,
             getString(R.string.cancel),
             getString(R.string.clean),
-            0xFFF2B84B,
+            0xFFE0A965,
             () -> {
                 boolean ok = LogTailer.clear(this, script.logUri);
                 Toast.makeText(this, ok ? R.string.clean_success : R.string.clean_failed, Toast.LENGTH_SHORT).show();
@@ -1160,10 +1160,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         showTuiConfirmationDialog(
             getString(R.string.clean_all_title),
             getString(R.string.clean_all_message),
-            0xFFE06C75,
+            0xFFE06C65,
             getString(R.string.cancel),
             getString(R.string.clean_all),
-            0xFFE06C75,
+            0xFFE06C65,
             () -> {
                 int cleared = 0;
                 for (Script script : scripts) if (LogTailer.clear(this, script.logUri)) cleared++;
