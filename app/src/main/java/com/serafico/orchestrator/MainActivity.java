@@ -486,8 +486,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 dp(Math.min(screenHeightDp - 64f, 650f)));
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(420L)
-            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .setDuration(240L)
+            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
             .start();
     }
 
@@ -1282,8 +1282,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             closing[0] = true;
             card.animate().cancel();
             card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
-                .setDuration(300L)
-                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setDuration(220L)
+                .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animation) {
                         dialog.dismiss();
@@ -1303,8 +1303,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             closing[0] = true;
             card.animate().cancel();
             card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
-                .setDuration(300L)
-                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setDuration(220L)
+                .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animation) {
                         dialog.dismiss();
@@ -1326,8 +1326,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(440L)
-            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .setDuration(240L)
+            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
             .start();
     }
 
@@ -1666,8 +1666,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             closing[0] = true;
             card.animate().cancel();
             card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
-                .setDuration(280L)
-                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setDuration(200L)
+                .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animation) {
                         dialog.dismiss();
@@ -1696,8 +1696,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             closing[0] = true;
             card.animate().cancel();
             card.animate().alpha(0f).translationY(dp(8)).scaleX(0.96f).scaleY(0.96f)
-                .setDuration(280L)
-                .setInterpolator(new PathInterpolator(0.45f, -0.18f, 0.75f, 0.95f))
+                .setDuration(200L)
+                .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animation) {
                         dialog.dismiss();
@@ -1727,8 +1727,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(420L)
-            .setInterpolator(new PathInterpolator(0.22f, 1.18f, 0.36f, 1f))
+            .setDuration(240L)
+            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
             .start();
     }
     private static final class ModalToggle extends View {
