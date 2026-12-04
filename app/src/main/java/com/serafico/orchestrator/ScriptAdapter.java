@@ -87,6 +87,10 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             logPanelToggle = item.findViewById(R.id.log_panel_toggle);
             logPanelContent = item.findViewById(R.id.log_panel_content);
             logPanelExpandIcon = item.findViewById(R.id.icon_log_panel_expand);
+            PressFeedback.attach(buttonRemove);
+            PressFeedback.attach(buttonEdit);
+            PressFeedback.attach(buttonClean);
+            PressFeedback.attach(logPanelToggle);
             scrollLog.setOnTouchListener((view, event) -> {
                 ViewParentRequest.disallow(view, event);
                 return false;
