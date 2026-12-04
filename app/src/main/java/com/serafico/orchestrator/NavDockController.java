@@ -2,6 +2,9 @@ package com.serafico.orchestrator;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Build;
+import androidx.core.content.res.ResourcesCompat;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,11 +25,13 @@ public final class NavDockController {
     private final View[] icons;
     private final TextView[] labels;
     private final float density;
+    private final Typeface interTypeface;
     private int currentIndex;
 
     public NavDockController(Activity activity) {
         this.activity = activity;
         density = activity.getResources().getDisplayMetrics().density;
+        interTypeface = ResourcesCompat.getFont(activity, R.font.inter_variable);
         itemsContainer = activity.findViewById(R.id.nav_items_container);
         pill = activity.findViewById(R.id.nav_active_pill);
         tabs = new View[] {
@@ -106,8 +111,9 @@ public final class NavDockController {
             int color = activity.getColor(active
                 ? R.color.obsidian_text_primary : R.color.obsidian_text_muted);
             labels[i].setTextColor(color);
-            labels[i].setTypeface(android.graphics.Typeface.create(
-                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+            labels[i].setTypeface(Build.VERSION.SDK_INT >= 28
+                ? Typeface.create(interTypeface, 500, false)
+                : Typeface.create(interTypeface, Typeface.NORMAL));
             if (icons[i] instanceof ImageView) ((ImageView) icons[i]).setColorFilter(color);
             else if (icons[i] instanceof TextView) ((TextView) icons[i]).setTextColor(color);
         }
