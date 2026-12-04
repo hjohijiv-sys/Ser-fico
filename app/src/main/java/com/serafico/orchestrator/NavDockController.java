@@ -58,6 +58,7 @@ public final class NavDockController {
         for (int i = 0; i < tabs.length; i++) {
             final int index = i;
             tabs[i].setOnClickListener(v -> selectTab(index));
+            PressFeedback.attach(tabs[i]);
         }
         itemsContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> positionPill(false));
         itemsContainer.post(() -> positionPill(false));
