@@ -68,7 +68,9 @@ public final class NavDockController {
 
     private void positionPill(boolean animate) {
         if (itemsContainer.getWidth() <= 0 || pill.getLayoutParams() == null) return;
-        int cellWidth = itemsContainer.getWidth() / tabs.length;
+        int innerWidth = itemsContainer.getWidth()
+            - itemsContainer.getPaddingLeft() - itemsContainer.getPaddingRight();
+        int cellWidth = innerWidth / tabs.length;
         int width = Math.round(dp(56));
         int height = Math.round(dp(32));
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) pill.getLayoutParams();
@@ -78,7 +80,8 @@ public final class NavDockController {
         params.topMargin = 0;
         params.gravity = android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START;
         pill.setLayoutParams(params);
-        float targetX = currentIndex * cellWidth + (cellWidth - params.width) / 2f;
+        float targetX = itemsContainer.getLeft() + itemsContainer.getPaddingLeft()
+            + currentIndex * cellWidth + (cellWidth - params.width) / 2f;
         if (animate) {
             pill.animate().cancel();
             pill.animate().translationX(targetX).setDuration(180L)
