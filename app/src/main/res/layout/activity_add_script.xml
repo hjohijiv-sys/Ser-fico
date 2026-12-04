@@ -87,7 +87,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="&gt;"
+                            android:visibility="gone"
                             android:textColor="@color/obsidian_text_accent"
                             android:textSize="13dp"
                             android:fontFamily="@font/inter_variable"
@@ -95,7 +95,6 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:text="@string/label_name"
                             android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
@@ -147,7 +146,6 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:text="@string/label_log_file"
                             android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
@@ -160,7 +158,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="42dp"
-                        android:background="@drawable/bg_home_form_input"
+                        android:background="@drawable/bg_obsidian_search"
                         android:clickable="true"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
@@ -229,7 +227,6 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:text="@string/label_format"
                             android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
@@ -271,7 +268,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
-                        android:background="@drawable/bg_obsidian_clean_all"
+                        android:background="@drawable/bg_obsidian_primary_action"
                         android:clickable="true"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
