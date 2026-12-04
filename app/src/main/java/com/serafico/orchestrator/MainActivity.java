@@ -91,17 +91,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private BlockpAppAdapter blockpAppAdapter;
     private TextView blockpSelectionCount;
     private final List<BlockpAppAdapter.AppEntry> installedBlockpApps = new ArrayList<>();
-    private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private SpatialDominoAnimator spatialAnimator;
     private RootChecker rootChecker;
     private RootChecker.Status rootStatus;
     private ScriptDeathMonitor deathMonitor;
-    private boolean firstResume = true;
-    private boolean initialSpatialLayoutHandled;
     private boolean spatialNavigationPending;
-    private boolean useSpatialMiniCardEntrance = true;
-    private boolean returnEntrancePending;
     private static final String DEAD_NOTIFICATION_CHANNEL = "script_dead";
     private static final int NOTIFICATION_PERMISSION_REQUEST = 7401;
     private LinearLayout appInfoOptionsContainer;
@@ -1051,77 +1045,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     @Override protected void onResume() {
         super.onResume();
-        firstResume = false;
         spatialNavigationPending = false;
-        returnEntrancePending = false;
     }
 
     @Override public void onBackPressed() {
         super.onBackPressed();
-    }
-
-    private List<List<View>> collectSpatialTargets() {
-        List<List<View>> groups = new ArrayList<>(9);
-        addSpatialGroup(groups, findViewById(R.id.spatial_header));
-        addSpatialGroup(groups, findViewById(R.id.button_clean_all));
-        addSpatialGroup(groups, findViewById(R.id.timeout_section));
-        List<View> availableChips = new ArrayList<>();
-        for (int i = 0; i < availableScriptsContainer.getChildCount(); i++) {
-            availableChips.add(availableScriptsContainer.getChildAt(i));
-        }
-        groups.add(availableChips);
-
-        List<View> configuredChips = new ArrayList<>();
-        for (int i = 0; i < configuredTimeoutsContainer.getChildCount(); i++) {
-            configuredChips.add(configuredTimeoutsContainer.getChildAt(i));
-        }
-        groups.add(configuredChips);
-
-        List<View> scriptCards = new ArrayList<>();
-        List<View> actionRows = new ArrayList<>();
-        List<View> logPanelBars = new ArrayList<>();
-        if (recyclerScripts != null) {
-            for (int i = 0; i < recyclerScripts.getChildCount(); i++) {
-                View item = recyclerScripts.getChildAt(i);
-                View card = item.findViewById(R.id.script_card_root);
-                View actions = item.findViewById(R.id.script_actions_row);
-                View panel = item.findViewById(R.id.log_panel_toggle);
-                if (card != null) scriptCards.add(card);
-                if (actions != null) actionRows.add(actions);
-                if (panel != null) logPanelBars.add(panel);
-            }
-        }
-        groups.add(scriptCards);
-        groups.add(actionRows);
-        groups.add(logPanelBars);
-        addSpatialGroup(groups, findViewById(R.id.fab_add));
-
-        // Transformed cards intentionally grow beyond their original bounds.
-        // Remove clipping at every ancestor that could crop their 3D projection.
-        for (List<View> group : groups) {
-            for (View target : group) disableSpatialClipping(target);
-        }
-        return groups;
-    }
-
-    private void disableSpatialClipping(View target) {
-        View current = target;
-        while (current != null) {
-            if (current instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) current;
-                group.setClipChildren(false);
-                group.setClipToPadding(false);
-                group.setClipToOutline(false);
-            }
-            ViewParent parent = current.getParent();
-            current = parent instanceof View ? (View) parent : null;
-        }
-    }
-
-    private void addSpatialGroup(List<List<View>> groups, View view) {
-        List<View> group = new ArrayList<>(1);
-        if (view != null) group.add(view);
-        groups.add(group);
     }
 
     private void launchAddScriptAfterExit(Intent intent) {
@@ -1435,7 +1363,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void reconcileMiniCards(LinearLayout container, boolean configured) {
         Set<String> desiredIds = new HashSet<>();
         int desiredPosition = 0;
-        int entryIndex = 0;
         int gradientIndex = 0;
 
         for (Script script : scripts) {
@@ -1446,26 +1373,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             if (chip == null) {
                 chip = createTimeoutChip(script, configured, gradientIndex);
                 chip.setTag(script.id);
+                chip.setAlpha(0f);
+                chip.setTranslationY(dp(6));
                 container.addView(chip, Math.min(desiredPosition, container.getChildCount()));
-
-                MiniCardSpring spring = new MiniCardSpring(chip, dp(14), 0f, !configured);
-                miniCardSprings.put(chip, spring);
-                if (useSpatialMiniCardEntrance) {
-                    spring.setProgress(1f);
-                } else {
-                    spring.setProgress(0f);
-                    spring.animateTo(1f, entryIndex * 55L, null);
-                    entryIndex++;
-                }
+                chip.animate().alpha(1f).translationY(0f).setDuration(160L)
+                    .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f)).start();
             } else {
+                chip.animate().cancel();
+                chip.setEnabled(true);
+                chip.setClickable(true);
                 bindTimeoutChip(chip, script, configured, gradientIndex);
-                MiniCardSpring spring = miniCardSprings.get(chip);
-                if (spring != null && !spring.isHeadingTo(1f)) {
-                    chip.setEnabled(true);
-                    chip.setClickable(true);
-                    spring.animateTo(1f, entryIndex * 55L, null);
-                    entryIndex++;
-                }
                 int currentPosition = container.indexOfChild(chip);
                 if (currentPosition != desiredPosition) {
                     container.removeView(chip);
@@ -1476,24 +1393,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             if (configured) gradientIndex++;
         }
 
-        int exitIndex = 0;
         for (int i = 0; i < container.getChildCount(); i++) {
             View child = container.getChildAt(i);
             Object tag = child.getTag();
             String id = tag instanceof String ? (String) tag : null;
             if (id != null && desiredIds.contains(id)) continue;
-
-            MiniCardSpring spring = miniCardSprings.get(child);
-            if (spring == null || spring.isHeadingTo(0f)) continue;
+            if (!child.isEnabled()) continue;
             child.setEnabled(false);
             child.setClickable(false);
-            final View exiting = child;
-            spring.animateTo(0f, exitIndex * 45L, () -> {
-                if (exiting.getParent() == container) container.removeView(exiting);
-                miniCardSprings.remove(exiting);
-                updateMiniCardSectionVisibility();
-            });
-            exitIndex++;
+            child.animate().cancel();
+            child.animate().alpha(0f).translationY(-dp(4)).setDuration(130L)
+                .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
+                .withEndAction(() -> {
+                    if (child.getParent() == container) container.removeView(child);
+                    updateMiniCardSectionVisibility();
+                }).start();
         }
     }
 
@@ -1590,139 +1504,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 getString(R.string.timeout_minutes_value, script.inactivityTimeoutMinutes));
         }
         chip.setOnClickListener(v -> showTimeoutDialog(script));
-    }
-
-    /**
-     * Direct port of the reference HTML spring: semi-implicit Euler,
-     * dt capped at 32 ms, mass 1, identical spring constants and thresholds.
-     */
-    private static final class MiniCardSpring implements Choreographer.FrameCallback {
-        private final View view;
-        private final float translateDistance;
-        private final float blurRadius;
-        private final float exitStiffness;
-        private final float exitDamping;
-        private final float enterStiffness;
-        private final float enterDamping;
-        private final Handler handler = new Handler(Looper.getMainLooper());
-        private float value = 1f;
-        private float velocity = 0f;
-        private float target = 1f;
-        private float scheduledTarget = 1f;
-        private long lastFrameNanos;
-        private boolean running;
-        private Runnable delayedTarget;
-        private Runnable onSettled;
-        private long transitionGeneration;
-
-        MiniCardSpring(View view, float translateDistance, float blurRadius,
-                       boolean availableScriptsCard) {
-            this.view = view;
-            this.translateDistance = translateDistance;
-            this.blurRadius = blurRadius;
-            exitStiffness = availableScriptsCard ? 260f : 240f;
-            exitDamping = availableScriptsCard ? 26f : 24f;
-            enterStiffness = availableScriptsCard ? 300f : 280f;
-            enterDamping = availableScriptsCard ? 19f : 18f;
-        }
-
-        void setProgress(float progress) {
-            value = progress;
-            velocity = 0f;
-            applyVisuals();
-        }
-
-        boolean isHeadingTo(float candidate) {
-            return scheduledTarget == candidate;
-        }
-
-        void animateTo(float nextTarget, long delayMillis, Runnable settled) {
-            // Invalidate any pending transition and its completion callback immediately.
-            // The current spring may keep moving during the stagger delay, but it must
-            // never execute a callback belonging to a transition that has been superseded.
-            final long generation = ++transitionGeneration;
-            if (delayedTarget != null) {
-                handler.removeCallbacks(delayedTarget);
-                delayedTarget = null;
-            }
-            onSettled = null;
-            scheduledTarget = nextTarget;
-
-            Runnable begin = () -> {
-                if (generation != transitionGeneration) return;
-                delayedTarget = null;
-                target = nextTarget;
-                onSettled = settled;
-                if (!running) {
-                    running = true;
-                    lastFrameNanos = 0L;
-                    Choreographer.getInstance().postFrameCallback(this);
-                }
-            };
-            if (delayMillis > 0L) {
-                delayedTarget = begin;
-                handler.postDelayed(begin, delayMillis);
-            } else {
-                begin.run();
-            }
-        }
-
-        @Override public void doFrame(long frameTimeNanos) {
-            if (!running) return;
-            float dt = lastFrameNanos == 0L ? 0f
-                : Math.min((frameTimeNanos - lastFrameNanos) / 1_000_000_000f, 0.032f);
-            lastFrameNanos = frameTimeNanos;
-
-            boolean entering = target > 0.5f;
-            float stiffness = entering ? enterStiffness : exitStiffness;
-            float damping = entering ? enterDamping : exitDamping;
-            float force = -stiffness * (value - target) - damping * velocity;
-            float acceleration = force; // mass = 1.0
-            velocity += acceleration * dt;
-            value += velocity * dt;
-            applyVisuals();
-
-            boolean settled = Math.abs(value - target) < 0.001f
-                && Math.abs(velocity) < 0.005f;
-            if (!settled) {
-                Choreographer.getInstance().postFrameCallback(this);
-                return;
-            }
-
-            value = target;
-            velocity = 0f;
-            running = false;
-            lastFrameNanos = 0L;
-            applyVisuals();
-            if (target == 1f) {
-                view.setScaleX(1f);
-                view.setScaleY(1f);
-                view.setTranslationY(0f);
-                view.setAlpha(1f);
-                if (Build.VERSION.SDK_INT >= 31) view.setRenderEffect(null);
-            }
-            Runnable callback = onSettled;
-            onSettled = null;
-            if (callback != null) callback.run();
-        }
-
-        private void applyVisuals() {
-            float progress = Math.max(0f, value);
-            float bounded = Math.min(1f, Math.max(0f, progress));
-            float scale = 0.82f + progress * 0.18f;
-            float translateY = (1f - bounded) * translateDistance;
-            float alpha = bounded;
-            float blur = (1f - bounded) * blurRadius;
-
-            view.setScaleX(scale);
-            view.setScaleY(scale);
-            view.setTranslationY(translateY);
-            view.setAlpha(alpha);
-            if (Build.VERSION.SDK_INT >= 31) {
-                // Blur disabled for both entry and exit to keep mini-card rendering clean.
-                view.setRenderEffect(null);
-            }
-        }
     }
 
     private void showTimeoutDialog(Script script) {
