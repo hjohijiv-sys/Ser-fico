@@ -136,8 +136,6 @@ public class AddScriptActivity extends AppCompatActivity {
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f);
             label.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                 AddScriptActivity.this, selected ? R.font.inter_variable : R.font.inter_variable));
-            TextView badge = row.findViewById(R.id.format_badge);
-            if (badge != null) badge.setVisibility(View.GONE);
             icon.setImageResource(icons[position]);
             icon.setColorFilter(androidx.core.content.ContextCompat.getColor(
                 AddScriptActivity.this, R.color.obsidian_text_primary));
