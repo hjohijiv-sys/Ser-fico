@@ -208,6 +208,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        PressFeedback.attach(findViewById(R.id.button_clean_all));
+        PressFeedback.attach(findViewById(R.id.fab_add));
         new NavDockController(this);
         logsContentScroll = findViewById(R.id.main_content_scroll);
         blockpContentScroll = findViewById(R.id.blockp_content_scroll);
@@ -908,6 +910,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setBackground(background);
         chip.setClickable(true);
         chip.setFocusable(true);
+        PressFeedback.attach(chip);
         chip.setOnClickListener(v -> {
             blockpSelectedFilter = filter;
             blockpAppAdapter.setSourceFilter(filter);
@@ -1315,8 +1318,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         card.setAlpha(0f);
         card.setTranslationY(dp(12));
-        card.setScaleX(0.95f);
-        card.setScaleY(0.95f);
+        card.setScaleX(0.94f);
+        card.setScaleY(0.94f);
         dialog.show();
         Window shownWindow = dialog.getWindow();
         if (shownWindow != null) {
@@ -1326,8 +1329,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(240L)
-            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
+            .setDuration(280L)
+            .setInterpolator(new PathInterpolator(.22f, 1f, .36f, 1f))
             .start();
     }
 
@@ -1345,6 +1348,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setBackground(dialogShape(fillColor, strokeColor, 9999f));
+        PressFeedback.attach(button);
         return button;
     }
 
@@ -1706,8 +1710,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         card.setAlpha(0f);
         card.setTranslationY(dp(12));
-        card.setScaleX(0.95f);
-        card.setScaleY(0.95f);
+        card.setScaleX(0.94f);
+        card.setScaleY(0.94f);
         dialog.show();
         Window shownWindow = dialog.getWindow();
         if (shownWindow != null) {
@@ -1717,8 +1721,8 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(240L)
-            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
+            .setDuration(280L)
+            .setInterpolator(new PathInterpolator(.22f, 1f, .36f, 1f))
             .start();
     }
 
