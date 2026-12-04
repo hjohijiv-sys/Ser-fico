@@ -132,16 +132,16 @@ public class AddScriptActivity extends AppCompatActivity {
             boolean selected = dropdown && position == spinnerFormat.getSelectedItemPosition();
             label.setText(labels[position]);
             label.setTextColor(androidx.core.content.ContextCompat.getColor(
-                AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.home_text_primary));
+                AddScriptActivity.this, selected ? R.color.obsidian_text_accent : R.color.obsidian_text_primary));
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f);
             label.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
-                AddScriptActivity.this, selected ? R.font.jetbrains_mono_semibold : R.font.jetbrains_mono));
+                AddScriptActivity.this, selected ? R.font.inter_variable : R.font.inter_variable));
             TextView badge = row.findViewById(R.id.format_badge);
             if (badge != null) {
                 String[] badges = {"TXT", "</>", "HTML", "M↓", "JSON"};
                 badge.setText(badges[position]);
                 badge.setTextColor(androidx.core.content.ContextCompat.getColor(
-                    AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.home_text_muted));
+                    AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.obsidian_text_muted));
                 badge.setSelected(selected);
             }
             icon.setImageResource(icons[position]);
