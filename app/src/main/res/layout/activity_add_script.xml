@@ -140,7 +140,6 @@
                             android:layout_height="wrap_content"
                             android:text="&gt;"
                             android:visibility="gone"
-                            android:visibility="gone"
                             android:textColor="@color/obsidian_text_accent"
                             android:textSize="12dp"
                             android:fontFamily="@font/inter_variable"
