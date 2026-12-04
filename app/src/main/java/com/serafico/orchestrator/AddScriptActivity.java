@@ -137,15 +137,11 @@ public class AddScriptActivity extends AppCompatActivity {
             label.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                 AddScriptActivity.this, selected ? R.font.inter_variable : R.font.inter_variable));
             TextView badge = row.findViewById(R.id.format_badge);
-            if (badge != null) {
-                String[] badges = {"TXT", "</>", "HTML", "M↓", "JSON"};
-                badge.setText(badges[position]);
-                badge.setTextColor(androidx.core.content.ContextCompat.getColor(
-                    AddScriptActivity.this, selected ? R.color.home_accent_amber : R.color.obsidian_text_muted));
-                badge.setSelected(selected);
-            }
+            if (badge != null) badge.setVisibility(View.GONE);
             icon.setImageResource(icons[position]);
-            option.setActivated(false);
+            icon.setColorFilter(androidx.core.content.ContextCompat.getColor(
+                AddScriptActivity.this, R.color.obsidian_text_primary));
+            icon.setVisibility(View.VISIBLE);
             check.setVisibility(!dropdown || selected ? View.VISIBLE : View.GONE);
             check.setImageResource(dropdown ? R.drawable.ic_check_selected : R.drawable.ic_chevron_down);
             divider.setVisibility(dropdown && position < labels.length - 1 ? View.VISIBLE : View.GONE);
