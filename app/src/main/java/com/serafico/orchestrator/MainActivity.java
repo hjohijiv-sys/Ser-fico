@@ -88,16 +88,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private EditText blockpSearchInput;
     private LinearLayout blockpRecentContainer;
     private RecyclerView blockpAppsRecycler;
-    private WebView bappsRootCardWebView;
-    private boolean bappsRootCardPageReady;
     private BlockpAppAdapter blockpAppAdapter;
     private TextView blockpSelectionCount;
     private final List<BlockpAppAdapter.AppEntry> installedBlockpApps = new ArrayList<>();
     private final Map<View, MiniCardSpring> miniCardSprings = new IdentityHashMap<>();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private SpatialDominoAnimator spatialAnimator;
-    private WebView rootCardWebView;
     private RootChecker rootChecker;
+    private RootChecker.Status rootStatus;
     private boolean rootCardPageReady;
     private boolean rootCardSequencePending;
     private ScriptDeathMonitor deathMonitor;
@@ -243,8 +241,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         adapter = new ScriptAdapter(scripts, this);
         recycler.setAdapter(adapter);
         rootChecker = new RootChecker();
-        rootChecker.setListener(this::applyRootCardStatus);
-        initializeRootCard();
+        rootChecker.setListener(status -> rootStatus = status);
         rootChecker.recheck();
         findViewById(R.id.fab_add).setOnClickListener(v -> {
             Intent intent = new Intent(this, AddScriptActivity.class);
@@ -257,26 +254,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         deathMonitor = new ScriptDeathMonitor(this, this::postScriptStateNotification);
         deathMonitor.start(scripts);
 
-        spatialAnimator = new SpatialDominoAnimator(this, collectSpatialTargets());
-        View content = findViewById(android.R.id.content);
-        content.getViewTreeObserver().addOnGlobalLayoutListener(
-            new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override public void onGlobalLayout() {
-                    ViewTreeObserver observer = content.getViewTreeObserver();
-                    if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
-                    if (initialSpatialLayoutHandled || isFinishing()) return;
-                    initialSpatialLayoutHandled = true;
-                    spatialAnimator.setTargets(collectSpatialTargets());
-                    spatialAnimator.prepareInitialState();
-                    uiHandler.postDelayed(() -> {
-                        if (!isFinishing() && spatialAnimator != null) {
-                            useSpatialMiniCardEntrance = false;
-                            playRootCardSequence();
-                            spatialAnimator.playEntrance(null);
-                        }
-                    }, 120L);
-                }
-            });
     }
 
     @Override public void onNavigationSelected(int index) {
@@ -288,11 +265,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         incoming.animate().cancel();
         incoming.setVisibility(View.VISIBLE);
         incoming.setAlpha(0f);
-        incoming.setTranslationY(dp(8));
-        outgoing.animate().alpha(0f).translationY(dp(-5)).setDuration(150L)
-            .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
-        incoming.animate().alpha(1f).translationY(0f).setDuration(220L)
-            .setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f)).start();
+        outgoing.setVisibility(View.GONE);
+        incoming.animate().alpha(1f).setDuration(160L)
+            .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f)).start();
         if (layoutEmpty != null) layoutEmpty.setVisibility(showBlockP
             ? View.GONE : (scripts.isEmpty() ? View.VISIBLE : View.GONE));
         View fab = findViewById(R.id.fab_add);
@@ -1097,7 +1072,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             spatialAnimator.setTargets(collectSpatialTargets());
             spatialAnimator.prepareInitialState();
             useSpatialMiniCardEntrance = false;
-            playRootCardSequence();
             spatialAnimator.playEntrance(null);
         }, 120L);
     }
@@ -1119,7 +1093,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private List<List<View>> collectSpatialTargets() {
         List<List<View>> groups = new ArrayList<>(9);
         addSpatialGroup(groups, findViewById(R.id.spatial_header));
-        if (rootCardWebView != null) groups.get(0).add(rootCardWebView);
         addSpatialGroup(groups, findViewById(R.id.button_clean_all));
         addSpatialGroup(groups, findViewById(R.id.timeout_section));
         List<View> availableChips = new ArrayList<>();
@@ -1159,113 +1132,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             for (View target : group) disableSpatialClipping(target);
         }
         return groups;
-    }
-
-    private void initializeRootCard() {
-        rootCardWebView = new WebView(this);
-        rootCardWebView.setBackgroundColor(Color.TRANSPARENT);
-        rootCardWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        rootCardWebView.setVerticalScrollBarEnabled(false);
-        rootCardWebView.setHorizontalScrollBarEnabled(false);
-        rootCardWebView.setFocusable(false);
-        rootCardWebView.getSettings().setJavaScriptEnabled(true);
-        rootCardWebView.getSettings().setDomStorageEnabled(false);
-        rootCardWebView.addJavascriptInterface(new RootCardJavascriptBridge(), "AndroidRootChecker");
-        rootCardWebView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                rootCardPageReady = true;
-                if (rootChecker != null) applyRootCardStatus(rootChecker.getLastStatus());
-                if (rootCardSequencePending) playRootCardSequence();
-            }
-        });
-
-        ViewGroup parent = (ViewGroup) timeoutSection.getParent();
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
-        params.setMargins(dp(16), 0, dp(16), 0);
-        parent.setClipChildren(false);
-        parent.setClipToPadding(false);
-        View headerContainer = findViewById(R.id.spatial_header).getParent() instanceof View
-            ? (View) findViewById(R.id.spatial_header).getParent() : null;
-        int headerIndex = headerContainer != null ? parent.indexOfChild(headerContainer) : -1;
-        int insertionIndex = headerIndex >= 0 ? headerIndex + 1 : 0;
-        parent.addView(rootCardWebView, insertionIndex, params);
-        rootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
-
-        bappsRootCardWebView = new WebView(this);
-        bappsRootCardWebView.setBackgroundColor(Color.TRANSPARENT);
-        bappsRootCardWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        bappsRootCardWebView.setVerticalScrollBarEnabled(false);
-        bappsRootCardWebView.setHorizontalScrollBarEnabled(false);
-        bappsRootCardWebView.setFocusable(false);
-        bappsRootCardWebView.getSettings().setJavaScriptEnabled(true);
-        bappsRootCardWebView.getSettings().setDomStorageEnabled(false);
-        bappsRootCardWebView.addJavascriptInterface(new RootCardJavascriptBridge(), "AndroidRootChecker");
-        bappsRootCardWebView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                bappsRootCardPageReady = true;
-                if (rootChecker != null) {
-                    RootChecker.Status status = rootChecker.getLastStatus();
-                    String js = "window.applyRootStatus && window.applyRootStatus("
-                        + JSONObject.quote(status.state.name()) + ","
-                        + JSONObject.quote(status.icon) + ","
-                        + JSONObject.quote(status.title) + ","
-                        + JSONObject.quote(status.subtitle) + ");";
-                    bappsRootCardWebView.evaluateJavascript(js, null);
-                    if (status.state == RootChecker.State.GRANTED)
-                        bappsRootCardWebView.evaluateJavascript("window.playMagiskSequence && window.playMagiskSequence();", null);
-                }
-            }
-        });
-        LinearLayout.LayoutParams bappsParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(168));
-        bappsParams.setMargins(0, 0, 0, dp(14));
-        ((ViewGroup) blockpAppsContent).addView(bappsRootCardWebView, 0, bappsParams);
-        bappsRootCardWebView.loadUrl("file:///android_asset/root_conquered_card.html");
-    }
-
-    private void applyRootCardStatus(@androidx.annotation.NonNull RootChecker.Status status) {
-        if (rootCardWebView == null || !rootCardPageReady) {
-            if (status.state == RootChecker.State.DISABLED) rootCardSequencePending = false;
-            return;
-        }
-        String javascript = "window.applyRootStatus && window.applyRootStatus("
-            + JSONObject.quote(status.state.name()) + ","
-            + JSONObject.quote(status.icon) + ","
-            + JSONObject.quote(status.title) + ","
-            + JSONObject.quote(status.subtitle) + ");";
-        rootCardWebView.evaluateJavascript(javascript, null);
-        if (bappsRootCardWebView != null && bappsRootCardPageReady)
-            bappsRootCardWebView.evaluateJavascript(javascript, null);
-        if (status.state == RootChecker.State.GRANTED && rootCardSequencePending) {
-            playRootCardSequence();
-        } else if (status.state == RootChecker.State.DISABLED) {
-            rootCardSequencePending = false;
-        }
-    }
-
-    private final class RootCardJavascriptBridge {
-        @JavascriptInterface
-        public void recheck() {
-            uiHandler.post(() -> {
-                if (rootChecker != null && !isFinishing()) rootChecker.recheck();
-            });
-        }
-    }
-
-    private void playRootCardSequence() {
-        if (rootCardWebView == null) return;
-        if (rootChecker == null
-                || rootChecker.getLastStatus().state != RootChecker.State.GRANTED) {
-            rootCardSequencePending = rootChecker != null
-                && rootChecker.getLastStatus().state == RootChecker.State.CHECKING;
-            return;
-        }
-        rootCardSequencePending = true;
-        if (!rootCardPageReady) return;
-        rootCardSequencePending = false;
-        rootCardWebView.evaluateJavascript(
-            "window.playMagiskSequence && window.playMagiskSequence();", null);
     }
 
     private void disableSpatialClipping(View target) {
@@ -1321,31 +1187,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         if (activity == null) return;
         float p = Math.max(0f, Math.min(1f, progress));
         View screen = activity.findViewById(android.R.id.content);
-        if (screen != null && screen.getWidth() > 0) {
-            screen.setPivotX(screen.getWidth() * 0.5f);
-            screen.setPivotY(0f);
-            float bgScale = 1f - p * 0.032f;
-            screen.setScaleX(bgScale);
-            screen.setScaleY(bgScale);
-            screen.setAlpha(1f - p * 0.34f);
-        }
+        if (screen != null) screen.setAlpha(1f - p * 0.10f);
         View fab = activity.findViewById(R.id.fab_add);
-        if (fab != null && (activity.spatialAnimator == null || !activity.spatialAnimator.isRunning())) {
-            float fabScale = 1f - p * 0.14f;
-            fab.setScaleX(fabScale);
-            fab.setScaleY(fabScale);
-            fab.setRotation(p * 45f);
-            fab.setAlpha(Math.max(0f, 1f - p * 1.4f));
-        }
+        if (fab != null) fab.setAlpha(1f - p * 0.12f);
     }
 
     @Override protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
-        if (spatialAnimator != null) spatialAnimator.cancel();
         if (deathMonitor != null) deathMonitor.stop();
         if (rootChecker != null) rootChecker.release();
-        if (rootCardWebView != null) rootCardWebView.destroy();
-        if (bappsRootCardWebView != null) bappsRootCardWebView.destroy();
         if (activeInstance.get() == this) {
             setUnderlyingSheetProgress(0f);
             activeInstance.clear();
