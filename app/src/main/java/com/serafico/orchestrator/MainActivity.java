@@ -910,7 +910,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setBackground(background);
         chip.setClickable(true);
         chip.setFocusable(true);
-        PressFeedback.attach(chip);
         chip.setOnClickListener(v -> {
             blockpSelectedFilter = filter;
             blockpAppAdapter.setSourceFilter(filter);
@@ -1445,6 +1444,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         chip.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_obsidian_chip));
         chip.setClickable(true);
         chip.setFocusable(true);
+        PressFeedback.attach(chip);
         LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         chipParams.setMarginEnd(dp(8));
