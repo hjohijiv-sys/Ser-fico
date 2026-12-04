@@ -12,7 +12,7 @@
         android:minHeight="42dp"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:background="@drawable/bg_home_format_option"
+        android:background="@drawable/bg_obsidian_search"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -28,7 +28,7 @@
             android:includeFontPadding="false"
             android:fontFamily="@font/jetbrains_mono"/>
         <TextView
-            android:id="@+id/format_badge"
+            android:id="@+id/format_badge" android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
@@ -47,10 +47,10 @@
             android:layout_weight="1"/>
         <ImageView
             android:id="@+id/format_icon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
-            android:visibility="gone"/>
+            android:visibility="visible"/>
         <ImageView
             android:id="@+id/format_check"
             android:layout_width="16dp"
@@ -65,5 +65,5 @@
         android:layout_height="1dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:background="@color/home_border_hairline"/>
+        android:background="@color/obsidian_border_hairline"/>
 </LinearLayout>
