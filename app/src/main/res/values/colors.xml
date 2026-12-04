@@ -47,4 +47,5 @@
     <color name="obsidian_border_hairline">#14FFFFFF</color>
     <color name="obsidian_border_focus">#2EFFFFFF</color>
     <color name="obsidian_border_slate">#2982A5D2</color>
+    <color name="obsidian_accent_on_solid">#121212</color>
 </resources>
