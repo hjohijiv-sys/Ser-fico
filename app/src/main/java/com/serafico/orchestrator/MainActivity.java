@@ -310,14 +310,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
-        card.setBackground(dialogShape(0xFF0C0D10, 0xFF323846, 6f));
+        card.setBackground(dialogShape(0xFF262626, 0x14FFFFFF, 6f));
         card.setElevation(dp(16));
 
         LinearLayout appHeader = new LinearLayout(this);
         appHeader.setOrientation(LinearLayout.HORIZONTAL);
         appHeader.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout iconFrame = new FrameLayout(this);
-        iconFrame.setBackground(dialogShape(0xFF191D24, 0xFF2A303B, 7f));
+        iconFrame.setBackground(dialogShape(0xFF262626, 0x14FFFFFF, 7f));
         ImageView appIcon = new ImageView(this);
         appIcon.setImageDrawable(entry.icon);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -332,17 +332,17 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appHeader.addView(appDetails, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView appName = new TextView(this);
         appName.setText(entry.label);
-        appName.setTextColor(0xFFD8DEE9);
+        appName.setTextColor(0xFFECECEC);
         appName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        appName.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        appName.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         appName.setSingleLine(true);
         appName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         appDetails.addView(appName);
         TextView packageName = new TextView(this);
         packageName.setText(entry.packageName);
-        packageName.setTextColor(0xFF697382);
+        packageName.setTextColor(0xFF6E6E6E);
         packageName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        packageName.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+        packageName.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         packageName.setSingleLine(true);
         packageName.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams packageParams = new LinearLayout.LayoutParams(-1, -2);
@@ -356,7 +356,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(-1, dp(48));
         primaryParams.topMargin = dp(18);
         LinearLayout blockpOption = createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
-            0xFFE58AB5, (checked, toggle) -> {
+            0xFFB8CBE4, (checked, toggle) -> {
                 if (!checked) { saveContpToggle(entry.packageName, "blockp", false); return; }
                 toggle.setChecked(false, true);
                 showTuiConfirmationDialog(
@@ -376,7 +376,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 showTuiConfirmationDialog(
                     "Deep freeze",
                     "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-                    0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
+                    0xFFE0A965, "No", "Yes", 0xFFE0A965,
                     () -> saveContpToggle(entry.packageName, "freeze", true), true);
             });
         primaryOptions.addView(freezeOption);
@@ -389,9 +389,9 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
         TextView selectiveTitle = new TextView(this);
         selectiveTitle.setText("Bloqueio seletivo em settings");
-        selectiveTitle.setTextColor(0xFFD8DEE9);
+        selectiveTitle.setTextColor(0xFFECECEC);
         selectiveTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
-        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         LinearLayout.LayoutParams selectiveTitleParams = new LinearLayout.LayoutParams(-1, -2);
         selectiveTitleParams.topMargin = dp(20);
         selectiveTitleParams.bottomMargin = dp(10);
@@ -413,7 +413,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             showTuiConfirmationDialog(
                 "Tranca não granular",
                 "Marcar essa opção impossibilitará ações sobre o app em settings.",
-                0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
+                0xFFE0A965, "No", "Yes", 0xFFE0A965,
                 () -> {
                     saveContpToggle(entry.packageName, "global", true);
                     globalToggle.setChecked(true, true);
@@ -425,7 +425,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appInfoTitle.setText("App Info");
         appInfoTitle.setTextColor(0xFF8B949E);
         appInfoTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        appInfoTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
+        appInfoTitle.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         appInfoTitle.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams appInfoTitleParams = new LinearLayout.LayoutParams(-1, -2);
         appInfoTitleParams.topMargin = dp(18);
@@ -443,7 +443,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         card.addView(appInfoOptionsContainer, new LinearLayout.LayoutParams(-1, -2));
 
         Button captureAppInfo = createDialogButton("Capture App Info",
-            0xFFF2B84B, 0x1FF2B84B, 0x59F2B84B);
+            0xFFE0A965, 0x1FF2B84B, 0x59F2B84B);
         LinearLayout.LayoutParams captureParams = new LinearLayout.LayoutParams(-1, dp(40));
         captureParams.topMargin = dp(3);
         captureParams.bottomMargin = dp(9);
@@ -899,14 +899,14 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         text.setText(label);
         text.setTextColor(color);
         text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f);
-        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+        text.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(-2, -2);
         textLp.setMarginStart(dp(5));
         chip.addView(text, textLp);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(selected ? 0xFF20242C : 0xFF121418);
-        background.setCornerRadius(dp(4));
-        background.setStroke(dp(1), selected ? color & 0x99FFFFFF : 0xFF252B35);
+        background.setColor(selected ? 0xFF1C1C1C : 0xFF1C1C1C);
+        background.setCornerRadius(dp(8));
+        background.setStroke(dp(1), selected ? color & 0x99FFFFFF : 0x14FFFFFF);
         chip.setBackground(background);
         chip.setClickable(true);
         chip.setFocusable(true);
@@ -915,7 +915,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             blockpAppAdapter.setSourceFilter(filter);
             refreshBlockpFilterStyles(row);
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(35), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
         if (row.getChildCount() > 0) lp.setMarginStart(dp(5));
         row.addView(chip, lp);
         chip.setTag(new Object[]{filter, color});
@@ -928,11 +928,11 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             int filter = (Integer) data[0];
             int categoryColor = (Integer) data[1];
             boolean selected = filter == blockpSelectedFilter;
-            int displayColor = selected ? 0xFFF2B84B : categoryColor;
+            int displayColor = selected ? 0xFFB8CBE4 : categoryColor;
             GradientDrawable background = new GradientDrawable();
-            background.setColor(selected ? 0xFF242019 : 0xFF121418);
-            background.setCornerRadius(dp(4));
-            background.setStroke(dp(1), selected ? 0xFFF2B84B : 0xFF252B35);
+            background.setColor(selected ? 0xFF242B35 : 0xFF1C1C1C);
+            background.setCornerRadius(dp(8));
+            background.setStroke(dp(1), selected ? 0xFFB8CBE4 : 0x14FFFFFF);
             child.setBackground(background);
             child.setAlpha(1f);
             ImageView icon = (ImageView) ((LinearLayout) child).getChildAt(0);
@@ -940,7 +940,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             icon.setColorFilter(displayColor);
             label.setTextColor(displayColor);
             label.setTypeface(ResourcesCompat.getFont(this,
-                selected ? R.font.jetbrains_mono_bold : R.font.jetbrains_mono_medium));
+                selected ? R.font.inter_variable : R.font.inter_variable));
         }
     }
 
@@ -953,7 +953,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             empty.setText("Your searched apps will appear here");
             empty.setTextColor(getColor(R.color.home_text_muted));
             empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
-            empty.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
+            empty.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
             empty.setPadding(dp(2), dp(8), dp(2), dp(8));
             blockpRecentContainer.addView(empty);
             return;
@@ -968,15 +968,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(12), dp(10), dp(14), dp(10));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF171A20);
+            bg.setColor(0xFF1C1C1C);
             bg.setCornerRadius(dp(5));
-            bg.setStroke(dp(1), 0xFF303744);
+            bg.setStroke(dp(1), 0x14FFFFFF);
             card.setBackground(bg);
             FrameLayout iconFrame = new FrameLayout(this);
             GradientDrawable iconBg = new GradientDrawable();
-            iconBg.setColor(0xFF222832);
+            iconBg.setColor(0xFF262626);
             iconBg.setCornerRadius(dp(7));
-            iconBg.setStroke(dp(1), 0xFF394250);
+            iconBg.setStroke(dp(1), 0x14FFFFFF);
             iconFrame.setBackground(iconBg);
             ImageView appIcon = new ImageView(this);
             appIcon.setImageDrawable(entry.icon);
@@ -993,20 +993,20 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             name.setText(entry.label);
             name.setTextColor(getColor(R.color.home_text_primary));
             name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-            name.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_semibold));
+            name.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             textColumn.addView(name);
             int sourceColor = entry.source == BlockpAppAdapter.SOURCE_SYSTEM ? 0xFFE58AB5
-                : entry.source == BlockpAppAdapter.SOURCE_PLAY_STORE ? 0xFF75C995 : 0xFFF2B84B;
+                : entry.source == BlockpAppAdapter.SOURCE_PLAY_STORE ? 0xFF75C995 : 0xFFB8CBE4;
             TextView source = new TextView(this);
             source.setText(entry.source == BlockpAppAdapter.SOURCE_SYSTEM ? "SYSTEM"
                 : entry.source == BlockpAppAdapter.SOURCE_PLAY_STORE ? "PLAY STORE" : "SIDELOAD");
             source.setTextColor(sourceColor);
             source.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f);
-            source.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
+            source.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
             LinearLayout.LayoutParams sourceLp = new LinearLayout.LayoutParams(-2, -2);
-            sourceLp.topMargin = dp(4);
+            sourceLp.topMargin = dp(8);
             textColumn.addView(source, sourceLp);
             card.setClickable(true);
             card.setFocusable(true);
