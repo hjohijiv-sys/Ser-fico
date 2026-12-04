@@ -1025,21 +1025,21 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         blockpBappsTab.setBackgroundResource(apps
             ? R.drawable.bg_blockp_tab_inactive : R.drawable.bg_blockp_tab_active);
         blockpAppsTab.setTextColor(getColor(apps
-            ? R.color.home_accent_amber : R.color.home_text_secondary));
+            ? R.color.obsidian_text_accent : R.color.obsidian_text_secondary));
         blockpBappsTab.setTextColor(getColor(apps
-            ? R.color.home_text_secondary : R.color.home_accent_amber));
+            ? R.color.obsidian_text_secondary : R.color.obsidian_text_accent));
         blockpAppsTab.setTypeface(ResourcesCompat.getFont(this,
-            apps ? R.font.jetbrains_mono_bold : R.font.jetbrains_mono_medium));
+            apps ? R.font.inter_variable : R.font.inter_variable));
         blockpBappsTab.setTypeface(ResourcesCompat.getFont(this,
-            apps ? R.font.jetbrains_mono_medium : R.font.jetbrains_mono_bold));
+            apps ? R.font.inter_variable : R.font.inter_variable));
         View from = apps ? blockpBappsContent : blockpAppsContent;
         View to = apps ? blockpAppsContent : blockpBappsContent;
         from.animate().cancel();
         to.animate().cancel();
         to.setVisibility(View.VISIBLE);
         to.setAlpha(0f);
-        to.setTranslationY(dp(5));
-        from.animate().alpha(0f).translationY(dp(-3)).setDuration(110L)
+        to.setTranslationY(dp(3));
+        from.animate().alpha(0f).translationY(dp(-2)).setDuration(140L)
             .withEndAction(() -> from.setVisibility(View.GONE)).start();
         to.animate().alpha(1f).translationY(0f).setDuration(180L)
             .setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f)).start();
