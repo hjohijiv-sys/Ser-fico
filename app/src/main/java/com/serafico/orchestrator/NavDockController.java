@@ -100,7 +100,7 @@ public final class NavDockController {
         for (int i = 0; i < tabs.length; i++) {
             boolean active = i == selected;
             int color = activity.getColor(active
-                ? R.color.home_text_primary : R.color.home_text_muted);
+                ? R.color.obsidian_text_primary : R.color.obsidian_text_muted);
             labels[i].setTextColor(color);
             labels[i].setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
