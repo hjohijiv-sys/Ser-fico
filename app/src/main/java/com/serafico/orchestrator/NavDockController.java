@@ -83,8 +83,8 @@ public final class NavDockController {
         params.width = Math.min(width, cellWidth);
         params.height = height;
         params.leftMargin = 0;
-        params.topMargin = 0;
-        params.gravity = android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START;
+        params.topMargin = itemsContainer.getPaddingTop();
+        params.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
         pill.setLayoutParams(params);
         float targetX = itemsContainer.getLeft() + itemsContainer.getPaddingLeft()
             + currentIndex * cellWidth + (cellWidth - params.width) / 2f;
