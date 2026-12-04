@@ -96,8 +96,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private SpatialDominoAnimator spatialAnimator;
     private RootChecker rootChecker;
     private RootChecker.Status rootStatus;
-    private boolean rootCardPageReady;
-    private boolean rootCardSequencePending;
     private ScriptDeathMonitor deathMonitor;
     private boolean firstResume = true;
     private boolean initialSpatialLayoutHandled;
@@ -1053,41 +1051,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     @Override protected void onResume() {
         super.onResume();
-        if (firstResume) {
-            firstResume = false;
-            return;
-        }
+        firstResume = false;
         spatialNavigationPending = false;
-        if (returnEntrancePending) {
-            returnEntrancePending = false;
-            return;
-        }
-        if (spatialAnimator == null || isFinishing()) return;
-
-        useSpatialMiniCardEntrance = true;
-        spatialAnimator.setTargets(collectSpatialTargets());
-        spatialAnimator.prepareInitialState();
-        uiHandler.postDelayed(() -> {
-            if (isFinishing() || spatialAnimator == null) return;
-            spatialAnimator.setTargets(collectSpatialTargets());
-            spatialAnimator.prepareInitialState();
-            useSpatialMiniCardEntrance = false;
-            spatialAnimator.playEntrance(null);
-        }, 120L);
+        returnEntrancePending = false;
     }
 
     @Override public void onBackPressed() {
-        if (spatialNavigationPending) return;
-        if (spatialAnimator == null) {
-            super.onBackPressed();
-            return;
-        }
-        spatialNavigationPending = true;
-        spatialAnimator.setTargets(collectSpatialTargets());
-        spatialAnimator.playExit(() -> {
-            super.onBackPressed();
-            overridePendingTransition(0, 0);
-        });
+        super.onBackPressed();
     }
 
     private List<List<View>> collectSpatialTargets() {
@@ -1157,29 +1127,15 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void launchAddScriptAfterExit(Intent intent) {
         if (spatialNavigationPending) return;
         spatialNavigationPending = true;
-        if (spatialAnimator == null) {
-            addLogLauncher.launch(intent);
-            overridePendingTransition(0, 0);
-            return;
-        }
-        spatialAnimator.setTargets(collectSpatialTargets());
-        spatialAnimator.playExit(null);
-        // AddScriptActivity is translucent: start it over the still-running
-        // home-screen exit so its sheet can rise while the background leaves.
         addLogLauncher.launch(intent);
         overridePendingTransition(0, 0);
     }
 
     static void beginReturnTransition() {
         MainActivity activity = activeInstance.get();
-        if (activity == null || activity.isFinishing() || activity.spatialAnimator == null) return;
-        activity.returnEntrancePending = true;
-        activity.spatialNavigationPending = false;
-        activity.spatialAnimator.setTargets(activity.collectSpatialTargets());
-        activity.spatialAnimator.prepareInitialState();
-        activity.useSpatialMiniCardEntrance = false;
-        activity.playRootCardSequence();
-        activity.spatialAnimator.playEntrance(null);
+        if (activity != null && !activity.isFinishing()) {
+            activity.spatialNavigationPending = false;
+        }
     }
 
     static void setUnderlyingSheetProgress(float progress) {
