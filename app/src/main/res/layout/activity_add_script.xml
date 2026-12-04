@@ -287,7 +287,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/save"
-                            android:textColor="@color/obsidian_text_accent"
+                            android:textColor="@color/obsidian_accent_on_solid"
                             android:textSize="13.5dp"
                             android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
@@ -296,4 +296,4 @@
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
-</com.serafico.orchestrator.ElasticModalFrameLayout>
+</FrameLayout>
