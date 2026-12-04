@@ -17,8 +17,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.dynamicanimation.animation.DynamicAnimation;
-import androidx.dynamicanimation.animation.SpringAnimation;
 
 /** Adds a display name, format and existing .log file. */
 public class AddScriptActivity extends AppCompatActivity {
@@ -70,19 +68,9 @@ public class AddScriptActivity extends AppCompatActivity {
         };
         FormatAdapter formats = new FormatAdapter(formatLabels, formatIcons);
         spinnerFormat.setAdapter(formats);
-        spinnerFormat.setOnTouchListener((view, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
-                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
-            }
-            return true;
-        });
-        spinnerFormat.setOnKeyListener((view, keyCode, event) -> {
-            if (event.getAction() == android.view.KeyEvent.ACTION_UP &&
-                (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER)) {
-                ElasticFormatPopup.show(this, spinnerFormat, spinnerFormat::setSelection);
-                return true;
-            }
-            return false;
+        spinnerFormat.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {}
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
         });
 
         String editId = getIntent().getStringExtra(EXTRA_EDIT_ID);
@@ -113,10 +101,7 @@ public class AddScriptActivity extends AppCompatActivity {
         });
         findViewById(R.id.button_save).setOnClickListener(v -> save());
 
-        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
-        int originX = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_X, -1);
-        int originY = getIntent().getIntExtra(EXTRA_MOTION_ORIGIN_Y, -1);
-        modalRoot.post(() -> modalRoot.enterFromScreenPoint(originX, originY));
+
     }
 
     private class FormatAdapter extends ArrayAdapter<String> {
@@ -168,27 +153,6 @@ public class AddScriptActivity extends AppCompatActivity {
         }
     }
 
-    private void animateDropdownRow(View row, int position) {
-        row.setAlpha(0f);
-        row.setTranslationY(dp(9));
-        row.postDelayed(() -> {
-            if (!row.isAttachedToWindow() || !ElasticModalFrameLayout.isMotionEnabled()) {
-                row.setAlpha(1f);
-                row.setTranslationY(0f);
-                return;
-            }
-            SpringAnimation alpha = new SpringAnimation(row, DynamicAnimation.ALPHA, 1f);
-            alpha.setStartValue(0f);
-            alpha.getSpring().setStiffness(650f).setDampingRatio(0.82f);
-            alpha.start();
-
-            SpringAnimation lift = new SpringAnimation(row, DynamicAnimation.TRANSLATION_Y, 0f);
-            lift.setStartValue(dp(9));
-            lift.getSpring().setStiffness(520f).setDampingRatio(0.72f);
-            lift.start();
-        }, position * 22L);
-    }
-
     private float dp(float value) {
         return value * getResources().getDisplayMetrics().density;
     }
@@ -196,22 +160,8 @@ public class AddScriptActivity extends AppCompatActivity {
     @Override public void finish() {
         if (finishing) return;
         finishing = true;
-        // Let touches reach MainActivity while the sheet is visually closing.
-        if (getWindow() != null) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-        }
-        ElasticModalFrameLayout modalRoot = findViewById(R.id.elastic_modal_root);
-        if (modalRoot == null || !ElasticModalFrameLayout.isMotionEnabled()) {
-            super.finish();
-            overridePendingTransition(0, 0);
-            return;
-        }
-        // Reveal the home screen while the sheet descends, rather than after it.
-        MainActivity.beginReturnTransition();
-        modalRoot.exit(() -> {
-            super.finish();
-            overridePendingTransition(0, 0);
-        });
+        super.finish();
+        overridePendingTransition(0, 0);
     }
 
     private void save() {
