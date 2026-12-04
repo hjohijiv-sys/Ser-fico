@@ -116,10 +116,10 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
             SpannableString styledFormat = new SpannableString(formatLine);
             int formatLabelEnd = formatLine.indexOf(':') + 1;
             styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
-                itemView.getContext(), R.color.home_text_secondary)), 0, formatLabelEnd,
+                itemView.getContext(), R.color.obsidian_text_secondary)), 0, formatLabelEnd,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             styledFormat.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
-                itemView.getContext(), R.color.home_text_primary)), formatLabelEnd + 1,
+                itemView.getContext(), R.color.obsidian_text_primary)), formatLabelEnd + 1,
                 styledFormat.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             textFormat.setText(styledFormat);
             if (searchWatcher != null) inputSearch.removeTextChangedListener(searchWatcher);
@@ -186,7 +186,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             boolean wasAtBottom = scrollLog.getChildAt(0) == null ||
                 scrollLog.getChildAt(0).getBottom() <= scrollLog.getScrollY() + scrollLog.getHeight() + 8;
-            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.home_text_primary);
+            int defaultColor = ContextCompat.getColor(itemView.getContext(), R.color.obsidian_text_primary);
             CharSequence rendered = LogFormatRenderer.render(next, log.format, defaultColor);
             String term = query.trim();
             if (!term.isEmpty() && content != null) {
@@ -247,12 +247,12 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
 
             String label = itemView.getContext().getString(R.string.state_label);
             SpannableString styled = new SpannableString(label + " " + value);
-            int labelColor = ContextCompat.getColor(itemView.getContext(), R.color.home_text_secondary);
+            int labelColor = ContextCompat.getColor(itemView.getContext(), R.color.obsidian_text_secondary);
             styled.setSpan(new ForegroundColorSpan(labelColor), 0, label.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             int valueColor = ContextCompat.getColor(itemView.getContext(),
-                !configured ? R.color.home_text_secondary
-                    : (alive ? R.color.home_accent_green : R.color.home_accent_red));
+                !configured ? R.color.obsidian_text_secondary
+                    : (alive ? R.color.obsidian_success : R.color.obsidian_danger));
             styled.setSpan(new ForegroundColorSpan(valueColor), label.length() + 1, styled.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             textState.setText(styled);
