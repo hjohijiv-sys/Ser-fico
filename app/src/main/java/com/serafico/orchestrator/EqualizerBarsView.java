@@ -23,7 +23,7 @@ public final class EqualizerBarsView extends View {
 
     public EqualizerBarsView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        paint.setColor(ContextCompat.getColor(context, R.color.home_accent_green));
+        paint.setColor(ContextCompat.getColor(context, R.color.obsidian_success));
         paint.setStyle(Paint.Style.FILL);
         animator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
         animator.setDuration(900L);
