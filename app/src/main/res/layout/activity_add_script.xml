@@ -89,17 +89,17 @@
                             android:layout_height="wrap_content"
                             android:text="&gt;"
                             android:textColor="@color/obsidian_text_accent"
-                            android:textSize="15dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:textSize="13dp"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/label_name"
-                            android:textColor="@color/home_text_secondary"
+                            android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -109,7 +109,7 @@
                         android:layout_height="wrap_content"
                         android:minHeight="42dp"
                         android:background="@drawable/bg_obsidian_search"
-                        android:fontFamily="@font/jetbrains_mono"
+                        android:fontFamily="@font/inter_variable"
                         android:hint="@string/hint_name"
                         android:inputType="text"
                         android:includeFontPadding="false"
@@ -118,7 +118,7 @@
                         android:paddingTop="11dp"
                         android:paddingBottom="11dp"
                         android:singleLine="true"
-                        android:textColor="@color/home_text_primary"
+                        android:textColor="@color/obsidian_text_primary"
                         android:textColorHint="@color/obsidian_text_muted"
                         android:textSize="13dp" />
                 </LinearLayout>
@@ -140,18 +140,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="&gt;"
-                            android:textColor="@color/home_accent_amber"
+                            android:textColor="@color/obsidian_text_accent"
                             android:textSize="12dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/label_log_file"
-                            android:textColor="@color/home_text_secondary"
+                            android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -175,9 +175,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="+"
-                            android:textColor="@color/home_accent_amber"
+                            android:textColor="@color/obsidian_text_accent"
                             android:textSize="16dp"
-                            android:fontFamily="@font/jetbrains_mono" />
+                            android:fontFamily="@font/inter_variable" />
 
                         <TextView
                             android:id="@+id/selected_file"
@@ -188,9 +188,9 @@
                             android:ellipsize="middle"
                             android:maxLines="1"
                             android:text="@string/hint_log_file"
-                            android:textColor="@color/home_text_secondary"
+                            android:textColor="@color/obsidian_text_secondary"
                             android:textSize="13dp"
-                            android:fontFamily="@font/jetbrains_mono" />
+                            android:fontFamily="@font/inter_variable" />
                     </LinearLayout>
 
                     <TextView
@@ -199,9 +199,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
                         android:text="@string/edit_write_permission_hint"
-                        android:textColor="@color/home_text_muted"
+                        android:textColor="@color/obsidian_text_muted"
                         android:textSize="11.5dp"
-                        android:fontFamily="@font/jetbrains_mono"
+                        android:fontFamily="@font/inter_variable"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -222,18 +222,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="&gt;"
-                            android:textColor="@color/home_accent_amber"
+                            android:textColor="@color/obsidian_text_accent"
                             android:textSize="12dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/label_format"
-                            android:textColor="@color/home_text_secondary"
+                            android:textColor="@color/obsidian_text_secondary"
                             android:textSize="12dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -254,9 +254,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/format_help"
-                        android:textColor="@color/home_text_muted"
+                        android:textColor="@color/obsidian_text_muted"
                         android:textSize="11.5dp"
-                        android:fontFamily="@font/jetbrains_mono" />
+                        android:fontFamily="@font/inter_variable" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -287,9 +287,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/save"
-                            android:textColor="@color/home_accent_amber"
+                            android:textColor="@color/obsidian_text_accent"
                             android:textSize="13.5dp"
-                            android:fontFamily="@font/jetbrains_mono"
+                            android:fontFamily="@font/inter_variable"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
