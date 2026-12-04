@@ -1600,7 +1600,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             chips[i] = chip;
             chip.setText(presetValue + "m");
             chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            chip.setTypeface(interTypeface(500));
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(10), dp(6), dp(10), dp(6));
             chip.setOnClickListener(v -> {
