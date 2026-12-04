@@ -1174,6 +1174,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             });
     }
 
+    private android.graphics.Typeface interTypeface(int weight) {
+        android.graphics.Typeface base = ResourcesCompat.getFont(this, R.font.inter_variable);
+        if (Build.VERSION.SDK_INT >= 28) return android.graphics.Typeface.create(base, weight, false);
+        return android.graphics.Typeface.create(base,
+            weight >= 600 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+    }
+
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -1221,7 +1228,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         titleView.setText(title);
         titleView.setTextColor(0xFFECECEC);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f);
-        titleView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        titleView.setTypeface(interTypeface(600));
         titleView.setLetterSpacing(-0.01f);
         titleView.setLineHeight(dp(21));
         header.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1232,7 +1239,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         body.setText(message);
         body.setTextColor(0xFF9A9A9A);
         body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        body.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        body.setTypeface(interTypeface(400));
         body.setLineSpacing(0f, 1.5f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1339,7 +1346,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         button.setTextColor(textColor);
         button.setAllCaps(false);
         button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        button.setTypeface(interTypeface(500));
         button.setIncludeFontPadding(false);
         button.setPadding(dp(12), dp(6), dp(12), dp(6));
         button.setMinHeight(0);
@@ -1457,7 +1464,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         name.setTextColor(ContextCompat.getColor(this, R.color.obsidian_text_primary));
         name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
         name.setLineHeight(dp(19));
-        name.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        name.setTypeface(interTypeface(400));
         name.setMaxWidth(dp(150));
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1479,7 +1486,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             time.setTextColor(ContextCompat.getColor(this, R.color.obsidian_text_accent));
             time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
             time.setLineHeight(dp(17));
-            time.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+            time.setTypeface(interTypeface(400));
             timeRow.addView(time);
             ImageView clock = new ImageView(this);
             clock.setImageResource(R.drawable.ic_clock_small);
@@ -1530,7 +1537,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         title.setText(R.string.timeout_dialog_title);
         title.setTextColor(0xFFECECEC);
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        title.setTypeface(interTypeface(600));
         title.setLineHeight(dp(21));
         header.addView(title, new LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1540,7 +1547,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         message.setText(R.string.timeout_dialog_message);
         message.setTextColor(0xFF9A9A9A);
         message.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        message.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        message.setTypeface(interTypeface(400));
         message.setLineSpacing(0f, 1.5f);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1557,7 +1564,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             ? String.valueOf(script.inactivityTimeoutMinutes) : "15");
         minutes.setTextColor(0xFFECECEC);
         minutes.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        minutes.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
+        minutes.setTypeface(interTypeface(400));
         minutes.setPadding(dp(12), dp(10), dp(12), dp(10));
         minutes.setBackground(dialogShape(0xFF121212, 0x2EFFFFFF, 14f));
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
