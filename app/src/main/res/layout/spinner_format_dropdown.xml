@@ -22,31 +22,18 @@
             android:textColor="@color/home_text_primary"
             android:textSize="13dp"
             android:fontFamily="@font/jetbrains_mono"/>
-        <TextView
-            android:id="@+id/format_badge" android:visibility="gone"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <ImageView
+            android:id="@+id/format_icon"
+            android:layout_width="20dp"
             android:layout_marginStart="10dp"
-            android:background="@drawable/bg_home_format_badge"
-            android:paddingStart="5dp"
-            android:paddingEnd="5dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:textColor="@color/home_text_muted"
-            android:textSize="11dp"
-            android:fontFamily="@font/jetbrains_mono"
-            android:textStyle="bold"/>
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:visibility="visible"/>
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1"/>
-        <ImageView
-            android:id="@+id/format_icon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@null"
-            android:visibility="visible"/>
-        <ImageView
+                <ImageView
             android:id="@+id/format_check"
             android:layout_width="16dp"
             android:layout_height="16dp"
