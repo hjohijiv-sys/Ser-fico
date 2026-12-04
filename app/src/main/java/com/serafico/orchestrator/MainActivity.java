@@ -360,7 +360,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 showTuiConfirmationDialog(
                     "Potential risk of severe damage",
                     "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
-                    0xFFE06C65, "No", "Yes", 0xFFE06C75,
+                    0xFFE06C75, "No", "Yes", 0xFFE06C75,
                     () -> saveContpToggle(entry.packageName, "blockp", true), true);
             });
         primaryOptions.addView(blockpOption);
@@ -374,7 +374,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
                 showTuiConfirmationDialog(
                     "Deep freeze",
                     "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-                    0xFFE0A965, "No", "Yes", 0xFFF2B84B,
+                    0xFFF2B84B, "No", "Yes", 0xFFF2B84B,
                     () -> saveContpToggle(entry.packageName, "freeze", true), true);
             });
         primaryOptions.addView(freezeOption);
