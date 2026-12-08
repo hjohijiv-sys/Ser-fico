@@ -879,10 +879,10 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private void initializeBlockpFilters() {
         LinearLayout row = findViewById(R.id.blockp_filter_row);
         row.removeAllViews();
-        addBlockpFilter(row, "All", -1, 0xFFF2B84B, R.drawable.ic_blockp_filter_all, true);
-        addBlockpFilter(row, "System", BlockpAppAdapter.SOURCE_SYSTEM, 0xFFE58AB5, R.drawable.ic_blockp_source_system, false);
-        addBlockpFilter(row, "Sideload", BlockpAppAdapter.SOURCE_SIDELOAD, 0xFFF2B84B, R.drawable.ic_blockp_source_sideload, false);
-        addBlockpFilter(row, "Play Store", BlockpAppAdapter.SOURCE_PLAY_STORE, 0xFF75C995, R.drawable.ic_blockp_source_playstore, false);
+        addBlockpFilter(row, "All", -1, 0xFFB8CBE4, R.drawable.ic_blockp_filter_all, true);
+        addBlockpFilter(row, "System", BlockpAppAdapter.SOURCE_SYSTEM, 0xFFB8CBE4, R.drawable.ic_blockp_source_system, false);
+        addBlockpFilter(row, "Sideload", BlockpAppAdapter.SOURCE_SIDELOAD, 0xFFE0A965, R.drawable.ic_blockp_source_sideload, false);
+        addBlockpFilter(row, "Play Store", BlockpAppAdapter.SOURCE_PLAY_STORE, 0xFF6BBF8A, R.drawable.ic_blockp_source_playstore, false);
     }
 
     private int blockpSelectedFilter = BlockpAppAdapter.FILTER_ALL;
