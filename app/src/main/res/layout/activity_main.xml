@@ -46,7 +46,9 @@
        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No Capps yet" android:textColor="@color/obsidian_text_primary" android:textSize="14dp" android:fontFamily="@font/inter_variable"/>
        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Capps added to ContP will appear here." android:textColor="@color/obsidian_text_muted" android:textSize="11dp" android:fontFamily="@font/inter_variable"/>
       </LinearLayout>
-  </androidx.core.widget.NestedScrollView>
+       </FrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
   <androidx.core.widget.NestedScrollView android:id="@+id/main_content_scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_obsidian_canvas" android:clipToPadding="false" android:fillViewport="true" android:overScrollMode="ifContentScrolls">
    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_obsidian_logs_header" android:orientation="vertical"
