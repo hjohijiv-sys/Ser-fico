@@ -236,17 +236,22 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <Spinner
-                        android:id="@+id/spinner_format"
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="42dp"
-                        android:background="@android:color/transparent"
-                        android:dropDownWidth="match_parent"
-                        android:dropDownVerticalOffset="4dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:popupBackground="@drawable/bg_obsidian_card"
-                        android:spinnerMode="dropdown" />
+                        android:background="@drawable/bg_obsidian_search">
+                        <Spinner
+                            android:id="@+id/spinner_format"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@android:color/transparent"
+                            android:dropDownWidth="match_parent"
+                            android:dropDownVerticalOffset="4dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:popupBackground="@drawable/bg_obsidian_card"
+                            android:spinnerMode="dropdown" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="match_parent"
