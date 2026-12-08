@@ -240,7 +240,7 @@
                         android:id="@+id/spinner_format"
                         android:layout_width="match_parent"
                         android:layout_height="42dp"
-                        android:background="@drawable/bg_home_form_input"
+                        android:background="@android:color/transparent"
                         android:dropDownWidth="match_parent"
                         android:dropDownVerticalOffset="4dp"
                         android:paddingStart="12dp"
