@@ -11,6 +11,8 @@ import android.widget.Toast;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -100,7 +102,11 @@ public final class BlockpAppAdapter extends RecyclerView.Adapter<BlockpAppAdapte
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1C1C1C); bg.setCornerRadius(dp(18)); bg.setStroke(dp(1), 0x14FFFFFF);
         card.setBackground(bg);
-        card.setForeground(context.getDrawable(android.R.drawable.list_selector_background));
+        GradientDrawable rippleMask = new GradientDrawable();
+        rippleMask.setColor(0xFFFFFFFF);
+        rippleMask.setCornerRadius(dp(18));
+        card.setForeground(new RippleDrawable(
+            ColorStateList.valueOf(0x26384556), null, rippleMask));
         card.setClickable(true); card.setFocusable(true);
 
         FrameLayout iconFrame = new FrameLayout(context);
