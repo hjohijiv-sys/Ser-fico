@@ -12,7 +12,7 @@
         android:minHeight="42dp"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:background="@drawable/bg_obsidian_search"
+        android:background="@android:color/transparent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
