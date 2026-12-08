@@ -8,10 +8,5 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <activity android:name=".AddScriptActivity" android:exported="false" android:theme="@style/Theme.Serafico.AddScript" />
-        <provider
-            android:name=".SettingsCaptureProvider"
-            android:authorities="com.serafico.orchestrator.settingscapture"
-            android:exported="true"
-            android:grantUriPermissions="false" />
     </application>
 </manifest>
