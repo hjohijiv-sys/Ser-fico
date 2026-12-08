@@ -15,10 +15,6 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.app.Dialog;
 import android.graphics.Color;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.animation.ValueAnimator;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.KeyEvent;
@@ -32,7 +28,6 @@ import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.view.Choreographer;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -43,8 +38,6 @@ import android.view.ViewTreeObserver;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.JavascriptInterface;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import android.widget.TextView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -98,19 +91,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
     private boolean spatialNavigationPending;
     private static final String DEAD_NOTIFICATION_CHANNEL = "script_dead";
     private static final int NOTIFICATION_PERMISSION_REQUEST = 7401;
-    private LinearLayout appInfoOptionsContainer;
-    private List<View> appInfoProtectedViews;
-    private android.content.SharedPreferences appInfoGranularPreferences;
-    private String pendingAppInfoCapturePackage;
-    private boolean appInfoRootAvailable;
-
-    private final ActivityResultLauncher<Intent> appInfoCaptureLauncher =
-        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-            if (pendingAppInfoCapturePackage == null) return;
-            refreshAppInfoCaptureSection();
-            pendingAppInfoCapturePackage = null;
-        });
-
     private final ActivityResultLauncher<Intent> addLogLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
@@ -304,9 +284,6 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
 
     private void showBlockpAppDialog(BlockpAppAdapter.AppEntry entry) {
         final Dialog dialog = new Dialog(this);
-        final boolean rootAvailable = rootChecker != null
-            && rootChecker.getLastStatus().state == RootChecker.State.GRANTED;
-        final List<View> rootRequiredViews = new ArrayList<>();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -316,13 +293,16 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout appHeader = new LinearLayout(this);
         appHeader.setOrientation(LinearLayout.HORIZONTAL);
         appHeader.setGravity(Gravity.CENTER_VERTICAL);
+
         FrameLayout iconFrame = new FrameLayout(this);
-        iconFrame.setBackground(dialogShape(0xFF262626, 0x14FFFFFF, 14f));
+        iconFrame.setBackground(dialogShape(0xFF323232, 0x14FFFFFF, 14f));
         ImageView appIcon = new ImageView(this);
         appIcon.setImageDrawable(entry.icon);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iconFrame.addView(appIcon, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        iconFrame.addView(appIcon,
+            new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+        LinearLayout.LayoutParams iconParams =
+            new LinearLayout.LayoutParams(dp(48), dp(48));
         iconParams.setMarginEnd(dp(12));
         appHeader.addView(iconFrame, iconParams);
 
@@ -330,138 +310,37 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         appDetails.setOrientation(LinearLayout.VERTICAL);
         appDetails.setGravity(Gravity.CENTER_VERTICAL);
         appHeader.addView(appDetails, new LinearLayout.LayoutParams(0, -2, 1f));
+
         TextView appName = new TextView(this);
         appName.setText(entry.label);
         appName.setTextColor(0xFFECECEC);
-        appName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
-        appName.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
+        appName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f);
+        appName.setTypeface(interTypeface(500));
         appName.setSingleLine(true);
         appName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         appDetails.addView(appName);
+
         TextView packageName = new TextView(this);
         packageName.setText(entry.packageName);
-        packageName.setTextColor(0xFF6E6E6E);
-        packageName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        packageName.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
+        packageName.setTextColor(0xFF9A9A9A);
+        packageName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
+        packageName.setTypeface(interTypeface(400));
         packageName.setSingleLine(true);
         packageName.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        LinearLayout.LayoutParams packageParams = new LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams packageParams =
+            new LinearLayout.LayoutParams(-1, -2);
         packageParams.topMargin = dp(5);
         appDetails.addView(packageName, packageParams);
         card.addView(appHeader);
 
-        LinearLayout primaryOptions = new LinearLayout(this);
-        primaryOptions.setOrientation(LinearLayout.HORIZONTAL);
-        primaryOptions.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(-1, dp(48));
-        primaryParams.topMargin = dp(18);
-        LinearLayout blockpOption = createContpToggleOption("BlockP", R.drawable.ic_contp_lock,
-            0xFFB8CBE4, (checked, toggle) -> {
-                if (!checked) { saveContpToggle(entry.packageName, "blockp", false); return; }
-                toggle.setChecked(false, true);
-                showTuiConfirmationDialog(
-                    "Potential risk of severe damage",
-                    "Selecting this option will uninstall the app, regardless of which app it is. Depending on how critical the app is to the system, the damage may be severe. Are you sure?",
-                    0xFFE06C75, "No", "Yes", 0xFFE06C75,
-                    () -> saveContpToggle(entry.packageName, "blockp", true), true);
-            });
-        primaryOptions.addView(blockpOption);
-        rootRequiredViews.add(blockpOption);
-        View primaryDivider = new View(this);
-        primaryOptions.addView(primaryDivider, new LinearLayout.LayoutParams(dp(9), 1));
-        LinearLayout freezeOption = createContpToggleOption("Freeze", R.drawable.ic_contp_freeze,
-            0xFF79A9F5, (checked, toggle) -> {
-                if (!checked) { saveContpToggle(entry.packageName, "freeze", false); return; }
-                toggle.setChecked(false, true);
-                showTuiConfirmationDialog(
-                    "Deep freeze",
-                    "Selecting this option will place the app into a deep hibernation state. All its activities will be stopped, its options will be locked in Settings, and any permission or state changes made through ADB or other means will have no effect. Are you sure?",
-                    0xFFE0A965, "No", "Yes", 0xFFE0A965,
-                    () -> saveContpToggle(entry.packageName, "freeze", true), true);
-            });
-        primaryOptions.addView(freezeOption);
-        rootRequiredViews.add(freezeOption);
-        ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(0)).getChildAt(2))
-            .setChecked(getContpToggle(entry.packageName, "blockp"), false);
-        ((ModalToggle) ((LinearLayout) primaryOptions.getChildAt(2)).getChildAt(2))
-            .setChecked(getContpToggle(entry.packageName, "freeze"), false);
-        card.addView(primaryOptions, primaryParams);
+        Button hideButton = createDialogButton("Hide",
+            0xFF121212, 0xFFFFFFFF, 0xFFFFFFFF);
+        LinearLayout.LayoutParams hideParams =
+            new LinearLayout.LayoutParams(-1, dp(42));
+        hideParams.topMargin = dp(18);
+        card.addView(hideButton, hideParams);
 
-        TextView selectiveTitle = new TextView(this);
-        selectiveTitle.setText("Bloqueio seletivo em settings");
-        selectiveTitle.setTextColor(0xFFECECEC);
-        selectiveTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
-        selectiveTitle.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
-        LinearLayout.LayoutParams selectiveTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        selectiveTitleParams.topMargin = dp(20);
-        selectiveTitleParams.bottomMargin = dp(10);
-        card.addView(selectiveTitle, selectiveTitleParams);
-        rootRequiredViews.add(selectiveTitle);
-
-        LinearLayout globalRow = createContpSettingRow("Fechamento global",
-            R.drawable.ic_contp_globe, 0xFF8B949E);
-        ModalToggle globalToggle = new ModalToggle(this);
-        globalToggle.setChecked(getContpToggle(entry.packageName, "global"), false);
-        globalRow.addView(globalToggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
-        rootRequiredViews.add(globalRow);
-        globalToggle.setOnCheckedChangeListener(checked -> {
-            if (!checked) {
-                saveContpToggle(entry.packageName, "global", false);
-                return;
-            }
-            globalToggle.setChecked(false, true);
-            showTuiConfirmationDialog(
-                "Tranca não granular",
-                "Marcar essa opção impossibilitará ações sobre o app em settings.",
-                0xFFE0A965, "No", "Yes", 0xFFE0A965,
-                () -> {
-                    saveContpToggle(entry.packageName, "global", true);
-                    globalToggle.setChecked(true, true);
-                }, true);
-        });
-        card.addView(globalRow);
-
-        TextView appInfoTitle = new TextView(this);
-        appInfoTitle.setText("App Info");
-        appInfoTitle.setTextColor(0xFF8B949E);
-        appInfoTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        appInfoTitle.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
-        appInfoTitle.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams appInfoTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        appInfoTitleParams.topMargin = dp(18);
-        appInfoTitleParams.bottomMargin = dp(8);
-        card.addView(appInfoTitle, appInfoTitleParams);
-        rootRequiredViews.add(appInfoTitle);
-
-        appInfoGranularPreferences =
-            getSharedPreferences("contp_granular_" + entry.packageName, MODE_PRIVATE);
-        appInfoProtectedViews = rootRequiredViews;
-        appInfoRootAvailable = rootAvailable;
-        appInfoOptionsContainer = new LinearLayout(this);
-        appInfoOptionsContainer.setOrientation(LinearLayout.VERTICAL);
-        appInfoOptionsContainer.setTag(entry.packageName);
-        card.addView(appInfoOptionsContainer, new LinearLayout.LayoutParams(-1, -2));
-
-        Button captureAppInfo = createDialogButton("Capture App Info",
-            0xFFE0A965, 0x1FF2B84B, 0x59F2B84B);
-        LinearLayout.LayoutParams captureParams = new LinearLayout.LayoutParams(-1, dp(40));
-        captureParams.topMargin = dp(3);
-        captureParams.bottomMargin = dp(9);
-        card.addView(captureAppInfo, captureParams);
-        rootRequiredViews.add(captureAppInfo);
-        captureAppInfo.setOnClickListener(v -> launchAppInfoCapture(entry.packageName));
-        refreshAppInfoCaptureSection();
-
-        for (View protectedView : rootRequiredViews) {
-            setRootRequirementEnabled(protectedView, rootAvailable);
-        }
-
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setFillViewport(false);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(card, new android.widget.ScrollView.LayoutParams(-1, -2));
-        dialog.setContentView(scroll);
+        dialog.setContentView(card);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
         Window window = dialog.getWindow();
@@ -473,359 +352,24 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             window.setAttributes(attributes);
             window.setGravity(Gravity.CENTER);
         }
+
         card.setAlpha(0f);
-        card.setTranslationY(dp(12));
-        card.setScaleX(0.95f);
-        card.setScaleY(0.95f);
+        card.setTranslationY(dp(10));
+        card.setScaleX(0.97f);
+        card.setScaleY(0.97f);
         dialog.show();
         Window shownWindow = dialog.getWindow();
         if (shownWindow != null) {
             float screenWidthDp = getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density;
-            float screenHeightDp = getResources().getDisplayMetrics().heightPixels
-                / getResources().getDisplayMetrics().density;
             shownWindow.setLayout(dp(Math.min(390f, screenWidthDp - 40f)),
-                dp(Math.min(screenHeightDp - 64f, 650f)));
+                WindowManager.LayoutParams.WRAP_CONTENT);
         }
         card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(240L)
+            .setDuration(220L)
             .setInterpolator(new PathInterpolator(.16f, 1f, .3f, 1f))
             .start();
     }
-
-    private void launchAppInfoCapture(String packageName) {
-        try {
-            Bundle request = new Bundle();
-            request.putString("package_name", packageName);
-            Bundle response = getContentResolver().call(
-                android.net.Uri.parse("content://com.serafico.orchestrator.settingscapture"),
-                "request_capture", null, request);
-            if (response == null || !response.getBoolean("requested", false)) {
-                Toast.makeText(this, "Could not request App Info capture", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            pendingAppInfoCapturePackage = packageName;
-            Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                android.net.Uri.parse("package:" + packageName));
-            settings.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_NO_HISTORY);
-            appInfoCaptureLauncher.launch(settings);
-        } catch (Throwable error) {
-            pendingAppInfoCapturePackage = null;
-            android.util.Log.e("SeraficoSettingsCapture",
-                "Could not launch App Info for " + packageName, error);
-            Toast.makeText(this, "Could not open App Info in Settings", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void refreshAppInfoCaptureSection() {
-        if (appInfoOptionsContainer == null || appInfoProtectedViews == null
-                || appInfoGranularPreferences == null || pendingAppInfoCapturePackage == null
-                    && appInfoOptionsContainer.getParent() == null) return;
-        appInfoOptionsContainer.removeAllViews();
-        for (int i = appInfoProtectedViews.size() - 1; i >= 0; i--) {
-            if (appInfoProtectedViews.get(i).getParent() == null) {
-                appInfoProtectedViews.remove(i);
-            }
-        }
-        JSONArray capturedOptions = loadCapturedSettingsOptions(
-            currentAppInfoPackageFromContainer());
-        int displayed = 0;
-        displayed += addCapturedOptionSection(appInfoOptionsContainer, appInfoProtectedViews,
-            capturedOptions, appInfoGranularPreferences, "app_action", "App Actions");
-        displayed += addCapturedOptionSection(appInfoOptionsContainer, appInfoProtectedViews,
-            capturedOptions, appInfoGranularPreferences, "app_preference", "App Preferences");
-        if (displayed == 0) {
-            TextView empty = new TextView(this);
-            empty.setText("No App Info fields captured. Tap Capture App Info to scan this app.");
-            empty.setTextColor(0xFF697382);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
-            empty.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(10), dp(16), dp(10), dp(16));
-            empty.setBackground(dialogShape(0xFF101318, 0xFF252B35, 4f));
-            appInfoOptionsContainer.addView(empty, new LinearLayout.LayoutParams(-1, -2));
-            appInfoProtectedViews.add(empty);
-        }
-        for (View protectedView : appInfoProtectedViews) {
-            setRootRequirementEnabled(protectedView, appInfoRootAvailable);
-        }
-    }
-
-    private String currentAppInfoPackageFromContainer() {
-        return appInfoOptionsContainer == null ? "" :
-            String.valueOf(appInfoOptionsContainer.getTag());
-    }
-
-    private void setRootRequirementEnabled(View view, boolean enabled) {
-        view.setEnabled(enabled);
-        view.setAlpha(enabled ? 1f : 0.34f);
-        view.setClickable(enabled && view.isClickable());
-        view.setFocusable(enabled && view.isFocusable());
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                setRootRequirementEnabled(group.getChildAt(i), enabled);
-            }
-        }
-    }
-
-    private interface ContpToggleListener { void onChanged(boolean checked, ModalToggle toggle); }
-
-    private LinearLayout createContpToggleOption(String label, int iconRes, int iconTint,
-                                                  ContpToggleListener listener) {
-        LinearLayout option = new LinearLayout(this);
-        option.setOrientation(LinearLayout.HORIZONTAL);
-        option.setGravity(Gravity.CENTER_VERTICAL);
-        option.setPadding(dp(10), 0, dp(8), 0);
-        option.setBackground(dialogShape(0xFF121418, 0xFF2A303B, 4f));
-        option.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1f));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(iconTint);
-        option.addView(icon, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextColor(0xFFD8DEE9);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
-        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        textParams.setMarginStart(dp(7));
-        option.addView(text, textParams);
-        ModalToggle toggle = new ModalToggle(this);
-        option.addView(toggle, new LinearLayout.LayoutParams(dp(42), dp(30)));
-        option.setOnClickListener(v -> toggle.performClick());
-        toggle.setOnCheckedChangeListener(checked -> {
-            if (listener != null) listener.onChanged(checked, toggle);
-        });
-        return option;
-    }
-
-    private LinearLayout createContpSettingRow(String label, int iconRes, int tint) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(11), 0, dp(8), 0);
-        row.setBackground(dialogShape(0xFF121418, 0xFF252B35, 4f));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(tint);
-        row.addView(icon, new LinearLayout.LayoutParams(dp(17), dp(17)));
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextColor(0xFFD8DEE9);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
-        text.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_medium));
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        textParams.setMarginStart(dp(9));
-        row.addView(text, textParams);
-        ImageView expand = new ImageView(this);
-        expand.setImageResource(R.drawable.ic_code_expand);
-        expand.setColorFilter(0xFF8B949E);
-        expand.setContentDescription("Expand captured structure");
-        expand.setPadding(dp(5), dp(5), dp(5), dp(5));
-        row.addView(expand, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        return row;
-    }
-
-    private int addCapturedOptionSection(LinearLayout card, List<View> protectedViews,
-            JSONArray options, android.content.SharedPreferences preferences,
-            String category, String heading) {
-        java.util.ArrayList<JSONObject> matching = new java.util.ArrayList<>();
-        for (int i = 0; i < options.length(); i++) {
-            JSONObject option = options.optJSONObject(i);
-            if (option == null || !option.optBoolean("present", true)) continue;
-            String optionCategory = option.optString("category", "");
-            if (optionCategory.isEmpty()) {
-                String legacyType = option.optString("type", "");
-                optionCategory = "action".equals(legacyType) ? "app_action"
-                    : ("preference".equals(legacyType) ? "app_preference" : "");
-            }
-            if (!category.equals(optionCategory)) continue;
-            if (option.optString("title", "").trim().isEmpty()) continue;
-            matching.add(option);
-        }
-        if (matching.isEmpty()) return 0;
-
-        TextView sectionTitle = new TextView(this);
-        sectionTitle.setText(heading);
-        sectionTitle.setTextColor(0xFF8B949E);
-        sectionTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f);
-        sectionTitle.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono_bold));
-        sectionTitle.setLetterSpacing(0.075f);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.topMargin = dp(11);
-        titleParams.bottomMargin = dp(7);
-        card.addView(sectionTitle, titleParams);
-        protectedViews.add(sectionTitle);
-
-        for (JSONObject option : matching) {
-            String label = option.optString("title", "").trim();
-            String type = option.optString("type",
-                "app_action".equals(category) ? "action" : "preference");
-            String optionId = option.optString("id", "");
-            if (optionId.isEmpty()) {
-                optionId = label.toLowerCase(java.util.Locale.ROOT)
-                    .replaceAll("[^a-z0-9]+", "_");
-            }
-            String preferenceKey = type + ":" + optionId;
-            boolean hidden = preferences.getBoolean(preferenceKey, false);
-            LinearLayout row = createGranularSettingRow(
-                preferenceKey, label, hidden, preferences);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(39));
-            rowParams.bottomMargin = dp(4);
-            card.addView(row, rowParams);
-            protectedViews.add(row);
-
-            String structure = option.optString("structure", "");
-            if (structure.isEmpty()) {
-                JSONObject fallback = new JSONObject();
-                try {
-                    fallback.put("node", "CapturedOption");
-                    fallback.put("type", type);
-                    fallback.put("id", optionId);
-                    fallback.put("title", label);
-                    fallback.put("source", option.optString("source", "legacy_inventory"));
-                    structure = fallback.toString(2);
-                } catch (Exception ignored) { structure = "{}"; }
-            }
-            LinearLayout codePanel = createCapturedStructurePanel(structure);
-            codePanel.setVisibility(View.GONE);
-            LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(-1, -2);
-            panelParams.bottomMargin = dp(7);
-            card.addView(codePanel, panelParams);
-            protectedViews.add(codePanel);
-
-            ImageView expand = (ImageView) row.getChildAt(2);
-            expand.setOnClickListener(v -> {
-                boolean opening = codePanel.getVisibility() != View.VISIBLE;
-                codePanel.setVisibility(opening ? View.VISIBLE : View.GONE);
-                expand.animate().rotation(opening ? 180f : 0f).setDuration(150L).start();
-            });
-        }
-        return matching.size();
-    }
-
-    private JSONArray loadCapturedSettingsOptions(String packageName) {
-        try {
-            Bundle result = getContentResolver().call(
-                android.net.Uri.parse("content://com.serafico.orchestrator.settingscapture"),
-                "read_inventory", packageName, null);
-            if (result == null) return new JSONArray();
-            String json = result.getString("inventory_json", "");
-            if (json.isEmpty()) return new JSONArray();
-            JSONObject inventory = new JSONObject(json);
-            JSONArray options = inventory.optJSONArray("options");
-            return options == null ? new JSONArray() : options;
-        } catch (Exception error) {
-            android.util.Log.w("SeraficoSettingsCapture",
-                "Could not read captured App Info sections for " + packageName, error);
-            return new JSONArray();
-        }
-    }
-
-    private LinearLayout createCapturedStructurePanel(String source) {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(10), dp(8), dp(8), dp(9));
-        panel.setBackground(dialogShape(0xFF1A2029, 0xFF303A48, 4f));
-
-        LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        ImageView copy = new ImageView(this);
-        copy.setImageResource(R.drawable.ic_code_copy);
-        copy.setColorFilter(0xFF9AA8B8);
-        copy.setContentDescription("Copy captured structure");
-        copy.setPadding(dp(5), dp(4), dp(5), dp(4));
-        toolbar.addView(copy, new LinearLayout.LayoutParams(dp(28), dp(26)));
-        panel.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(26)));
-
-        TextView code = new TextView(this);
-        code.setText(source);
-        code.setTextColor(0xFFD4DCE7);
-        code.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-        code.setTypeface(ResourcesCompat.getFont(this, R.font.jetbrains_mono));
-        code.setTextIsSelectable(true);
-        code.setPadding(dp(2), dp(3), dp(2), dp(2));
-        code.setHorizontallyScrolling(true);
-        applyStructureSyntaxColors(code, source);
-        panel.addView(code, new LinearLayout.LayoutParams(-1, -2));
-
-        copy.setOnClickListener(v -> {
-            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
-                getSystemService(CLIPBOARD_SERVICE);
-            if (clipboard != null) {
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "Captured App Info structure", source));
-                Toast.makeText(this, "Structure copied", Toast.LENGTH_SHORT).show();
-            }
-        });
-        return panel;
-    }
-
-    private void applyStructureSyntaxColors(TextView view, String source) {
-        android.text.SpannableString styled = new android.text.SpannableString(source);
-        java.util.regex.Matcher keys = java.util.regex.Pattern
-            .compile("\\\"[^\\\"]+\\\"(?=\\s*:)").matcher(source);
-        while (keys.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFF82AAFF),
-            keys.start(), keys.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        java.util.regex.Matcher strings = java.util.regex.Pattern
-            .compile(":\\s*(\\\"(?:\\\\.|[^\\\"])*\\\")").matcher(source);
-        while (strings.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFFA5D6A7),
-            strings.start(1), strings.end(1), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        java.util.regex.Matcher literals = java.util.regex.Pattern
-            .compile("\\b(true|false|null|-?\\d+(?:\\.\\d+)?)\\b").matcher(source);
-        while (literals.find()) styled.setSpan(new android.text.style.ForegroundColorSpan(0xFFE6B673),
-            literals.start(), literals.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        view.setText(styled);
-    }
-
-    private LinearLayout createGranularSettingRow(String preferenceKey, String label,
-            boolean hidden, android.content.SharedPreferences preferences) {
-        LinearLayout row = createContpSettingRow(label,
-            hidden ? R.drawable.ic_contp_eye_off : R.drawable.ic_contp_eye,
-            hidden ? 0xFFE06C75 : 0xFF8B949E);
-        row.setBackground(dialogShape(hidden ? 0xFF241619 : 0xFF121418,
-            hidden ? 0xFF63333C : 0xFF252B35, 4f));
-        row.setOnClickListener(v -> {
-            boolean nextHidden = !Boolean.TRUE.equals(row.getTag());
-            row.setTag(nextHidden);
-            preferences.edit().putBoolean(preferenceKey, nextHidden).apply();
-            row.setBackground(dialogShape(nextHidden ? 0xFF241619 : 0xFF121418,
-                nextHidden ? 0xFF63333C : 0xFF252B35, 4f));
-            ImageView eye = (ImageView) row.getChildAt(0);
-            eye.setImageResource(nextHidden ? R.drawable.ic_contp_eye_off : R.drawable.ic_contp_eye);
-            eye.setColorFilter(nextHidden ? 0xFFE06C75 : 0xFF8B949E);
-        });
-        row.setTag(hidden);
-        return row;
-    }
-
-    private boolean getContpToggle(String packageName, String key) {
-        return getSharedPreferences("contp_options", MODE_PRIVATE)
-            .getBoolean(packageName + ":" + key, false);
-    }
-
-    private void saveContpToggle(String packageName, String key, boolean value) {
-        getSharedPreferences("contp_options", MODE_PRIVATE).edit()
-            .putBoolean(packageName + ":" + key, value).apply();
-    }
-
-    private void setDialogButtonIcon(Button button, int drawableRes, int tint) {
-        android.graphics.drawable.Drawable icon =
-            androidx.core.content.ContextCompat.getDrawable(this, drawableRes);
-        if (icon == null) return;
-        icon = icon.mutate();
-        icon.setTint(tint);
-        int iconSize = dp(drawableRes == R.drawable.ic_contp_lock ? 13 : 15);
-        icon.setBounds(0, 0, iconSize, iconSize);
-        button.setCompoundDrawablesRelative(icon, null, null, null);
-        button.setCompoundDrawablePadding(dp(6));
-        button.setPadding(dp(14), dp(6), dp(12), dp(6));
-        button.setGravity(Gravity.CENTER);
-    }
-
-
 
     private void loadInstalledBlockpApps() {
         installedBlockpApps.clear();
@@ -1731,67 +1275,5 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             .setInterpolator(new PathInterpolator(.22f, 1f, .36f, 1f))
             .start();
     }
-
-    private static final class ModalToggle extends View {
-        interface Listener { void onChanged(boolean checked); }
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF track = new RectF();
-        private final float density;
-        private boolean checked;
-        private float position;
-        private ValueAnimator animator;
-        private Listener listener;
-        ModalToggle(android.content.Context context) {
-            super(context);
-            density = getResources().getDisplayMetrics().density;
-            setClickable(true);
-            setFocusable(true);
-            setOnClickListener(v -> {
-                checked = !checked;
-                animateTo(checked ? 1f : 0f);
-                if (listener != null) listener.onChanged(checked);
-            });
-        }
-        void setOnCheckedChangeListener(Listener value) { listener = value; }
-        void setChecked(boolean value, boolean animate) {
-            checked = value;
-            if (animate) animateTo(value ? 1f : 0f);
-            else { position = value ? 1f : 0f; invalidate(); }
-        }
-        private void animateTo(float target) {
-            if (animator != null) animator.cancel();
-            animator = ValueAnimator.ofFloat(position, target);
-            animator.setDuration(170L);
-            animator.addUpdateListener(a -> {
-                position = (float) a.getAnimatedValue();
-                invalidate();
-            });
-            animator.start();
-        }
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float trackW = 34f * density, trackH = 18f * density;
-            float left = (getWidth() - trackW) / 2f;
-            float top = (getHeight() - trackH) / 2f;
-            track.set(left, top, left + trackW, top + trackH);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(checked ? 0x665B4826 : 0xFF292D35);
-            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1f * density);
-            paint.setColor(checked ? 0x99F2B84B : 0xFF3A414D);
-            canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
-            paint.setStyle(Paint.Style.FILL);
-            float radius = 6.5f * density;
-            float cx = left + radius + 2f * density
-                + position * (trackW - 2f * (radius + 2f * density));
-            paint.setColor(checked ? 0xFFF2B84B : 0xFF77808E);
-            canvas.drawCircle(cx, top + trackH / 2f, radius, paint);
-        }
-        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            setMeasuredDimension((int) (38f * density), (int) (26f * density));
-        }
-    }
-
 
 }
