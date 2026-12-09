@@ -434,18 +434,18 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
         LinearLayout chip = new LinearLayout(this);
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(8), dp(8), dp(8), dp(8));
+        chip.setPadding(dp(6), dp(8), dp(6), dp(8));
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(color);
-        chip.addView(icon, new LinearLayout.LayoutParams(dp(13), dp(13)));
+        chip.addView(icon, new LinearLayout.LayoutParams(dp(12), dp(12)));
         TextView text = new TextView(this);
         text.setText(label);
         text.setTextColor(color);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f);
         text.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(-2, -2);
-        textLp.setMarginStart(dp(5));
+        textLp.setMarginStart(dp(4));
         chip.addView(text, textLp);
         GradientDrawable background = new GradientDrawable();
         background.setColor(selected ? 0xFF1C1C1C : 0xFF1C1C1C);
@@ -460,7 +460,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             refreshBlockpFilterStyles(row);
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
-        if (row.getChildCount() > 0) lp.setMarginStart(dp(5));
+        if (row.getChildCount() > 0) lp.setMarginStart(dp(4));
         row.addView(chip, lp);
         chip.setTag(new Object[]{filter, color});
     }
@@ -510,7 +510,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(12), dp(10), dp(14), dp(10));
+            card.setPadding(dp(13), dp(10), dp(14), dp(10));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(0xFF1C1C1C);
             bg.setCornerRadius(dp(18));
@@ -526,7 +526,7 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             appIcon.setImageDrawable(entry.icon);
             appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iconFrame.addView(appIcon, new FrameLayout.LayoutParams(dp(31), dp(31), Gravity.CENTER));
-            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(47), dp(47)));
+            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(44), dp(44)));
             LinearLayout textColumn = new LinearLayout(this);
             textColumn.setOrientation(LinearLayout.VERTICAL);
             textColumn.setGravity(Gravity.CENTER_VERTICAL);
@@ -550,13 +550,13 @@ public class MainActivity extends AppCompatActivity implements ScriptAdapter.Lis
             source.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f);
             source.setTypeface(ResourcesCompat.getFont(this, R.font.inter_variable));
             LinearLayout.LayoutParams sourceLp = new LinearLayout.LayoutParams(-2, -2);
-            sourceLp.topMargin = dp(8);
+            sourceLp.topMargin = dp(7);
             textColumn.addView(source, sourceLp);
             card.setClickable(true);
             card.setFocusable(true);
             card.setOnClickListener(v -> showBlockpAppDialog(entry));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.setMarginEnd(dp(9));
+            lp.setMarginEnd(dp(10));
             blockpRecentContainer.addView(card, lp);
         }
     }
