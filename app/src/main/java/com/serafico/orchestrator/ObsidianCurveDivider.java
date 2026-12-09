@@ -37,10 +37,10 @@ public final class ObsidianCurveDivider extends View {
         float height = getHeight();
         if (width <= 0f || height <= 0f) return;
         float inset = paint.getStrokeWidth() * 0.5f;
-        float edgeY = Math.max(inset, height * 0.12f);
+        float edgeY = Math.max(inset, height * 0.10f);
         path.reset();
         path.moveTo(inset, edgeY);
-        path.quadTo(width * 0.5f, height * 1.42f, width - inset, edgeY);
+        path.quadTo(width * 0.5f, height * 0.92f, width - inset, edgeY);
         canvas.drawPath(path, paint);
     }
 }
