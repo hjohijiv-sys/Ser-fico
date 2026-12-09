@@ -31,7 +31,7 @@
        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginTop="12dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_obsidian_blockp_recent" android:orientation="vertical" android:padding="18dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RECENTLY SEARCHED" android:textColor="@color/obsidian_text_secondary" android:textSize="11dp" android:letterSpacing="0.08" android:fontFamily="@font/inter_variable"/>
       <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:scrollbars="none" android:overScrollMode="never"><LinearLayout android:id="@+id/blockp_recent_apps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/></HorizontalScrollView>
-      <LinearLayout android:id="@+id/blockp_filter_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal" android:gravity="center_vertical"/>
+      <LinearLayout android:id="@+id/blockp_filter_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal" android:gravity="center_vertical"/>
        
       
        </LinearLayout>
